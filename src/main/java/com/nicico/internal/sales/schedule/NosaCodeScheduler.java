@@ -43,7 +43,7 @@ public class NosaCodeScheduler {
 	@Value("${schedule.nosa.batch-size:50}")
 	private int batchSize;
 
-	@Value("${schedule.nosa.enabled:true}")
+	@Value("${schedule.nosa.enabled}")
 	private boolean enabled;
 
 	/**

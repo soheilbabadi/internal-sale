@@ -36,6 +36,7 @@ public class PricingCurrencyServiceImpl implements PricingCurrencyService {
 	public SearchDTO.SearchRs<PricingCurrencyDto.Info> search(SearchDTO.SearchRq request) {
 		return SearchUtil.search(repository, request, mapper::toDTO);
 	}
+
 	@Override
 	public PricingCurrencyDto.Info save(PricingCurrencyRequest request) {
 		int[] dateParts = DateUtility.extractPersianDateParts(request.getPersianShortDate());
@@ -73,6 +74,7 @@ public class PricingCurrencyServiceImpl implements PricingCurrencyService {
 		var savedModel = pricingCurrencyTypeRepository.save(pricingCurrencyTypeModel);
 		return typeMapper.toDTO(savedModel);
 	}
+
 	@Override
 	public BigDecimal getAverageUsdRateForLastDay() {
 		PricingCurrencyModel lastRecord = repository.findTopByOrderByShortDateDesc()

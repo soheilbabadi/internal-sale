@@ -36,4 +36,26 @@ public class PricingFormulaModel extends BaseClassModel {
 	@Schema(description = "عبارت SpEL")
 	@Column(name = "c_spel_expression", length = 4000)
 	private String spelExpression;
+
+	@Schema(description = "وضعیت فعال")
+	@Column(name = "b_active")
+	private Boolean active = true;
+
+	@Schema(description = "نام موجودیت هدف (مثلاً QC_ANALYSIS_ITEM)")
+	@Column(name = "c_target_entity", length = 100)
+	private String targetEntity;
+
+	@Schema(description = "نام فیلد هدف در انتیتی (مثلاً netDryWeight یا pricePerKgBarrel)")
+	@Column(name = "c_target_field", length = 100)
+	private String targetField;
+
+	@Schema(description = "تاریخ شروع اعتبار فرمول (میلادی)")
+	@Temporal(TemporalType.DATE)
+	@Column(name = "d_start_date")
+	private java.util.Date startDate;
+
+	@Schema(description = "تاریخ پایان اعتبار فرمول (میلادی) - در صورت خالی بودن همواره معتبر است")
+	@Temporal(TemporalType.DATE)
+	@Column(name = "d_end_date")
+	private java.util.Date endDate;
 }

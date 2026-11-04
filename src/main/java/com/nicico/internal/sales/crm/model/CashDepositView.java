@@ -69,7 +69,7 @@ import java.util.Date;
 		    FROM T_INS_CASH_DEPOSIT extra 
 		    INNER JOIN T_INS_PERFORMA_MASTER pm ON extra.F_PERFORMA_MASTER_ID = pm.ID 
 		    INNER JOIN T_INS_PERFORMA_DETAIL pd ON pd.F_PERFORMA_MASTER_ID = pm.ID
-		    
+		
 		""")
 @Synchronize({"T_INS_LC", "T_INS_PERFORMA_MASTER", "T_INS_PERFORMA_DETAIL"})
 public class CashDepositView {

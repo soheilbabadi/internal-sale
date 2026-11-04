@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.extrabill.dto;
+
 import com.nicico.internal.sales.extrabill.model.ExtraBillIssueProviderModel;
 import org.mapstruct.Mapper;
 

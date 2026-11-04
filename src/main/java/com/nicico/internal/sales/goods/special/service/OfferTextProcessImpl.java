@@ -60,6 +60,7 @@ public class OfferTextProcessImpl implements OfferTextProcess {
 	private static final String WITHOUT_SELENIUM = "بدون سلنیوم";
 	private static final String WITH_SELENIUM = "با سلنیوم";
 	private final OfferTextRepository offerTextRepository;
+
 	@Override
 	public String findDescriptionByPaymentCode(String paymentCode) {
 		return offerTextRepository.getDescriptionByPaymentCode(paymentCode);
@@ -95,6 +96,7 @@ public class OfferTextProcessImpl implements OfferTextProcess {
 				? matcher.group(1).replaceAll("\\s+", EMPTY_STRING)
 				: EMPTY_STRING;
 	}
+
 	@Override
 	public String hasSelenium(String text) {
 		String normalized = normalize(text);

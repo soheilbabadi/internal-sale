@@ -74,6 +74,7 @@ public class ProformaServiceImpl implements ProformaService {
 		}
 
 		// اعتبارسنجی داده ها
+
 		proformaValidationService.validateProformaData(requestDto);
 		proformaValidationService.validateDate(requestDto);
 
@@ -198,7 +199,7 @@ public class ProformaServiceImpl implements ProformaService {
 	@Override
 	public String getLotNumberByTradeId(Long tradeId) {
 
-		var trade=tradeExtractStartProformaRepository.findById(tradeId).get();
+		var trade = tradeExtractStartProformaRepository.findById(tradeId).get();
 		return offerTextProcess.extractLotNumber(trade.getOfferDescription());
 
 
@@ -380,6 +381,7 @@ public class ProformaServiceImpl implements ProformaService {
 		masterModel.setProcessId(process.getId());
 		masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
 	}
+
 	private void saveDetailAndGoodItems(List<ProformaDetailModel> detailModels, Long masterId) {
 		detailModels.forEach(detailModel -> {
 			detailModel.setProformaMasterId(masterId);

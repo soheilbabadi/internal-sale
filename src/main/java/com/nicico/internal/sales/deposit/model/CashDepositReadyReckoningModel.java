@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 
 import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -67,7 +68,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		    WHERE tis.PAYMENT_CODE = tipm.C_PAYMENT_CODE
 		      AND tis.SETTLEMENT_TYPE IN ('انفساخ', 'نقدی')
 		)
-
+		
 		""")
 public class CashDepositReadyReckoningModel implements Serializable {
 	@Serial

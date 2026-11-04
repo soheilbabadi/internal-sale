@@ -72,10 +72,6 @@ public class PricingContext {
 	 */
 	private BigDecimal agDecimal;
 	/**
-	 * درصد مس / Copper percentage/purity
-	 */
-	private BigDecimal cuDecimal;
-	/**
 	 * درصد مولیبدن / Molybdenum percentage/purity
 	 */
 	private BigDecimal moDecimal;
@@ -115,11 +111,77 @@ public class PricingContext {
 	private BigDecimal refiningCost;
 
 	/**
+	 * فیلدهای داینامیک ردیف آنالیز یا سایر داده‌های ورودی
+	 */
+	@Builder.Default
+	private Map<String, Object> itemData = new HashMap<>();
+
+	/**
 	 * تبدیل سیاق به نقشه متغیرهای برای استفاده در SpEL
 	 * Convert context to variable map for SpEL evaluation
 	 *
 	 * @return Map of variables for SpEL expression evaluation
 	 */
+	public PricingContext setMoDecimal(BigDecimal moDecimal) {
+		this.moDecimal = moDecimal;
+		if (this.itemData == null) {
+			this.itemData = new HashMap<>();
+		}
+		this.itemData.put("moPercent", moDecimal);
+		this.itemData.put("moPct", moDecimal);
+		return this;
+	}
+
+	public PricingContext setAuDecimal(BigDecimal auDecimal) {
+		this.auDecimal = auDecimal;
+		if (this.itemData == null) {
+			this.itemData = new HashMap<>();
+		}
+		this.itemData.put("auPercent", auDecimal);
+		this.itemData.put("auPct", auDecimal);
+		return this;
+	}
+
+	public PricingContext setAgDecimal(BigDecimal agDecimal) {
+		this.agDecimal = agDecimal;
+		if (this.itemData == null) {
+			this.itemData = new HashMap<>();
+		}
+		this.itemData.put("agPercent", agDecimal);
+		this.itemData.put("agPct", agDecimal);
+		return this;
+	}
+
+	public PricingContext setSeDecimal(BigDecimal seDecimal) {
+		this.seDecimal = seDecimal;
+		if (this.itemData == null) {
+			this.itemData = new HashMap<>();
+		}
+		this.itemData.put("sePercent", seDecimal);
+		this.itemData.put("sePct", seDecimal);
+		return this;
+	}
+
+	public PricingContext setPtDecimal(BigDecimal ptDecimal) {
+		this.ptDecimal = ptDecimal;
+		if (this.itemData == null) {
+			this.itemData = new HashMap<>();
+		}
+		this.itemData.put("ptPercent", ptDecimal);
+		this.itemData.put("ptPct", ptDecimal);
+		return this;
+	}
+
+	public PricingContext setPdDecimal(BigDecimal pdDecimal) {
+		this.pdDecimal = pdDecimal;
+		if (this.itemData == null) {
+			this.itemData = new HashMap<>();
+		}
+		this.itemData.put("pdPercent", pdDecimal);
+		this.itemData.put("pdPct", pdDecimal);
+		return this;
+	}
+
 	public Map<String, Object> toVariableMap() {
 		Map<String, Object> variables = new HashMap<>();
 		// قیمت های فلزات
@@ -134,21 +196,27 @@ public class PricingContext {
 		variables.put("usdToIrr", this.usdToIrr);
 		variables.put("poundToKg", this.poundToKg);
 		variables.put("troyOunceToGram", this.troyOunceToGram);
-		// درصدهای ترکیب
-		variables.put("auDecimal", this.auDecimal);
-		variables.put("agDecimal", this.agDecimal);
-		variables.put("cuDecimal", this.cuDecimal);
-		variables.put("moDecimal", this.moDecimal);
-		variables.put("seDecimal", this.seDecimal);
-		variables.put("ptDecimal", this.ptDecimal);
-		variables.put("pdDecimal", this.pdDecimal);
 		// درصدهای کاهشی
-		variables.put("discount", this.discount);
-		variables.put("oilPercent", this.oilPercent);
-		variables.put("h2oPercent", this.h2oPercent);
+		if (this.discount != null) variables.put("discount", this.discount);
+		if (this.oilPercent != null) variables.put("oilPercent", this.oilPercent);
+		if (this.h2oPercent != null) variables.put("h2oPercent", this.h2oPercent);
 		// هزینه های تولید
-		variables.put("smeltingCost", this.smeltingCost);
-		variables.put("refiningCost", this.refiningCost);
+		if (this.smeltingCost != null) variables.put("smeltingCost", this.smeltingCost);
+		if (this.refiningCost != null) variables.put("refiningCost", this.refiningCost);
+
+		// فیلدهای ردیف آیتم و مقادیر داینامیک
+		if (this.itemData != null) {
+			variables.putAll(this.itemData);
+		}
+
+		// درصدهای ترکیب
+		if (this.auDecimal != null) variables.put("auDecimal", this.auDecimal);
+		if (this.agDecimal != null) variables.put("agDecimal", this.agDecimal);
+		if (this.moDecimal != null) variables.put("moDecimal", this.moDecimal);
+		if (this.seDecimal != null) variables.put("seDecimal", this.seDecimal);
+		if (this.ptDecimal != null) variables.put("ptDecimal", this.ptDecimal);
+		if (this.pdDecimal != null) variables.put("pdDecimal", this.pdDecimal);
+
 		return variables;
 	}
 }

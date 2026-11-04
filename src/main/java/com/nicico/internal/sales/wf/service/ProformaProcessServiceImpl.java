@@ -108,6 +108,7 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 					new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		}
 	}
+
 	@Override
 
 	public void reviewTask(ReviewTaskRequest reviewTaskRequest) {
@@ -155,11 +156,13 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 					new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		}
 	}
+
 	@Override
 	public void approveTask(TaskActionDto taskActionDto) {
 		taskActionDto.setApprove(true);
 		this.reviewTask(processVariableProvider.prepareReviewTaskRequest(taskActionDto));
 	}
+
 	@Override
 	public void rejectTask(TaskActionDto taskActionDto) {
 		taskActionDto.setApprove(false);
@@ -253,11 +256,13 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 			return false;
 		}
 	}
+
 	private void applyStatus(ProformaMasterModel model, WorkflowApproveStatus status, boolean isProcessFinal) {
 		model.setWorkflowApproveStatus(status);
 		model.setIsProcessFinal(isProcessFinal);
 		model.setIsReversalProcessFinal(false);
 	}
+
 	private StartProcessWithDataDTO buildStartProcessDTO(Map<String, Object> variables) {
 		var workflow = processVariableProvider.getProformaWorkflowByTitle();
 		StartProcessWithDataDTO dataDTO = new StartProcessWithDataDTO();
@@ -300,12 +305,11 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 			Path filePath = createTempFile(String.valueOf(masterModel.getContractNo()), pdfContent);
 			EmailRequest emailRequest = prepareProformaEmailRequest(masterModel, customer);
 
-			 mailService.sendMail(emailRequest, filePath.toString());
+			mailService.sendMail(emailRequest, filePath.toString());
 			log.info(formatMessage(MSG_LOG_EMAIL_PROFORMA_SUCCESS, proformaMasterId));
 
 		} catch (Exception ex) {
 			log.error(formatMessage(MSG_LOG_ERROR_UNEXPECTED, proformaMasterId, ex.getMessage()), ex);
-			return;
 		}
 	}
 

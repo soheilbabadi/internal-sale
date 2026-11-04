@@ -14,7 +14,6 @@ import com.nicico.internal.sales.lc.dto.request.UpdateStartedLcRequest;
 import com.nicico.internal.sales.lc.enums.LcCancellationReason;
 import com.nicico.internal.sales.lc.service.LcIssueService;
 import com.nicico.internal.sales.lc.service.LcService;
-
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -170,6 +169,7 @@ public class LcController {
 	public ResponseEntity<LcDto.Info> updateLc(@Valid @RequestBody UpdateAcceptedLcRequest updateAcceptedLcRequest) {
 		return ResponseEntity.ok(lcService.updateCurrentAcceptedLc(updateAcceptedLcRequest));
 	}
+
 	@Operation(
 			summary = "ارسال ایمیل تایید تسویه",
 			description = "برای اعتبار اسنادی مشخص، ایمیل تایید تسویه حساب به ذینفع و کارگزار ارسال می شود. این عملیات پس از اتمام فرآیند تسویه و تایید نهایی انجام می گردد."
@@ -189,6 +189,7 @@ public class LcController {
 	public ResponseEntity<List<LcDto.Info>> findUnsentReckoning() {
 		return ResponseEntity.ok(lcService.findUnsentReckoning());
 	}
+
 	@Operation(
 			summary = "جستجو در LCهای آماده برای تایید تسویه",
 			description = "امکان جستجو، فیلتر و مرتب سازی در LCهای آماده برای تایید تسویه را فراهم می کند. علاوه بر فیلترهای ارسالی کاربر، شرط contractDate بزرگتر از 1405/03/01 نیز به صورت پیش فرض اعمال می شود."

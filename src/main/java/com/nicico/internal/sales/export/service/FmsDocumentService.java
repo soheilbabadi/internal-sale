@@ -15,6 +15,7 @@ public interface FmsDocumentService {
 	 * Gets the proforma PDF bytes. If not in FMS, generates, uploads, and returns bytes.
 	 */
 	byte[] getProformaPdfBytes(Long detailId);
+
 	FmsFile downloadProformaPdfFromFms(Long detailId);
 
 	FmsFile uploadRemittancePdfToFms(Long masterId);

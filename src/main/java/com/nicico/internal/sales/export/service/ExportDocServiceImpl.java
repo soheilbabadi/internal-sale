@@ -108,6 +108,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			throw new InternalSaleCustomException.FileContentException(FILE_WRITE_ERROR_MESSAGE);
 		}
 	}
+
 	@Override
 	public byte[] exportProformaPdf(Long proformaDetailId) {
 		log.debug("Exporting PDF for proforma detail ID: {}", proformaDetailId);
@@ -123,13 +124,14 @@ public class ExportDocServiceImpl implements ExportDocService {
 	}
 
 	private ProformaDetailModel findProformaDetail(Long detailId) {
-		var detailModel= proformaDetailRepository.findById(detailId)
+		var detailModel = proformaDetailRepository.findById(detailId)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(PROFORMA_NOT_FOUND_MESSAGE));
-		if (detailModel.getProformaIssueType()==ProformaIssueType.CASH_DEPOSIT_RECEIPT) {
+		if (detailModel.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT) {
 			throw new InternalSaleCustomException.FileContentException(PROFORMA_NOT_ISSUABLE_MESSAGE);
 		}
-		return  detailModel;
+		return detailModel;
 	}
+
 	private String determineTemplatePath(ProformaDetailModel detailModel) {
 		ProformaMasterModel master = proformaMasterRepository.findById(detailModel.getProformaMasterId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(PROFORMA_NOT_FOUND_MESSAGE));
@@ -268,6 +270,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 					exception.getMessage());
 		}
 	}
+
 	private void addRemittanceBasicReplacements(List<DocumentReplacement> replacements, RemittanceMasterModel masterModel) {
 		String lcDate = DateUtility.getJalaliDate(masterModel.getLcExpiryDate());
 		lcDate = lcDate.contains("1348") ? DEFAULT_PLACEHOLDER : lcDate;
@@ -387,6 +390,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			return String.format(baseMessage, "های", " های", proformaNumbers, proformaDate);
 		}
 	}
+
 	private List<String> getCanceledProformaNo(Long masterId) {
 		var masterModel = proformaMasterRepository.findById(masterId)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException("پیش فاکتور پیدا نشد"));
@@ -456,7 +460,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 //		} else {
 //			templatePath = remittanceFile;
 //		}
-		String templatePath=remittanceFileSigned;
+		String templatePath = remittanceFileSigned;
 
 
 		try (FileInputStream fileInputStream = new FileInputStream(templatePath)) {

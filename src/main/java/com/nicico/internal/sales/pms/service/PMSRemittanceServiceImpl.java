@@ -3,6 +3,8 @@ package com.nicico.internal.sales.pms.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nicico.internal.sales.common.properties.PMSProperties;
 import com.nicico.internal.sales.common.properties.RabbitConfigPMSProperties;
+import com.nicico.internal.sales.customer.model.CustomerModel;
+import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
@@ -14,11 +16,6 @@ import com.nicico.internal.sales.ime.broker.model.IMEBrokerModel;
 import com.nicico.internal.sales.ime.broker.repository.IMEBrokerRepository;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
-import com.nicico.internal.sales.pms.model.InsPmsImeMappingModel;
-import com.nicico.internal.sales.pms.repository.InsPmsImeMappingRepository;
-import com.nicico.internal.sales.pms.enums.InsPmsImeMappingTypeEnum;
-import com.nicico.internal.sales.customer.model.CustomerModel;
-import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.loading.model.LoadingPlaceModel;
@@ -27,9 +24,12 @@ import com.nicico.internal.sales.notification.dto.EmailRequest;
 import com.nicico.internal.sales.notification.service.MailService;
 import com.nicico.internal.sales.pms.dto.PMSRemittanceDTO;
 import com.nicico.internal.sales.pms.dto.PMSRemittanceMapper;
+import com.nicico.internal.sales.pms.enums.InsPmsImeMappingTypeEnum;
+import com.nicico.internal.sales.pms.model.InsPmsImeMappingModel;
 import com.nicico.internal.sales.pms.model.PMSCustomerModel;
 import com.nicico.internal.sales.pms.model.PmsLcModel;
 import com.nicico.internal.sales.pms.model.PmsRemmitanceModel;
+import com.nicico.internal.sales.pms.repository.InsPmsImeMappingRepository;
 import com.nicico.internal.sales.pms.repository.PMSCustomerRepository;
 import com.nicico.internal.sales.pms.repository.PmsLcRepository;
 import com.nicico.internal.sales.pms.repository.PmsRemittanceRepository;
@@ -105,6 +105,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private String bccAddress;
 	@Value("${nicico.lc-bcc-address}")
 	private String lcBccAddress;
+
 	@Override
 	@Transactional(readOnly = true)
 	public void create(Long remittanceId, String username, boolean resend) throws IOException {
@@ -435,6 +436,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		}
 		return filePath;
 	}
+
 	private EmailRequest prepareRemittanceEmailRequest(RemittanceMasterModel masterModel, CustomerModel customer) {
 		EmailRequest emailRequest = new EmailRequest();
 		emailRequest.setSubject(MSG_EMAIL_REMITTANCE_SUBJECT + " : " + masterModel.getContractNo());

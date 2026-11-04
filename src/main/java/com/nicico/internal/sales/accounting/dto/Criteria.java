@@ -66,12 +66,12 @@ public class Criteria implements Serializable {
 		return c;
 	}
 
+	public String getConstructor() {
+		return _constructor;
+	}
+
 	public Criteria setConstructor(String constructor) {
 		this._constructor = constructor;
 		return this;
-	}
-
-	public String getConstructor() {
-		return _constructor;
 	}
 }

@@ -15,6 +15,7 @@ import java.util.Optional;
 public interface CustomerRepository extends JpaRepository<CustomerModel, Long>, JpaSpecificationExecutor<CustomerModel> {
 
 	Optional<CustomerModel> findByNationalCode(String nationalCode);
+
 	@Query(value = """
 			SELECT
 			    c.*
@@ -35,6 +36,7 @@ public interface CustomerRepository extends JpaRepository<CustomerModel, Long>, 
 					    p.CUST_ID IS  NULL
 					""", nativeQuery = true)
 	Page<CustomerModel> findAllCustomersNotExistsInPms(Pageable pageable);
+
 	boolean existsByNationalCode(String nationalCode);
 
 	@Query("""

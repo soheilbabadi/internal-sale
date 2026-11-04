@@ -44,7 +44,6 @@
 //                .setPalladiumPrice(commodity.getPalladiumAm())
 //                .setAuDecimal(slime.getAu())
 //                .setAgDecimal(slime.getAg())
-//                .setCuDecimal(slime.getCu())
 //                .setSeDecimal(slime.getSe())
 //                .setPtDecimal(slime.getPt())
 //                .setPdDecimal(slime.getPd());
@@ -70,7 +69,6 @@
 //        parameters.forEach((key, value) -> {
 //            switch (key) {
 //                case "usdToIrr" -> context.setUsdToIrr((BigDecimal) value);
-//                case "cuDecimal" -> context.setCuDecimal((BigDecimal) value);
 //            }
 //        });
 //

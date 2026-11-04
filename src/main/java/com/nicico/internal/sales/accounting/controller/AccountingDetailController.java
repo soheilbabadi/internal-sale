@@ -1,7 +1,5 @@
 package com.nicico.internal.sales.accounting.controller;
 
-import com.nicico.internal.sales.accounting.dto.DetailDto;
-import com.nicico.internal.sales.accounting.dto.EOperator;
 import com.nicico.internal.sales.accounting.dto.*;
 import com.nicico.internal.sales.accounting.service.AccountingDetailService;
 import io.swagger.v3.oas.annotations.Operation;

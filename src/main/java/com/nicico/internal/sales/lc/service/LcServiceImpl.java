@@ -510,8 +510,6 @@ public class LcServiceImpl implements LcService {
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_LC_NOT_FOUND));
 
 
-
-
 		Long issuerBankId = lc.getIssuerBankId();
 		if (issuerBankId == null) {
 			throw new InternalSaleCustomException.ValidationException(MSG_ISSUING_BANK_NOT_FOUND);

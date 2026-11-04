@@ -23,33 +23,52 @@ public class RemittanceProformaDataProviderDto implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1110682536465115127L;
 	private Long id;
+
+	@Schema(description = "شناسه قرارداد", name = "tradeId", example = "12345")
+	private Long tradeId;
+
+	@Schema(description = "شناسه پرداخت", name = "paymentCode", example = "12345")
 	private String paymentCode;
+
 	@Schema(description = "شناسه مشتری", name = "customerId", example = "12345")
 	private long customerId;
+
 	@Schema(description = "نام مشتری", name = "customerName", example = "شرکت نمونه")
 	private String customerName;
+
 	@Schema(description = "کد اقتصادی", name = "economicCode", example = "1234567890")
 	private String economicCode;
+
 	@Schema(description = "شناسه ملی", name = "nationalCode", example = "0012345678")
 	private String nationalCode;
+
 	@Schema(name = "goodId", description = "شناسه کالا", example = "1")
 	private long goodId;
+
 	@Schema(name = "goodName", description = "نام کالا", example = "کالا 1")
 	private String goodName;
+
 	@Schema(name = "contractDate", description = "تاریخ قرارداد", example = "1402/01/01")
 	private String contractDate;
+
 	@Schema(name = "contractNo", description = "شماره قرارداد", example = "123456")
 	private String contractNo;
+
 	@Schema(name = "buyerBrokerId", description = "شناسه کارگزار خریدار")
 	private Long buyerBrokerId;
+
 	@Schema(name = "buyerBrokerName", description = "نام کارگزار خریدار")
 	private String buyerBrokerName;
+
 	@Schema(name = "sellerBrokerId", description = "شناسه کارگزار فروشنده")
 	private Long sellerBrokerId;
+
 	@Schema(name = "sellerBrokerName", description = "نام کارگزار فروشنده")
 	private String sellerBrokerName;
+
 	@Schema(name = "unitCount", description = "مقدار قرارداد", example = "100")
 	private Integer unitCount;
+
 	@Schema(name = "unitPrice", description = "قیمت واحد", example = "5600000")
 	private Double unitPrice;
 

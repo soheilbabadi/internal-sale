@@ -18,6 +18,7 @@ public class NosaCodeServiceImpl implements NosaCodeService {
 	private final LcRepository lcRepository;
 	private final ExtraBillRepository extraBillRepository;
 	private final IssuingBankRepository issuingBankRepository;
+
 	/**
 	 * Generates LC NosaCode with format:
 	 * '107/18' + base bank code + jalaYear two right digit + 3 digit sequence

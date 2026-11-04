@@ -26,8 +26,8 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Data
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
-SELECT * FROM T_INS_REMITTANCE_MASTER tirm WHERE tirm.C_IME_COMMODITY_SYMBOL IN ('SUACB')
-""")
+		SELECT * FROM T_INS_REMITTANCE_MASTER tirm WHERE tirm.C_IME_COMMODITY_SYMBOL IN ('SUACB')
+		""")
 public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 788276480203056653L;
@@ -88,7 +88,7 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "D_CONTRACT_DATE")
 	private Date contractDate;
 
-	@Column(name = "C_CONTRACT_DATE",length = 20)
+	@Column(name = "C_CONTRACT_DATE", length = 20)
 	private String contractDateJalali;
 
 	@Column(name = "C_CONTRACT_NO", length = 50)
@@ -191,7 +191,6 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 
 	@Column(name = "C_IME_COMMODITY_SYMBOL", length = 100)
 	private String imeCommoditySymbol;
-
 
 
 	@Schema(name = "proformaNo", description = "شماره پیش فاکتور")

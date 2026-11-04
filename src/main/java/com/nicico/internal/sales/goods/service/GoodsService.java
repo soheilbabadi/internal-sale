@@ -16,11 +16,13 @@ public interface GoodsService {
 	List<GoodsDTO.Info> list();
 
 	GoodsDTO.Info findById(Long id);
+
 	GoodsDTO.Info findByCommoditySymbol(String commoditySymbol);
 
 	void delete(Long id);
 
 	String getCleanName(long id);
+
 	Long findPmsIdByGoodName(String goodName);
 
 	SearchDTO.SearchRs<PreciousMetalDto.Info> searchPreciousMetal(SearchDTO.SearchRq request);

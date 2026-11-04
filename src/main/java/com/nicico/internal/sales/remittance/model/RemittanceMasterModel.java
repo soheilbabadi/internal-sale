@@ -1,14 +1,11 @@
 package com.nicico.internal.sales.remittance.model;
+
 import com.nicico.internal.sales.config.BaseClassModel;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.remittance.enums.IssueSourceType;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 
 import javax.persistence.*;
 import java.io.Serial;
@@ -83,7 +80,7 @@ public class RemittanceMasterModel extends BaseClassModel {
 	@Column(name = "D_CONTRACT_DATE")
 	private Date contractDate;
 
-	@Column(name = "C_CONTRACT_DATE",length = 20)
+	@Column(name = "C_CONTRACT_DATE", length = 20)
 	private String contractDateJalali;
 
 	@Column(name = "C_CONTRACT_NO", length = 50)
@@ -188,7 +185,6 @@ public class RemittanceMasterModel extends BaseClassModel {
 	private String imeCommoditySymbol;
 
 
-
 	@Schema(name = "proformaNo", description = "شماره پیش فاکتور")
 	@Column(name = "C_PROFORMA_NO", length = 50)
 	private String proformaNo;
@@ -242,8 +238,6 @@ public class RemittanceMasterModel extends BaseClassModel {
 	@Schema(description = "شماره اعتبار اسنادی", name = "lcNo", example = "LC123456789")
 	@Column(name = "C_LC_NO")
 	private String lcNo;
-
-
 
 
 	@OneToMany(mappedBy = "remittanceMasterModel", cascade = CascadeType.PERSIST, fetch = FetchType.EAGER, targetEntity = RemittanceGoodItemModel.class)

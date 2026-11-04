@@ -24,6 +24,7 @@ public class RemittanceScheduler {
 	private final PMSLcService pmsLcService;
 	private final LcRepository lcRepository;
 	private final ProcessHistoryService processHistoryService;
+
 	@Scheduled(cron = "0 */10 * * * ?")
 	public void processRemittanceData() {
 		try {

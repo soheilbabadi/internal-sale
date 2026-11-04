@@ -16,6 +16,8 @@ import java.util.Optional;
 public interface ExtraBillRepository extends JpaRepository<ExtraBankBillModel, Long>, JpaSpecificationExecutor<ExtraBankBillModel> {
 	List<ExtraBankBillModel> findAllByProformaMasterId(Long masterId);
 
+	@Query(value = "SELECT * FROM T_INS_EXTRA_BANK_BILL WHERE C_ACKNOWLEDGMENT = 'REMITTANCE' AND C_PMS_BILL_ID IS NULL", nativeQuery = true)
+	List<ExtraBankBillModel> findRemittanceLcWithoutPmsId();
 
 	List<ExtraBankBillModel> findAllByWorkflowApproveStatusIn(List<WorkflowApproveStatus> statuses);
 
@@ -62,6 +64,7 @@ public interface ExtraBillRepository extends JpaRepository<ExtraBankBillModel, L
 			AND (b.sepamCode IS NOT NULL OR b.treasuryId IS NOT NULL)
 			""")
 	long countExtraBillsReadyForNosaAssignment();
+
 
 }
 

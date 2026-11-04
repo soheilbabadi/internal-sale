@@ -7,5 +7,6 @@ public interface CashDepositStepDetector {
 	void updateAllAcknowledgments();
 
 	Acknowledgment detectStep(CashDepositModel cashDepositModel);
+
 	Acknowledgment updateStep(CashDepositModel cashDepositModel);
 }

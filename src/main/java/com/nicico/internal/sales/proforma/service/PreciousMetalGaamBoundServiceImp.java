@@ -1,5 +1,6 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
@@ -7,7 +8,6 @@ import com.nicico.internal.sales.goods.repository.GoodsRepository;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
-import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalProfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
@@ -91,6 +91,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 		log.info("Precious metal proforma created successfully with contractNo: {}", model.getContractNo());
 		return model.getContractNo().toString();
 	}
+
 	private ProformaMasterModel createProformaMaster(PreciousMetalProfomaCreateRequest requestDto) {
 		log.debug("Creating proforma master for precious metal");
 
@@ -104,6 +105,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 		log.info("Proforma master created successfully with id: {}", masterModel.getId());
 		return masterModel;
 	}
+
 	private ProformaModelResponse getContractDetail(PreciousMetalProfomaCreateRequest requestDto) {
 		log.debug("Getting contract detail for precious metal, tradeId: {}", requestDto.getTradeId());
 		TradeExtractModel tradeExtract = tradeExtractRepository.findById(requestDto.getTradeId())
@@ -276,6 +278,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 
 		return buildPreciousMetalGoodItem(calc);
 	}
+
 	private void calculateAndSetExtraAmount(ProformaDetailModel detailModel, BigDecimal totalPrice, SaleConditionModel saleConditionModel) {
 		if (saleConditionModel == null) {
 			return;

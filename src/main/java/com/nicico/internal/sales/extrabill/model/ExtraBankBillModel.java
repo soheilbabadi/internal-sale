@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.extrabill.model;
+
 import com.nicico.internal.sales.config.BaseClassModel;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
 import com.nicico.internal.sales.lc.enums.LcCancellationReason;

@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 
 import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,47 +25,47 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Immutable
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
-
-SELECT
-                ticd.ID,
-                ticd.N_DEPOSIT_SLIP_WITH_TAX,
-                ticd.N_DEPOSIT_SLIP_WITHOUT_TAX,
-                ticd.C_DEPOSIT_SLIP_TYPE,
-                tipd.C_PERFORMA_NO,
-                tipd.N_FINAL_PRICE,
-                tipd.D_PERFORMA_DATE,
-		        tipm.ID AS N_MASTER_ID,
-		        tipm.C_CONTRACT_DATE,
-		        tipm.N_CONTRACT_NO,
-		        tipm.C_NATIONAL_CODE,
-		        tipm.C_PAYMENT_CODE,
-		        tipm.N_CUSTOMER_ID,
-		        tipm.C_CUSTOMER_NAME,
-		        tipm.C_ECONOMIC_CODE,
-		        tipm.N_GOOD_ID,
-		        tipm.C_GOOD_NAME,
-		        tipm.N_CREDIT_PERCENTAGE,
-		        tipm.N_CASH_PERCENTAGE,
-		        tipm.N_TOTAL_CASH_AMOUNT,
-		        tipm.N_TOTAL_CREDIT_AMOUNT,
-		        tipm.N_TOTAL_VAT_AMOUNT,
-		        tipm.N_TOTAL_QUANTITY,
-		        tipm.N_TOTAL_FINAL_AMOUNT,
-		        tipm.F_TRADE_ID,
-		        tipm.C_PROFORMA_ISSUE_TYPE,
-		        tipm.N_BROKER_ID,
-		        tipm.C_BROKER_NAME,
-		        tipm.C_BROKER_NATIONAL_CODE,
-		        tipm.C_OFFER_DESCRIPTION,
-		        tipm.C_IME_COMMODITY_SYMBOL,
-		        NVL(tipm.C_WORKFLOW_APPROVE_STATUS, 'NOT_STARTED')
-		            AS C_WORKFLOW_APPROVE_STATUS
-
-		    FROM T_INS_PERFORMA_MASTER tipm
-
-		    INNER JOIN T_INS_CASH_DEPOSIT ticd ON tipm.ID=ticd.F_PERFORMA_MASTER_ID
-			INNER JOIN T_INS_PERFORMA_DETAIL tipd ON tipm.ID = tipd.F_PERFORMA_MASTER_ID
-
+		
+		SELECT
+		                ticd.ID,
+		                ticd.N_DEPOSIT_SLIP_WITH_TAX,
+		                ticd.N_DEPOSIT_SLIP_WITHOUT_TAX,
+		                ticd.C_DEPOSIT_SLIP_TYPE,
+		                tipd.C_PERFORMA_NO,
+		                tipd.N_FINAL_PRICE,
+		                tipd.D_PERFORMA_DATE,
+				        tipm.ID AS N_MASTER_ID,
+				        tipm.C_CONTRACT_DATE,
+				        tipm.N_CONTRACT_NO,
+				        tipm.C_NATIONAL_CODE,
+				        tipm.C_PAYMENT_CODE,
+				        tipm.N_CUSTOMER_ID,
+				        tipm.C_CUSTOMER_NAME,
+				        tipm.C_ECONOMIC_CODE,
+				        tipm.N_GOOD_ID,
+				        tipm.C_GOOD_NAME,
+				        tipm.N_CREDIT_PERCENTAGE,
+				        tipm.N_CASH_PERCENTAGE,
+				        tipm.N_TOTAL_CASH_AMOUNT,
+				        tipm.N_TOTAL_CREDIT_AMOUNT,
+				        tipm.N_TOTAL_VAT_AMOUNT,
+				        tipm.N_TOTAL_QUANTITY,
+				        tipm.N_TOTAL_FINAL_AMOUNT,
+				        tipm.F_TRADE_ID,
+				        tipm.C_PROFORMA_ISSUE_TYPE,
+				        tipm.N_BROKER_ID,
+				        tipm.C_BROKER_NAME,
+				        tipm.C_BROKER_NATIONAL_CODE,
+				        tipm.C_OFFER_DESCRIPTION,
+				        tipm.C_IME_COMMODITY_SYMBOL,
+				        NVL(tipm.C_WORKFLOW_APPROVE_STATUS, 'NOT_STARTED')
+				            AS C_WORKFLOW_APPROVE_STATUS
+		
+				    FROM T_INS_PERFORMA_MASTER tipm
+		
+				    INNER JOIN T_INS_CASH_DEPOSIT ticd ON tipm.ID=ticd.F_PERFORMA_MASTER_ID
+					INNER JOIN T_INS_PERFORMA_DETAIL tipd ON tipm.ID = tipd.F_PERFORMA_MASTER_ID
+		
 		""")
 public class CashDepositIssueHistoryModel implements Serializable {
 	@Serial
@@ -157,12 +158,11 @@ public class CashDepositIssueHistoryModel implements Serializable {
 	private String imeCommoditySymbol;
 
 
-
 	@Column(name = "N_DEPOSIT_SLIP_WITH_TAX")
 	private BigDecimal depositSlipWithTax;
 
 	@Column(name = "N_DEPOSIT_SLIP_WITHOUT_TAX")
-	private BigDecimal depositSlipWithoutTax ;
+	private BigDecimal depositSlipWithoutTax;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "C_DEPOSIT_SLIP_TYPE", length = 20)

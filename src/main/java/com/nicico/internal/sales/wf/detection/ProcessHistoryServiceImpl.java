@@ -37,6 +37,7 @@ public class ProcessHistoryServiceImpl implements ProcessHistoryService {
 	private final ExtraBillRepository extraBillRepository;
 	private final GaamRepository gaamRepository;
 	private final RemittanceMasterRepository remittanceMasterRepository;
+
 	@Override
 	public ProcessInstanceHistory getLcHistoryDetail(Long lcId) {
 		LcModel lcModel = findLcOrThrow(lcId);
@@ -108,6 +109,7 @@ public class ProcessHistoryServiceImpl implements ProcessHistoryService {
 		return lcRepository.findById(lcId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(RESOURCE_NOT_FOUND_MESSAGE));
 	}
+
 	private ExtraBankBillModel findExtraBillOrThrow(Long extraBillId) {
 		return extraBillRepository.findById(extraBillId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(RESOURCE_NOT_FOUND_MESSAGE));
@@ -152,7 +154,6 @@ public class ProcessHistoryServiceImpl implements ProcessHistoryService {
 			return null;
 		}
 	}
-
 
 
 }

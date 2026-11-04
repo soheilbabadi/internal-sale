@@ -1,5 +1,7 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
+import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.repository.GoodsRepository;
@@ -8,8 +10,6 @@ import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
-import com.nicico.internal.sales.customer.model.CustomerModel;
-import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.pms.service.PMSCustomerService;
@@ -45,18 +45,15 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private static final String MSG_WEIGHT_NOT_DEFINED = "وزن پیش فاکتور تعریف نشده است";
 	private static final String MSG_ORDER_DATE_REQUIRED = "ورود تاریخ سفارش اجباری است";
 	private static final String MSG_CONTRACT_EXISTS = "برای این شماره قرارداد قبلا پیش فاکتور صادر شده است";
-	private static final String MSG_REVERSAL_IN_PROGRESS = "پیش فاکتور با شماره قرارداد {0} در فرایند ابطال است و امکان صدور پیش فاکتور جدید وجود ندارد";
 	private static final String MSG_PRECIOUS_METAL_NOT_DEFINED = "{0} از نوع فلزات گرانبها تعریف نشده است";
 	private static final String MSG_NET_WEIGHT_INVALID = "وزن خالص نادرست است";
 	private static final String MSG_ORDER_DATE_RANGE = "تاریخ سفارش پیش فاکتور باید بعد از تاریخ قرارداد و حداکثر ۶ روز کاری پس از آن باشد";
 	private static final String MSG_CONTRACT_NO_PROFORMA = "این شماره قرارداد فاقد پیش فاکتور است";
-	private static final String MSG_LC_EXISTS_NO_REVERSAL = "برای این شماره قرارداد اعتبار اسنادی صادر شده و امکان ابطال آن وجود ندارد";
 	private static final String MSG_REVERSAL_NOT_FINISHED = "فرایند ابطال پیش فاکتور قرارداد شماره {0} هنوز پایان نیافته است";
 	private static final String MSG_CASH_SALE_WEIGHT_AND_PARTS = "در صورت تعریف وزن خشک، نمیتوان بیش از یک دیف پیش فاکتور ثبت کرد";
 	private static final String MSG_CASH_SALE_ONLY_CREDIT = "فقط برای خرید نقدی از محل مطالبات امکان صدور پیش فاکتور وجود دارد";
 	private static final String MSG_GOOD_BUCKET_NOT_DEFINED = "برای کالای {0} ضرایب پیش فاکتور تعریف نشده است. لطفا ضرایب پیش فاکتور را در قسمت اطلاعات پایه تکمیل کنید";
 	private static final String MSG_ECONOMIC_CODE_REQUIRED = "اقتصاد کد (economicCode) مشتری الزامی است";
-	private static final String MSG_CONTACT_REQUIRED = "اطلاعات تماس مشتری ناقص است";
 	private static final String MSG_REGISTER_NUMBER_REQUIRED = "شماره ثبت (registerNumber) مشتری الزامی است و باید برابر با اقتصاد کد باشد";
 	private static final String MSG_PMS_GOOD_NOT_FOUND = "PMS id not found for good name: {0}";
 	private static final String MSG_LC_EXISTS_NO_CANCEL = "برای این پیش فاکتور اعتبار اسنادی صادر شده است";
@@ -77,10 +74,14 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private final GoodBucketService goodBucketService;
 	private final PMSCustomerService pMSCustomerService;
 	private final GoodsService goodsService;
+
 	@Override
 	public List<String> validateProformaData(PerfomaCreateRequest requestDto) {
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 
+		if (requestDto.getProformaIssueType() == null) {
+			throw new InternalSaleCustomException.ValidationException("نوع پیش فاکتور مشخص نشده است");
+		}
 		List<String> errors = new ArrayList<>();
 		if (requestDto.getParts() == null || requestDto.getParts().isEmpty()) {
 			errors.add(MSG_WEIGHT_NOT_DEFINED);

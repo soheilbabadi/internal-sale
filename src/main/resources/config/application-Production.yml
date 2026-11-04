@@ -33,9 +33,9 @@ nicico:
   swagger: http://apps.nicico.com/oauth/token
   pdf-api: http://pdf-convertor:8080/pdf-convertor
   mail-service-url: http://devops01.icico.net.ir/message/api/mail/nicico/v2
-  bcc-address: tehransaleoffice@nicico.com
-  lc-bcc-address: tehransaleoffice@nicico.com
-  terminate-remittance: tehransaleoffice@nicico.com
+  bcc-address: tehransaleoffice@nicico.ir
+  lc-bcc-address: tehransaleoffice@nicico.ir
+  terminate-remittance: tehransaleoffice@nicico.ir
   crm-link: http://prod_crm-gateway/sso/api/user-request-application/my-approved-company-requests
   fms:
     base-url: http://apps.nicico.com/fms
@@ -97,7 +97,7 @@ schedule:
     customer:
       cron: "${NOSA_SCHEDULER_CRON:0 */10 * * * ?}"
     batch-size: 2
-    enabled: false
+    enabled: true
 
 
 accounting:

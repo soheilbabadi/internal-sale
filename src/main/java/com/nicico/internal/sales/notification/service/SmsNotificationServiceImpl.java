@@ -34,8 +34,8 @@ class SmsNotificationServiceImpl implements SmsNotificationService {
 	@Override
 	public SmsDTO.Response preFactorEmailedSMSNotification(Long proformaMasterId) throws IOException {
 
-		var master=proformaMasterRepository.findById(proformaMasterId).get();
-		if (master.getProformaIssueType()== ProformaIssueType.CASH_DEPOSIT_RECEIPT) return null;
+		var master = proformaMasterRepository.findById(proformaMasterId).get();
+		if (master.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT) return null;
 
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.PROFORMA)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));

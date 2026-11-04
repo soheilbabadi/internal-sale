@@ -20,7 +20,7 @@ public class WorkflowTaskActionServiceImpl implements WorkflowTaskActionService 
 	private final BpmsClientService bpmsClientService;
 
 	@Override
-	public void rejectAllTasksByInstanceId(String instanceId ) {
+	public void rejectAllTasksByInstanceId(String instanceId) {
 		if (!TextUtility.isValidUUID(instanceId)) {
 			log.warn("Invalid process instance UUID: {}", instanceId);
 			return;
@@ -40,7 +40,7 @@ public class WorkflowTaskActionServiceImpl implements WorkflowTaskActionService 
 	}
 
 
-	private ReviewTaskRequest prepareRejectTaskRequest(String taskId ) {
+	private ReviewTaskRequest prepareRejectTaskRequest(String taskId) {
 		TaskDetail taskInfo = bpmsClientService.getTaskDetail(taskId);
 
 		ReviewTaskRequest reviewTaskRequest = new ReviewTaskRequest();
@@ -58,7 +58,7 @@ public class WorkflowTaskActionServiceImpl implements WorkflowTaskActionService 
 	 * Rejects a single task in BPMS.
 	 */
 
-	private void rejectTask(String taskId  ) {
+	private void rejectTask(String taskId) {
 		try {
 			ReviewTaskRequest reviewTaskRequest = prepareRejectTaskRequest(taskId);
 			bpmsClientService.reviewTask(reviewTaskRequest);

@@ -58,6 +58,6 @@ public class SwaggerConfig {
 	}
 
 	private ApiInfo getApiInfo() {
-		return new ApiInfo("NICICO", "NICICO API for Sales", "1.0", null, new Contact("Admin", "https://nicico.ir", "admin@nicico.com"), null, null, Collections.emptyList());
+		return new ApiInfo("NICICO", "NICICO API for Sales", "1.0", null, new Contact("Admin", "https://nicico.ir", "admin@nicico.ir"), null, null, Collections.emptyList());
 	}
 }

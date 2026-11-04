@@ -174,6 +174,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 		remittanceMasterRepository.save(remittance);
 		return mapper.toDTO(remittance);
 	}
+
 	@Override
 	public Map<String, List<UserTaskReportDTO>> getUserTasksReport(Long id) {
 		return processHistoryService.getRemittanceSummaryReport(id);
@@ -183,6 +184,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 	public ProcessInstanceHistory getHistoryDetail(Long id) {
 		return processHistoryService.getRemittanceHistoryDetail(id);
 	}
+
 	private RemittanceVariablesInput buildBaseWorkflowInput(RemittanceMasterModel remittance) {
 		RemittanceVariablesInput input = new RemittanceVariablesInput();
 
@@ -253,14 +255,12 @@ public class RemittanceServiceImpl implements RemittanceService {
 			input.setLcNo(extraBill.getSepamCode());
 			input.setIssuerBank(extraBill.getIssuerBankName());
 			input.setLcDate(extraBill.getIssueDate());
-		} else if (remittance.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT){
-			CashDepositModel cashDeposit =findRemittanceCashDeposit(remittance);
+		} else if (remittance.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT) {
+			CashDepositModel cashDeposit = findRemittanceCashDeposit(remittance);
 			remittance.setLcNo(DEFAULT_PLACEHOLDER);
 			input.setLcDate(cashDeposit.getIssueDate());
 			input.setIssuerBank(remittance.getIssuerBankName());
-		}
-
-		else {
+		} else {
 			input.setLcNo(DEFAULT_PLACEHOLDER);
 			input.setIssuerBank(remittance.getIssuerBankName());
 			input.setLcDate(DEFAULT_DATE);
@@ -297,6 +297,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_EXTRA_BILL_NOT_FOUND));
 
 	}
+
 	private SearchDTO.SearchRq withImeCommoditySymbol(SearchDTO.SearchRq request, String imeCommoditySymbol) {
 		SearchDTO.SearchRq filteredRequest = request != null ? request : new SearchDTO.SearchRq();
 		SearchDTO.CriteriaRq symbolCriteria = new SearchDTO.CriteriaRq()

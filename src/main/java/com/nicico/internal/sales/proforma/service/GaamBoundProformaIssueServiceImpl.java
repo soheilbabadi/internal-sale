@@ -1,11 +1,11 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
-import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.proforma.dto.PerfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.PerformaDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
@@ -54,6 +54,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 	private final ProformaSerialService proformaSerialService;
 	private final ProcessVariableProvider processVariableProvider;
 	private final GaamStepDetector gaamStepDetector;
+
 	@Override
 	@Transactional
 	public String create(PerfomaCreateRequest requestDto) {
@@ -270,7 +271,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 		detailModel.setExtraBillOfExchangeAmount(extraAmount);
 		detailModel.setExtraBillOfPercent(extraPercent);
 		detailModel.setFinalPrice(finalPrice);
-		Long gamCount = finalPrice.divide(BigDecimal.valueOf(1_000_000),0,  RoundingMode.UP).longValue();
+		Long gamCount = finalPrice.divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).longValue();
 		detailModel.setGamCertificateCount(gamCount);
 	}
 

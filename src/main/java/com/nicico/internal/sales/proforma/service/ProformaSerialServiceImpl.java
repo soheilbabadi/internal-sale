@@ -13,7 +13,7 @@ import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
-public class ProformaSerialServiceServiceImpl implements ProformaSerialService {
+public class ProformaSerialServiceImpl implements ProformaSerialService {
 	private final ProformaDetailRepository proformaDetailRepository;
 
 	@Override

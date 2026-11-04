@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.history.model;
+
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 
 import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity

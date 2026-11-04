@@ -1,5 +1,7 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
+import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
@@ -8,10 +10,7 @@ import com.nicico.internal.sales.goods.service.GoodBucketService;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
-import com.nicico.internal.sales.customer.model.CustomerModel;
-import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.proforma.dto.*;
-import com.nicico.internal.sales.proforma.dto.ProformaMasterMapper;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.SaleType;
 import com.nicico.internal.sales.proforma.enums.SettlementType;
@@ -54,7 +53,6 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	private static final String DEFAULT_PLACEHOLDER = "-";
 	private static final String SETTLEMENT_TYPE_DEFAULT = SettlementType.UNKNOWN.name();
 	private static final BigDecimal EXTRA_BILL_PERCENT_DEFAULT = BigDecimal.ZERO;
-//	private static final int GAM_CERTIFICATE_COUNT_DEFAULT = 0;
 
 	private final IMETradeRepository imeTradeRepository;
 	private final GoodsRepository goodsRepository;

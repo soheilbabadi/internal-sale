@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.deposit.model;
+
 import com.nicico.internal.sales.config.BaseClassModel;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
 import com.nicico.internal.sales.proforma.enums.DepositSlipType;
@@ -65,7 +66,7 @@ public class CashDepositModel extends BaseClassModel {
 	private BigDecimal depositSlipWithTax;
 
 	@Column(name = "N_DEPOSIT_SLIP_WITHOUT_TAX")
-	private BigDecimal depositSlipWithoutTax ;
+	private BigDecimal depositSlipWithoutTax;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "C_DEPOSIT_SLIP_TYPE", length = 20)

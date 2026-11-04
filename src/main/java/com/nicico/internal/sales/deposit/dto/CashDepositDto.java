@@ -39,7 +39,7 @@ public class CashDepositDto implements Serializable {
 	private Long tradeId;
 
 	@Schema(description = "تاییدیه نوع تسویه و نوع حواله")
-	private Acknowledgment acknowledgment ;
+	private Acknowledgment acknowledgment;
 
 	@Schema(description = "ایمیل تاییدیه ارسال شده است یا خیر")
 	private boolean isReckoningSend = false;
@@ -47,11 +47,11 @@ public class CashDepositDto implements Serializable {
 	@Schema(description = "تاریخ ارسال ایمیل تاییدیه", name = "reckoningSendDate")
 	private Date reckoningSendDate;
 
-	private BigDecimal depositSlipWithTax ;
+	private BigDecimal depositSlipWithTax;
 
-	private BigDecimal depositSlipWithoutTax ;
+	private BigDecimal depositSlipWithoutTax;
 
-	private DepositSlipType depositSlipType ;
+	private DepositSlipType depositSlipType;
 
 	@EqualsAndHashCode(callSuper = true)
 	@AllArgsConstructor

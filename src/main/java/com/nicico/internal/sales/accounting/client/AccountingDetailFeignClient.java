@@ -1,10 +1,15 @@
 package com.nicico.internal.sales.accounting.client;
 
-import com.nicico.internal.sales.accounting.dto.*;
+import com.nicico.internal.sales.accounting.dto.ContactDto;
+import com.nicico.internal.sales.accounting.dto.DetailDto;
+import com.nicico.internal.sales.accounting.dto.TotalResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.cloud.openfeign.SpringQueryMap;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Map;
 

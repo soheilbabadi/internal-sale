@@ -38,10 +38,6 @@ public interface QCAnalysisMapper {
 	@Mapping(target = "parentAnalysis", ignore = true)
 	void updateModelFromRequest(QCAnalysisMasterDto.SaveRequest request, @MappingTarget QCAnalysisMasterModel model);
 
-	QCAnalysisMasterDto.ParentOption toParentOption(QCAnalysisMasterModel model);
-
-	List<QCAnalysisMasterDto.ParentOption> toParentOptionList(List<QCAnalysisMasterModel> models);
-
 	@AfterMapping
 	default void formatBarrelRange(QCAnalysisItemModel model, @MappingTarget QCAnalysisItemDto dto) {
 		if (model.getFromBarrelNo() != null && model.getToBarrelNo() != null) {

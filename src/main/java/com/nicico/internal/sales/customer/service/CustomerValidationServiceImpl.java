@@ -174,6 +174,7 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 			throw new InternalSaleCustomException.ValidationException(MSG_INVALID_DATA, errors);
 		}
 	}
+
 	private boolean hasSimilarName(String name) {
 		return customerRepository.findAll().stream().anyMatch(customer -> TextUtility.getSimilarity(customer.getName(), name) > 99.0);
 	}

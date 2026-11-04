@@ -244,7 +244,8 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 				String agentBankTitle = baseBankOpt.get().getBankTitle().toLowerCase();
 				Optional<IssuingBankModel> matchingIssuingBank = issuingBankRepository.findAll().stream()
 						.filter(ib -> {
-							if (ib.getBaseBankModel() == null || ib.getBaseBankModel().getBankTitle() == null) return false;
+							if (ib.getBaseBankModel() == null || ib.getBaseBankModel().getBankTitle() == null)
+								return false;
 							String title = ib.getBaseBankModel().getBankTitle().toLowerCase();
 							return title.contains(agentBankTitle) || agentBankTitle.contains(title);
 						})

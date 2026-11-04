@@ -88,7 +88,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		         LEFT JOIN TBL_IME_PS_OFFERS tio ON tit.OFFER_CODE = tio.ID
 		WHERE tit.CONTRACT_DATE > '1405/04/01'
 		  AND tit.CURRENCY_CODE = 1
-		  
+		
 		  AND tig.SYMBOL != 'SUACB'
 		  AND NOT EXISTS (
 		    SELECT 1

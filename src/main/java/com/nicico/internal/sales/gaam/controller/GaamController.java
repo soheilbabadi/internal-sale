@@ -18,6 +18,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
 @PreAuthorize("@secUtil.hasAuthority('R_INS_LC')")
 @Slf4j
 @RequiredArgsConstructor
@@ -155,6 +156,7 @@ public class GaamController {
 	public ResponseEntity<ProcessInstanceHistory> getHistoryDetail(@PathVariable Long gaamId) {
 		return ResponseEntity.ok(service.getHistoryDetail(gaamId));
 	}
+
 	@Operation(
 			summary = "دریافت گزارش وظایف کاربران",
 			description = "گزارش وظایف کاربران مرتبط با گردش کار اوراق گام را برمی گرداند."

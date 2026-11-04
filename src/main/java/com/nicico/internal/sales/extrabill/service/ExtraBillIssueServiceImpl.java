@@ -21,6 +21,7 @@ public class ExtraBillIssueServiceImpl implements ExtraBillIssueService {
 	private final ExtraBillIssueRepository repository;
 
 	private final ExtraBillIssueMapper mapper;
+
 	@Override
 	public ExtraBillIssueProviderDto.Info getById(Long id) {
 		ExtraBillIssueProviderModel entity = repository.findById(id)

@@ -73,6 +73,7 @@ public class HistoryServiceImpl implements HistoryService {
 	public HistoryExtractMasterDto.Info findById(Long historyId) {
 		return historyExtractMapper.toDTO(findHistoryRecord(historyId));
 	}
+
 	private HistoryExtractMasterModel findHistoryRecord(Long historyId) {
 		return historyRepository.findFirstByIdOrderByMasterIdDesc(historyId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(
@@ -128,6 +129,7 @@ public class HistoryServiceImpl implements HistoryService {
 					return RemittanceData.empty();
 				});
 	}
+
 	private boolean isInvalidId(Long id) {
 		return id == null || id <= 0;
 	}

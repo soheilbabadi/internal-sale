@@ -71,6 +71,7 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 		gaamRepository.saveAll(gaamModels);
 		return processInstance;
 	}
+
 	@Override
 	@Transactional
 	public ProcessInstance startProcessWithData(StartProcessWithDataDTO startProcessDto) {
@@ -83,6 +84,7 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 		}
 		return null;
 	}
+
 	// -------------------------------------------------------------------------
 	// Process start helpers
 	// -------------------------------------------------------------------------
@@ -196,12 +198,14 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 		ReviewTaskRequest reviewTaskRequest = processVariableProvider.prepareReviewTaskRequest(taskActionDto);
 		reviewTask(reviewTaskRequest);
 	}
+
 	@Override
 	public void rejectTask(TaskActionDto taskActionDto) {
 		taskActionDto.setApprove(false);
 		ReviewTaskRequest reviewTaskRequest = processVariableProvider.prepareReviewTaskRequest(taskActionDto);
 		reviewTask(reviewTaskRequest);
 	}
+
 	private void reviewTask(ReviewTaskRequest reviewTaskRequest) {
 		bpmsClientService.reviewTask(reviewTaskRequest);
 
@@ -232,11 +236,13 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 //		return hasAccessForVariable(ExtraBillProcessVariable.BillDraftRegistration);
 		return true;
 	}
+
 	private void validateAccess() {
 		if (!canStartProcess()) {
 			throw new InternalSaleCustomException.AccessDeniedException(ACCESS_DENIED_MESSAGE);
 		}
 	}
+
 	@Override
 	public void refreshStatus() {
 
@@ -278,13 +284,11 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 				gaamModel.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
 				gaamModel.setAcknowledgment(determined);
 				gaamRepository.save(gaamModel);
-				return;
 			}
 			case CANCELED -> {
 				gaamModel.setWorkflowApproveStatus(WorkflowApproveStatus.CANCELED);
 				gaamModel.setAcknowledgment(Acknowledgment.CANCELED);
 				gaamRepository.save(gaamModel);
-				return;
 			}
 			case FINISHED -> {
 				boolean acceptedFinally = processVariableProvider.isProcessAcceptedFinally(gaamModel.getProcessId());
@@ -296,13 +300,11 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 					gaamModel.setAcknowledgment(Acknowledgment.CANCELED);
 				}
 				gaamRepository.save(gaamModel);
-				return;
 			}
 			default -> {
 				gaamModel.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
 				gaamModel.setAcknowledgment(Acknowledgment.RECKONING);
 				gaamRepository.save(gaamModel);
-				return;
 			}
 		}
 

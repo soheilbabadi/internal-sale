@@ -92,7 +92,6 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 	private final ProcessHistoryService processHistoryService;
 
 
-
 	@Value("${schedule.nosa.enabled}")
 	private boolean isSchedule;
 

@@ -1,13 +1,12 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
-import com.nicico.internal.sales.goods.repository.GoodsRepository;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
-import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalProfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
@@ -46,7 +45,6 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 
 	private static final String MSG_PROCESS_ACCESS_DENIED = "شما اجازه شروع فرایند صدور پیش فاکتور را ندارید";
 	private static final String MSG_TRADE_NOT_FOUND_DETAIL = "آگهی عرضه وجود ندارد";
-	private static final String MSG_GOOD_NOT_FOUND = "کالا با کد کالا یافت نشد: ";
 	private static final String SETTLEMENT_TYPE_DEFAULT = SettlementType.UNKNOWN.name();
 	private static final String DEFAULT_PLACEHOLDER = "-";
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -89,6 +87,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 		log.info("Precious metal proforma created successfully with contractNo: {}", model.getContractNo());
 		return model.getContractNo().toString();
 	}
+
 	private ProformaMasterModel createProformaMaster(PreciousMetalProfomaCreateRequest requestDto) {
 		log.debug("Creating proforma master for precious metal");
 
@@ -115,6 +114,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 		log.info("Proforma master created successfully with id: {}", masterModel.getId());
 		return masterModel;
 	}
+
 	private ProformaModelResponse getContractDetail(PreciousMetalProfomaCreateRequest requestDto) {
 		log.debug("Getting contract detail for precious metal, tradeId: {}", requestDto.getTradeId());
 
@@ -158,6 +158,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 				.detailModels(detailDtoList)
 				.build();
 	}
+
 	private boolean isPreciousMetalByPaymentCode(String paymentCode) {
 		try {
 			GoodsModel good = proformaContractService.getGoodsModel(paymentCode);
@@ -167,6 +168,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 			return false;
 		}
 	}
+
 	/**
 	 * شروع فرآیند برای پیش فاکتور
 	 */

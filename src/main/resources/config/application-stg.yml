@@ -33,9 +33,9 @@ nicico:
     base-url: http://storage.icico.net.ir/fms
     group-id: 687c87bc2c1dc36d5389747a
   mail-service-url: http://staging.icico.net.ir/message/api/mail/nicico/v2
-  bcc-address: minaramezani@nicico.com
-  lc-bcc-address: hassani_hos@nicico.com
-  terminate-remittance: tehransaleoffice@nicico.com
+  bcc-address: minaramezani@nicico.ir
+  lc-bcc-address: hassani_hos@nicico.ir
+  terminate-remittance: tehransaleoffice@nicico.ir
   crm-link: http://staging.icico.net.ir/sso/api/user-request-application/my-approved-company-requests
   security:
     sysPassword: password

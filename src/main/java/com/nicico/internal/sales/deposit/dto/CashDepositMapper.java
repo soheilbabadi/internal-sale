@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.deposit.dto;
+
 import com.nicico.internal.sales.deposit.model.CashDepositModel;
 import org.mapstruct.Mapper;
 

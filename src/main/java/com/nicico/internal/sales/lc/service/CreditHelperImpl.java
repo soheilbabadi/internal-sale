@@ -10,10 +10,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Service
 public class CreditHelperImpl implements CreditHelper {
-	private final BrokerRepository brokerRepository;
-	private final IMETradeRepository imeTradeRepository;
 	private static final String ERROR_TRADE_NOT_FOUND = "کالای مورد نظر وجود ندارد";
 	private static final String MSG_BROKER_EMAIL_MISSING = "اطلاعات تماس ایمیل کارگزار  موجود نمی باشد.";
+	private final BrokerRepository brokerRepository;
+	private final IMETradeRepository imeTradeRepository;
+
 	@Override
 	public BrokerModel fetchBrokerForTrade(Long tradeId) {
 		var sellerBrokerCode = imeTradeRepository.findSellerBrokerCodeById(tradeId)

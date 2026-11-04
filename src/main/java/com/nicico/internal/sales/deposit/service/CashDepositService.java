@@ -15,11 +15,14 @@ public interface CashDepositService {
 	CashDepositIssueHistoryDto.Info getById(Long id);
 
 	List<CashDepositIssueHistoryDto.Info> getByMasterId(Long masterId);
+
 	SearchDTO.SearchRs<CashDepositReadyReckoningDto.Info> findReadyReckoning(SearchDTO.SearchRq request);
 
-//	SearchDTO.SearchRs<CashDepositDto.Info> search(SearchDTO.SearchRq request);
+	//	SearchDTO.SearchRs<CashDepositDto.Info> search(SearchDTO.SearchRq request);
 	SearchDTO.SearchRs<CashDepositIssueHistoryDto.Info> searchIssueHistory(SearchDTO.SearchRq request);
+
 	void sendReckoningEmail(Long id);
+
 	String generateBrokerEmailContent(long id);
 
 	void sendBrokerReckoningEmail(BrokerEmailRequest emailRequest, String emailContent);

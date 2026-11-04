@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="20261022-01-create-table-t-ins-price-formula" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="T_INS_PRICE_FORMULA"/>
+            </not>
+        </preConditions>
+        <createTable tableName="T_INS_PRICE_FORMULA">
+            <column name="ID" type="NUMBER(19,0)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="C_FORMULA_CODE" type="VARCHAR2(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="C_FORMULA_NAME" type="VARCHAR2(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_SPEL_EXPRESSION" type="VARCHAR2(4000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_DESCRIPTION" type="VARCHAR2(4000)"/>
+            <column name="B_ACTIVE" type="NUMBER(1,0)" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="N_VERSION" type="INT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="D_CREATED_DATE" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="D_LAST_MODIFIED_DATE" type="DATETIME"/>
+            <column name="C_CREATED_BY" type="VARCHAR2(250)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_LAST_MODIFIED_BY" type="VARCHAR2(250)"/>
+            <column name="C_COMMENT" type="VARCHAR2(4000)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="20261031-01-add-target-and-dates-to-price-formula" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_PRICE_FORMULA"/>
+            <not>
+                <columnExists tableName="T_INS_PRICE_FORMULA" columnName="C_TARGET_ENTITY"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_PRICE_FORMULA">
+            <column name="C_TARGET_ENTITY" type="VARCHAR2(100)"/>
+            <column name="C_TARGET_FIELD" type="VARCHAR2(100)"/>
+            <column name="D_START_DATE" type="DATE"/>
+            <column name="D_END_DATE" type="DATE"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261031-02-create-t-ins-price-formula-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="T_INS_PRICE_FORMULA_AUD"/>
+            </not>
+        </preConditions>
+        <createTable tableName="T_INS_PRICE_FORMULA_AUD">
+            <column name="REV" type="NUMBER(38,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REVTYPE" type="SMALLINT"/>
+            <column name="ID" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_FORMULA_CODE" type="VARCHAR2(100)"/>
+            <column name="C_FORMULA_NAME" type="VARCHAR2(200)"/>
+            <column name="C_SPEL_EXPRESSION" type="VARCHAR2(4000)"/>
+            <column name="C_DESCRIPTION" type="VARCHAR2(4000)"/>
+            <column name="B_ACTIVE" type="NUMBER(1,0)"/>
+            <column name="C_TARGET_ENTITY" type="VARCHAR2(100)"/>
+            <column name="C_TARGET_FIELD" type="VARCHAR2(100)"/>
+            <column name="D_START_DATE" type="DATE"/>
+            <column name="D_END_DATE" type="DATE"/>
+            <column name="D_CREATED_DATE" type="DATETIME"/>
+            <column name="D_LAST_MODIFIED_DATE" type="DATETIME"/>
+            <column name="C_CREATED_BY" type="VARCHAR2(250)"/>
+            <column name="C_LAST_MODIFIED_BY" type="VARCHAR2(250)"/>
+            <column name="C_COMMENT" type="VARCHAR2(4000)"/>
+            <column name="N_VERSION" type="INT"/>
+        </createTable>
+        <addPrimaryKey tableName="T_INS_PRICE_FORMULA_AUD"
+                       columnNames="ID,REV"
+                       constraintName="PK_T_INS_PRICE_FORMULA_AUD"/>
+    </changeSet>
+
+    <changeSet id="20261031-03-fk-price-formula-aud-rev" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_T_INS_PRICE_FORMULA_AUD_REV"/>
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseTableName="T_INS_PRICE_FORMULA_AUD"
+                                 baseColumnNames="REV"
+                                 constraintName="FK_T_INS_PRICE_FORMULA_AUD_REV"
+                                 referencedTableName="revinfo"
+                                 referencedColumnNames="rev"/>
+    </changeSet>
+
+</databaseChangeLog>

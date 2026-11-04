@@ -8,10 +8,10 @@ import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.copper.oauth.common.repository.OAUserDAO;
 import com.nicico.internal.sales.deposit.dto.CashDepositIssueHistoryDto;
 import com.nicico.internal.sales.deposit.dto.CashDepositIssueMapper;
+import com.nicico.internal.sales.deposit.dto.CashDepositReadyReckoningDto;
 import com.nicico.internal.sales.deposit.dto.CashDepositRevokingReadyMapper;
 import com.nicico.internal.sales.deposit.model.CashDepositIssueHistoryModel;
 import com.nicico.internal.sales.deposit.model.CashDepositModel;
-import com.nicico.internal.sales.deposit.dto.CashDepositReadyReckoningDto;
 import com.nicico.internal.sales.deposit.repository.CashDepositReadyRevokingRepository;
 import com.nicico.internal.sales.deposit.repository.CashDepositRepository;
 import com.nicico.internal.sales.deposit.repository.CashDipositIssueHistoryRepository;
@@ -105,9 +105,9 @@ public class CashDepositServiceImpl implements CashDepositService {
 	public void markAllAsReckoning(Long proformaMasterId) {
 		List<CashDepositModel> cashDepositModels = cashDepositRepository.findAllByProformaMasterId(proformaMasterId);
 		for (CashDepositModel item : cashDepositModels) {
-				item.setReckoningSend(true);
-				item.setReckoningSendDate(new Date());
-				item.setAcknowledgment(Acknowledgment.RECKONING);
+			item.setReckoningSend(true);
+			item.setReckoningSendDate(new Date());
+			item.setAcknowledgment(Acknowledgment.RECKONING);
 			cashDepositRepository.saveAndFlush(item);
 		}
 	}

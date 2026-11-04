@@ -57,6 +57,7 @@ public class LcValidationServiceImpl implements LcValidationService {
 			throw new InternalSaleCustomException.ValidationException(MSG_INVALID_DATA, errors);
 		}
 	}
+
 	private void validateProformaIssueType(ProformaMasterModel proforma, List<String> errors) {
 		if (proforma.getProformaIssueType() == ProformaIssueType.FROM_CREDIT_FACILITIES
 				|| proforma.getProformaIssueType() == ProformaIssueType.CASH) {
@@ -105,6 +106,7 @@ public class LcValidationServiceImpl implements LcValidationService {
 			}
 		}
 	}
+
 	@Override
 	public WorkflowModel getWorkflowByTitle() {
 		return workflowRepository.findByProcessTitleIgnoreCase(WORKFLOW_TITLE)

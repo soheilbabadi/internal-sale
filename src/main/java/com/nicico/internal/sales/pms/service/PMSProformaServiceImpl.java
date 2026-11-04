@@ -4,11 +4,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nicico.internal.sales.common.properties.PMSProperties;
 import com.nicico.internal.sales.common.properties.RabbitConfigPMSProperties;
+import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
 import com.nicico.internal.sales.goods.service.GoodsService;
-import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.pms.dto.PMSPreFactorDto;
 import com.nicico.internal.sales.pms.model.PMSCustomerModel;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
@@ -47,6 +47,7 @@ public class PMSProformaServiceImpl implements PMSProformaService {
 	private final ObjectMapper objectMapper;
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
+
 	@Override
 	public void validateForCreatePreFactorFromProformaMasterId(Long proformaMasterId) {
 
@@ -165,6 +166,7 @@ public class PMSProformaServiceImpl implements PMSProformaService {
 				customer.getRegisterNumber() != null && !customer.getRegisterNumber().isEmpty() ? customer.getRegisterNumber() : customer.getNationalCode());
 		return pmsCustomer.getId();
 	}
+
 	private String extractPmsUserName(String userName) {
 		return Objects.nonNull(userName) ? userName :
 				pmsProperties.getPreFactor().getDefaultPmsUser();

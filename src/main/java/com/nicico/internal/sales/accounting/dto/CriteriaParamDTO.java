@@ -40,6 +40,18 @@ public class CriteriaParamDTO implements Serializable {
 		this.endRow = endRow;
 	}
 
+	public static CriteriaParamDTO of(Integer startRow, Integer endRow) {
+		return new CriteriaParamDTO(startRow, endRow);
+	}
+
+	public static CriteriaParamDTO of(Integer startRow, Integer endRow, Criteria... criteria) {
+		CriteriaParamDTO dto = new CriteriaParamDTO(startRow, endRow);
+		if (criteria != null) {
+			dto.setCriteria(new ArrayList<>(Arrays.asList(criteria)));
+		}
+		return dto;
+	}
+
 	public CriteriaParamDTO addCriteria(Criteria c) {
 		if (this.criteria == null) {
 			this.criteria = new ArrayList<>();
@@ -62,21 +74,10 @@ public class CriteriaParamDTO implements Serializable {
 		this._isc_metaDataPrefix = iscMetaDataPrefix;
 		return this;
 	}
+
 	public CriteriaParamDTO setIscDataFormat(String iscDataFormat) {
 		this._isc_dataFormat = iscDataFormat;
 		return this;
-	}
-
-	public static CriteriaParamDTO of(Integer startRow, Integer endRow) {
-		return new CriteriaParamDTO(startRow, endRow);
-	}
-
-	public static CriteriaParamDTO of(Integer startRow, Integer endRow, Criteria... criteria) {
-		CriteriaParamDTO dto = new CriteriaParamDTO(startRow, endRow);
-		if (criteria != null) {
-			dto.setCriteria(new ArrayList<>(Arrays.asList(criteria)));
-		}
-		return dto;
 	}
 
 	public Map<String, String> toQueryMap() {

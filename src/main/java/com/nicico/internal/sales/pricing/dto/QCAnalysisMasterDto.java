@@ -4,12 +4,14 @@ import com.nicico.internal.sales.pricing.enums.QCAnalysisStage;
 import com.nicico.internal.sales.pricing.enums.QCAnalysisStatus;
 import io.swagger.annotations.ApiModel;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.io.Serial;
 import java.io.Serializable;
@@ -31,8 +33,8 @@ public class QCAnalysisMasterDto implements Serializable {
 	@Schema(description = "مرحله آنالیز (قبل عرضه، بعد عرضه، اصلاحی)")
 	private QCAnalysisStage analysisStage;
 
-	@Schema(description = "شناسه کالا")
-	private Long commodityId;
+	@Schema(description = "شناسه کالای تجاری/محصول")
+	private Long goodsId;
 
 	@Schema(description = "کد یا نماد بورسی کالا")
 	private String commodityCode;
@@ -88,6 +90,12 @@ public class QCAnalysisMasterDto implements Serializable {
 		private Date lastModifiedDate;
 		private String createdBy;
 		private String lastModifiedBy;
+
+		@Schema(description = "اطلاعات و نرخ‌های ارز روز متناظر با تاریخ عرضه")
+		private PricingCurrencyDto.Info currencyRates;
+
+		@Schema(description = "قیمت‌های روز فلزات گرانبها متناظر با تاریخ عرضه")
+		private PricingCommodityDto.Info commodityRates;
 	}
 
 	@Data
@@ -103,8 +111,9 @@ public class QCAnalysisMasterDto implements Serializable {
 		@NotNull(message = "مرحله آنالیز الزامی است")
 		private QCAnalysisStage analysisStage;
 
-		@NotNull(message = "شناسه کالا الزامی است")
-		private Long commodityId;
+		@NotNull(message = "شناسه کالای تجاری (goodsId) الزامی است")
+		@Schema(description = "شناسه کالای تجاری/محصول")
+		private Long goodsId;
 
 		private String commodityCode;
 		private String commodityName;
@@ -136,22 +145,5 @@ public class QCAnalysisMasterDto implements Serializable {
 
 		@Valid
 		private List<QCAnalysisItemDto> items = new ArrayList<>();
-	}
-
-	@Data
-	@AllArgsConstructor
-	@NoArgsConstructor
-	@ApiModel("QCAnalysisMasterDto.ParentOption")
-	public static class ParentOption implements Serializable {
-		@Serial
-		private static final long serialVersionUID = 1L;
-
-		private Long id;
-		private String qcIndicatorNo;
-		private String persianRegisterDate;
-		private String persianOfferDate;
-		private Long commodityId;
-		private String commodityName;
-		private QCAnalysisStage analysisStage;
 	}
 }

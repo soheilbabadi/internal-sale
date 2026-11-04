@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class CashSaleController {
 	private final CashSaleService cashSaleService;
 	private final CashDepositReceiptSaleService cashDepositReceiptSaleService;
+
 	@Operation(summary = "ثبت فاکتور فروش نقدی", description = "این متد یک فاکتور فروش نقدی جدید را در سیستم ثبت می کند. ابتدا بررسی می شود که آیا کالای مورد نظر جزو فلزات گرانبها می باشد یا خیر، سپس بر اساس نتیجه، فرآیند ثبت در سرویس مناسب (فروش نقدی معمولی یا فروش نقدی فلزات گرانبها) انجام می شود. ورودی شامل اطلاعات خریدار، کالاها، مبالغ و شرایط فروش می باشد.")
 	@Deprecated(forRemoval = true)
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_PROFORMA')")

@@ -73,7 +73,6 @@ public class RemittanceController {
 	}
 
 
-
 	@PostMapping("/search-proforma")
 	public ResponseEntity<?> searchProforma(@RequestBody(required = false) SearchDTO.SearchRq searchRq, @RequestParam(required = false) MultiValueMap<String, String> criteria) {
 		if (!Arrays.isNullOrEmpty(criteria.keySet().toArray()))
@@ -93,7 +92,7 @@ public class RemittanceController {
 
 	@PostMapping("/delivery-deadline")
 	public ResponseEntity<Date> calculateDeliveryDeadlineProforma(@RequestBody RemittanceCreateDto createDto) {
-		if (createDto.getSourceType() == RemittanceSourceType.TRADE ) {
+		if (createDto.getSourceType() == RemittanceSourceType.TRADE) {
 			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineTrade(createDto));
 		} else {
 			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineProforma(createDto));
@@ -105,7 +104,6 @@ public class RemittanceController {
 	public ResponseEntity<byte[]> exportRemittanceDoc(@PathVariable Long remittanceId) {
 		return ResponseEntity.ok(fmsDocumentService.getOrCreateRemittancePdf(remittanceId).getContent());
 	}
-
 
 
 	@GetMapping("/get-by-contract-number/{contractNo}")

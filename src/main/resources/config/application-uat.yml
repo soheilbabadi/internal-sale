@@ -38,7 +38,7 @@ nicico:
   mail-service-url: http://devops01.icico.net.ir/message/api/mail/nicico/v2
   bcc-address: babadishyl@gmail.com
   lc-bcc-address: babadishyl@gmail.com
-  terminate-remittance: saeb@nicico.com
+  terminate-remittance: saeb@nicico.ir
   crm-link: http://uat.icico.net.ir/sso/api/user-request-application/my-approved-company-requests
   security:
     sysPassword: password

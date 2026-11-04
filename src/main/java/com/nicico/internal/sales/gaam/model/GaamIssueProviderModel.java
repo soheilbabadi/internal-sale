@@ -79,7 +79,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		
 		    WHERE tipm.C_PROFORMA_ISSUE_TYPE = 'GAM_BONDS'
 		      AND tipm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
-	
+		
 		
 		)
 		SELECT fm.*

@@ -14,6 +14,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Date;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -84,7 +85,7 @@ public class CashDepositIssueHistoryDto implements Serializable {
 	@Schema(description = "نماد کالا در بورس", name = "imeCommoditySymbol", example = "OIL")
 	private String imeCommoditySymbol;
 
-		@Schema(description = "فیش واریزی با مالیات", name = "depositSlipWithTax", example = "0")
+	@Schema(description = "فیش واریزی با مالیات", name = "depositSlipWithTax", example = "0")
 	private BigDecimal depositSlipWithTax;
 	@Schema(description = "فیش واریزی بدون مالیات", name = "depositSlipWithoutTax", example = "0")
 	private BigDecimal depositSlipWithoutTax;

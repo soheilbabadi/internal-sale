@@ -66,6 +66,7 @@ public class PricingCommodityDto implements Serializable {
 
 	@Schema(description = "قیمت مولیبدن عصر (USD/پوند)")
 	private BigDecimal molybdenumPm;
+
 	@EqualsAndHashCode(callSuper = true)
 	@Data
 	@AllArgsConstructor

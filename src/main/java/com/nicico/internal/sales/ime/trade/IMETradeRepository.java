@@ -1,7 +1,7 @@
 package com.nicico.internal.sales.ime.trade;
 
-import com.nicico.internal.sales.goods.dto.CommodityProjection;
 import com.nicico.internal.sales.customer.dto.BuyerProjection;
+import com.nicico.internal.sales.goods.dto.CommodityProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +24,7 @@ public interface IMETradeRepository extends JpaRepository<IMETradeModel, Long>, 
 
 	@Query(value = "SELECT DISTINCT tit.COMMODITY_CODE as commodityCode, " + "       c.PERSIAN_NAME as persianName, " + "       c.SYMBOL as symbol " + "FROM TBL_IME_TRADE tit " + "INNER JOIN TBL_IME_PS_COMMODITIES c ON c.ID = tit.COMMODITY_CODE " + "WHERE tit.COMMODITY_CODE NOT IN (SELECT DISTINCT tig.N_IME_COMMODITY_ID FROM T_INS_GOODS tig) " + "  AND tit.CONTRACT_DATE > '1405/04/01'", nativeQuery = true)
 	List<CommodityProjection> findDistinctCommoditiesNotInGoods();
+
 	@Query(value = """
 			SELECT tit.SELLER_BROKER_CODE FROM tbl_ime_trade tit INNER JOIN TBL_IME_PS_BROKERS broker
 			    ON tit.BUYER_BROKER_CODE = broker.ID  WHERE tit.ID = :tradeId FETCH FIRST 1 ROW ONLY

@@ -5,10 +5,8 @@ import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.internal.sales.pricing.dto.QCAnalysisItemDto;
 import com.nicico.internal.sales.pricing.dto.QCAnalysisMasterDto;
-import com.nicico.internal.sales.pricing.enums.QCAnalysisStage;
 import com.nicico.internal.sales.pricing.service.QCAnalysisService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +17,6 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.util.List;
 
 @Slf4j
 @RestController
@@ -37,6 +34,22 @@ public class QCAnalysisController {
 	public ResponseEntity<QCAnalysisMasterDto.Info> save(@Valid @RequestBody QCAnalysisMasterDto.SaveRequest request) {
 		QCAnalysisMasterDto.Info response = service.save(request);
 		return new ResponseEntity<>(response, HttpStatus.CREATED);
+	}
+
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
+	@PostMapping("/master")
+	@Operation(summary = "ثبت مجزای مستر نامه آنالیز", description = "ایجاد تنها اطلاعات مستر نامه بدون وابستگی به آیتم‌ها")
+	public ResponseEntity<QCAnalysisMasterDto.Info> createMaster(@Valid @RequestBody QCAnalysisMasterDto.SaveRequest request) {
+		QCAnalysisMasterDto.Info response = service.createMaster(request);
+		return new ResponseEntity<>(response, HttpStatus.CREATED);
+	}
+
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
+	@PutMapping("/master/{id}")
+	@Operation(summary = "ویرایش مجزای مستر نامه آنالیز", description = "به‌روزرسانی اختصاصی اطلاعات مستر نامه با شناسه")
+	public ResponseEntity<QCAnalysisMasterDto.Info> updateMaster(@PathVariable Long id, @Valid @RequestBody QCAnalysisMasterDto.SaveRequest request) {
+		QCAnalysisMasterDto.Info response = service.updateMaster(id, request);
+		return ResponseEntity.ok(response);
 	}
 
 	@PostMapping("/search")
@@ -63,18 +76,16 @@ public class QCAnalysisController {
 		return ResponseEntity.ok(service.findByIndicatorNo(indicatorNo));
 	}
 
-	@GetMapping("/parent-options")
-	@Operation(summary = "گزینه‌های کمبوباکس نامه مرجع (والد)", description = "واکشی نامه‌های معتبر جهت انتخاب در فرم بعد عرضه یا اصلاحی بر اساس نوع کالا")
-	public ResponseEntity<List<QCAnalysisMasterDto.ParentOption>> getParentOptions(
-			@Parameter(description = "شناسه کالا", required = true) @RequestParam Long commodityId,
-			@Parameter(description = "مرحله جاری (POST_OFFER یا CORRECTION)", required = true) @RequestParam QCAnalysisStage stage) {
-		return ResponseEntity.ok(service.getParentOptions(commodityId, stage));
-	}
-
-	@GetMapping("/{id}/parent-items")
-	@Operation(summary = "آیتم‌های نامه والد برای مقداردهی اولیه", description = "دریافت ردیف‌های عیار و بشکه‌های نامه مرجع برای پر کردن خودکار فرم بعد عرضه یا اصلاحی")
-	public ResponseEntity<List<QCAnalysisItemDto>> getParentItems(@PathVariable Long id) {
-		return ResponseEntity.ok(service.getParentItems(id));
+	@PostMapping("/items/search")
+	@Operation(summary = "جستجوی آیتم‌های آنالیز", description = "جستجوی ردیف‌های عیار و بشکه‌ها با فیلتر روی analysisMasterId یا مشخصات دیگر")
+	public ResponseEntity<SearchDTO.SearchRs<QCAnalysisItemDto>> searchItems(
+			@RequestBody(required = false) SearchDTO.SearchRq request,
+			@RequestParam(required = false) MultiValueMap<String, String> criteria) {
+		if (criteria != null && !criteria.isEmpty()) {
+			request = SearchUtil.createSearchRq(NICICOCriteria.of(criteria));
+		}
+		SearchDTO.SearchRs<QCAnalysisItemDto> response = service.searchItems(request);
+		return ResponseEntity.ok(response);
 	}
 
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
@@ -97,13 +108,21 @@ public class QCAnalysisController {
 
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
 	@PostMapping("/{masterId}/items")
-	@Operation(summary = "افزودن ردیف عیار جدید به یک مستر", description = "ایجاد یک آیتم جدید برای نامه مستر مشخص")
+	@Operation(summary = "افزودن و ذخیره ردیف عیار با محاسبه خودکار", description = "ایجاد یک آیتم جدید برای نامه مستر مشخص با محاسبه خودکار فیلدهای دارای فرمول")
 	public ResponseEntity<QCAnalysisItemDto> createItem(@PathVariable Long masterId, @Valid @RequestBody QCAnalysisItemDto itemDto) {
-		QCAnalysisItemDto created = service.saveItem(masterId, itemDto);
+		QCAnalysisItemDto created = service.calculateAndSaveItem(masterId, itemDto);
 		return new ResponseEntity<>(created, HttpStatus.CREATED);
 	}
 
-	@PreAuthorize("@secUtil.hasAuthority('U_INS_PRICING')")
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
+	@PostMapping("/items/{masterId}/calculate-and-save")
+	@Operation(summary = "محاسبه خودکار نرخ و ذخیره ردیف عیار (نام مستعار جهت backward compatibility)")
+	public ResponseEntity<QCAnalysisItemDto> calculateAndSaveItem(@PathVariable Long masterId, @Valid @RequestBody QCAnalysisItemDto itemDto) {
+		QCAnalysisItemDto created = service.calculateAndSaveItem(masterId, itemDto);
+		return new ResponseEntity<>(created, HttpStatus.CREATED);
+	}
+
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
 	@PutMapping("/items/{itemId}")
 	@Operation(summary = "ویرایش ردیف عیار", description = "به‌روزرسانی مقادیر و عیارهای یک ردیف مشخص")
 	public ResponseEntity<QCAnalysisItemDto> updateItem(@PathVariable Long itemId, @Valid @RequestBody QCAnalysisItemDto itemDto) {

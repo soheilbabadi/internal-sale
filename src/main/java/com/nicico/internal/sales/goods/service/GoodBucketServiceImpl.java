@@ -41,6 +41,7 @@ public class GoodBucketServiceImpl implements GoodBucketService {
 	private final GoodsRepository goodsRepository;
 	private final GoodsBucketMapper goodsBucketMapper;
 	private final IMETradeRepository imeTradeRepository;
+
 	// ---------- Query methods ----------
 	@Override
 	public GoodsBucketModel getOnSpecificDateModel(long goodId, Date targetDate) {

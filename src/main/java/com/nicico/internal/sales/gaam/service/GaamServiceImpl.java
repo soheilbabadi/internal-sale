@@ -111,11 +111,13 @@ public class GaamServiceImpl implements GaamService {
 	public SearchDTO.SearchRs<GaamDto.Info> search(SearchDTO.SearchRq request) {
 		return SearchUtil.search(gaamRepository, request, gaamMapper::toDTO);
 	}
+
 	@Override
 	public SearchDTO.SearchRs<GaamReportDto.Info> searchIssueHistory(SearchDTO.SearchRq request) {
 		gaamStepDetector.updateAllAcknowledgments();
 		return SearchUtil.search(gaamReportRepository, request, gaamReportMapper::toDTO);
 	}
+
 	@Transactional
 	@Override
 	public List<GaamDto.Info> saveAll(List<GaamRequest> requests) {
@@ -155,6 +157,7 @@ public class GaamServiceImpl implements GaamService {
 			throw new InternalSaleCustomException.ValidationException(MSG_CONCURRENT_EXTRA_BILL_UPDATE);
 		}
 	}
+
 	@Transactional
 	@Override
 	public GaamDto.Info save(GaamRequest request) {
@@ -199,6 +202,7 @@ public class GaamServiceImpl implements GaamService {
 			throw new InternalSaleCustomException.ValidationException(MSG_CONCURRENT_EXTRA_BILL_UPDATE);
 		}
 	}
+
 	@Override
 	public List<GaamDto.Info> getByMasterId(Long proformaMasterId) {
 		gaamStepDetector.updateAllAcknowledgments();
@@ -208,6 +212,7 @@ public class GaamServiceImpl implements GaamService {
 				.toList();
 	}
 	// ==================== PRIVATE HELPER METHODS ====================
+
 	/**
 	 * Validates the ProformaBankBillRequest for mandatory fields
 	 */
@@ -296,6 +301,7 @@ public class GaamServiceImpl implements GaamService {
 		// تبدیل به DTO و بازگشت
 		return gaamMapper.toDTO(bill);
 	}
+
 	@Transactional
 	@Override
 	public void sendReckoningEmail(Long gaamId) {
@@ -312,11 +318,13 @@ public class GaamServiceImpl implements GaamService {
 		String emailContent = generateGaamBrokerEmailContent(gaamId);
 		sendGaamBrokerReckoningEmail(emailRequest, emailContent);
 	}
+
 	public void sendGaamBrokerReckoningEmail(BrokerEmailRequest emailRequest, String emailContent) {
 		log.info("Generated GAAM broker reckoning email content for broker: {} - Content: {}",
 				emailRequest.getBrokerName(), emailContent);
 		notificationService.sendEmailForLcBroker(emailRequest, emailContent);
 	}
+
 	public BrokerEmailRequest buildGaamBrokerEmailRequest(ProformaDetailModel detail) {
 		markAllGaamAsReckoning(detail.getProformaMasterId());
 		var masterModel = proformaMasterRepository.findById(detail.getProformaMasterId())
@@ -335,6 +343,7 @@ public class GaamServiceImpl implements GaamService {
 
 		return request;
 	}
+
 	public void markAllGaamAsReckoning(Long proformaMasterId) {
 		List<GaamModel> billModels =
 				gaamRepository.findAllByProformaMasterId(proformaMasterId);
@@ -357,6 +366,7 @@ public class GaamServiceImpl implements GaamService {
 		gaamRepository.saveAll(billModels);
 
 	}
+
 	@Override
 	public String generateGaamBrokerEmailContent(long gaamId) {
 
@@ -370,6 +380,7 @@ public class GaamServiceImpl implements GaamService {
 				" کیلوگرم محصول " + dto.getGoodName() + " توسط شرکت:  " + dto.getCustomerName() +
 				" جهت تسویه مورد تایید می باشد";
 	}
+
 	@Override
 	public Map<String, List<UserTaskReportDTO>> getUserTasksReport(Long gaamId) {
 
@@ -377,11 +388,13 @@ public class GaamServiceImpl implements GaamService {
 		return processHistoryService.getGaamSummaryReport(gaamId);
 
 	}
+
 	@Override
 	public ProcessInstanceHistory getHistoryDetail(Long gaamId) {
 		gaamStepDetector.updateAllAcknowledgments();
 		return processHistoryService.getGaamHistoryDetail(gaamId);
 	}
+
 	@Transactional
 	@Override
 	public GaamDto.Info update(UpdateGaamRequest updateExtraBillRequest) {
@@ -410,6 +423,7 @@ public class GaamServiceImpl implements GaamService {
 		log.info("Extra bill updated successfully with id: {}", savedBill.getId());
 		return gaamMapper.toDTO(savedBill);
 	}
+
 	@Transactional(readOnly = true)
 	@Override
 	public List<GaamAuditDto> getAuditHistory(Long gaamId) {
@@ -421,11 +435,13 @@ public class GaamServiceImpl implements GaamService {
 		log.info("Fetching audit history for Extra Bill ID: {}", gaamId);
 		return auditRepository.getAuditHistory(gaamId);
 	}
+
 	@Override
 	public SearchDTO.SearchRs<GaamReportDto.Info> findReadyReckoning(SearchDTO.SearchRq request) {
 		SearchDTO.SearchRq searchRq = request == null ? new SearchDTO.SearchRq() : request;
 		return SearchUtil.search(gaamReadyReckoningRepository, searchRq, gaamRevokingMapper::toDTO);
 	}
+
 	@Override
 	public void cancel(GaamCancelRequest request) {
 
@@ -446,6 +462,7 @@ public class GaamServiceImpl implements GaamService {
 		});
 		gaamRepository.saveAll(all);
 	}
+
 	private String buildCancellationRecord(GaamCancelRequest request) {
 		String timestamp = DateUtility.getJalaliDate(new Date());
 		String userFullName = SecurityUtil.getFullName();
@@ -485,14 +502,13 @@ public class GaamServiceImpl implements GaamService {
 		String detailName = buildGaamDetailName(gaam, bank);
 
 
-
 		if (!isSchedule) gaam.setNosaCode(nosaCodeService.generateExtraBillNosaCode(issuerBankId));
 		var response = accountingDetailService.generateAndCreateFinancialInstrumentDetail(
 				FinancialInstrumentType.GAM,
 				bankCode,
 				yearSuffix,
 				detailName,
-				"GAAM_"+id
+				"GAAM_" + id
 		);
 
 		if (response != null && response.getCode() != null) {

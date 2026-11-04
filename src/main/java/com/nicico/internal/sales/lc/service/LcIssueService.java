@@ -9,5 +9,6 @@ public interface LcIssueService {
 	LcIssueProviderDto.Info getById(Long id);
 
 	List<LcIssueProviderDto.Info> getByMasterId(Long masterId);
+
 	SearchDTO.SearchRs<LcIssueProviderDto.Info> search(SearchDTO.SearchRq request);
 }

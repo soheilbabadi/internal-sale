@@ -19,6 +19,7 @@ public interface LcRepository extends JpaRepository<LcModel, Long>, JpaSpecifica
 	Page<LcModel> findAllByWorkflowApproveStatusIn(List<WorkflowApproveStatus> statuses, Pageable pageable);
 
 	List<LcModel> findAllByWorkflowApproveStatusIn(List<WorkflowApproveStatus> statuses);
+
 	@Query(value = "SELECT C_NOSA_CODE FROM T_INS_LC WHERE N_ISSUER_BANK_ID = :bankId AND C_NOSA_CODE LIKE :prefix% ORDER BY C_NOSA_CODE DESC FETCH FIRST 1 ROWS ONLY", nativeQuery = true)
 	String findLastNosaCodeByBankIdAndPrefix(Long bankId, String prefix);
 
@@ -59,11 +60,11 @@ public interface LcRepository extends JpaRepository<LcModel, Long>, JpaSpecifica
 	Optional<LcModel> findByProformaNo(String proformaNo);
 
 	@Query("""
-  			SELECT lc FROM LcModel lc WHERE lc.nosaCode IS NULL 
+					SELECT lc FROM LcModel lc WHERE lc.nosaCode IS NULL 
 			AND lc.workflowApproveStatus in ( com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus.ACCEPTED) 
 			AND lc.lcNo IS NOT NULL 
 			ORDER BY lc.id ASC
-						""")
+			""")
 	List<LcModel> findLcsReadyForNosaAssignment(Pageable pageable);
 
 	@Query("""

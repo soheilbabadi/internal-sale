@@ -41,7 +41,7 @@ spring:
         format_sql: true
   mail:
     default-encoding: UTF-8
-    host: mail.nicico.com
+    host: mail.nicico.ir
     test-connection: true
     port: 25
     username: tehransaleoffice
@@ -65,7 +65,7 @@ server:
   servlet:
     contextPath: /internal-sales-backend
 nicico:
-  version: 4.5
+  version: 5.1
   token:
     revoke: false
   username: db_internal_sales_test

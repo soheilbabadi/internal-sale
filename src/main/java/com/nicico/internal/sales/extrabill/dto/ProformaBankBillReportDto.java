@@ -123,6 +123,7 @@ public class ProformaBankBillReportDto implements Serializable {
 
 	@Schema(description = "شناسه فایل اصلاحیه")
 	private String dispatchAttachmentId;
+
 	@EqualsAndHashCode(callSuper = true)
 	@AllArgsConstructor
 	@Data

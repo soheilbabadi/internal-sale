@@ -92,8 +92,8 @@ public class NotificationServiceImpl implements NotificationService {
 	@Transactional
 	public void sendEmailWithProformaAttachment(Long proformaMasterId) {
 
-		var master=proformaMasterRepository.findById(proformaMasterId).get();
-		if (master.getProformaIssueType()== ProformaIssueType.CASH_DEPOSIT_RECEIPT) return;
+		var master = proformaMasterRepository.findById(proformaMasterId).get();
+		if (master.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT) return;
 
 		try {
 			if (isSmsSendingEnabled(EntityTypeEnum.PROFORMA))
@@ -116,8 +116,8 @@ public class NotificationServiceImpl implements NotificationService {
 	@Override
 	@Transactional
 	public void retrySendEmailWithProformaAttachment(Long proformaMasterId) {
-		var master=proformaMasterRepository.findById(proformaMasterId).get();
-		if (master.getProformaIssueType()== ProformaIssueType.CASH_DEPOSIT_RECEIPT) return;
+		var master = proformaMasterRepository.findById(proformaMasterId).get();
+		if (master.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT) return;
 		try {
 			if (isSmsSendingEnabled(EntityTypeEnum.PROFORMA))
 				smsNotificationService.preFactorEmailedSMSNotification(proformaMasterId);
@@ -190,7 +190,7 @@ public class NotificationServiceImpl implements NotificationService {
 			byte[] pdfContent = convertDocumentsToPdf(detailIds, entityType);
 			Path filePath = createTempFile(fileNamePrefix, getContractNo(model), pdfContent);
 			EmailRequest emailRequest = emailBuilder.apply(model);
-			 mailService.sendMail(emailRequest, filePath.toString());
+			mailService.sendMail(emailRequest, filePath.toString());
 
 			log.info(formatMessage(LOG_EMAIL_SUCCESS, entityName, id));
 
@@ -217,6 +217,7 @@ public class NotificationServiceImpl implements NotificationService {
 				})
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
 	}
+
 	private boolean isSmsSendingEnabled(EntityTypeEnum entityType) {
 		return exportNotificationConfigRepository.findByEntityType(entityType)
 				.map(config -> {
@@ -225,6 +226,7 @@ public class NotificationServiceImpl implements NotificationService {
 				})
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
 	}
+
 	private <T> void validateModel(T model) {
 		if (model == null) {
 			throw new InternalSaleCustomException.ResourceNotFoundException("مدل مورد نظر یافت نشد");
@@ -332,7 +334,7 @@ public class NotificationServiceImpl implements NotificationService {
 	 */
 	private byte[] convertDocumentsToPdf(List<Long> ids, EntityTypeEnum entityType) {
 		log.info("convertDocumentsToPdf start for {} ids", ids.size());
-		
+
 		String documentType = entityType == EntityTypeEnum.PROFORMA ? "پیش فاکتور" : "حواله";
 		List<byte[]> documents = ids.stream()
 				.map(id -> {

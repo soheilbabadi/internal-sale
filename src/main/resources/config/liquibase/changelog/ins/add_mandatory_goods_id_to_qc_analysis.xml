@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- ۱. پاکسازی کامل داده‌های قبلی جداول آنالیز و لاگ‌های حسابرسی به ترتیب کلیدهای خارجی -->
+    <changeSet id="20261102-02-truncate-qc-analysis-tables" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM"/>
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
+        </preConditions>
+        <sql>
+            DELETE FROM T_INS_QC_ANALYSIS_ITEM_AUD;
+            DELETE FROM T_INS_QC_ANALYSIS_MASTER_AUD;
+            DELETE FROM T_INS_QC_ANALYSIS_ITEM;
+            DELETE FROM T_INS_QC_ANALYSIS_MASTER;
+            COMMIT;
+        </sql>
+    </changeSet>
+
+    <!-- ۲. افزودن ستون N_GOODS_ID به جدول T_INS_QC_ANALYSIS_MASTER به صورت اجباری (NOT NULL) و کلید خارجی -->
+    <changeSet id="20261102-03-add-mandatory-goods-id-to-qc-master" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_GOODS_ID"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER">
+            <column name="N_GOODS_ID" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <!-- ۳. افزودن ستون N_GOODS_ID به جدول AUDIT جدول مستر -->
+    <changeSet id="20261102-04-add-goods-id-to-qc-master-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD" columnName="N_GOODS_ID"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER_AUD">
+            <column name="N_GOODS_ID" type="NUMBER(19,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- ۴. ایجاد ایندکس جستجو بر روی ستون N_GOODS_ID -->
+    <changeSet id="20261102-05-idx-qc-master-goods-id" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
+            <not>
+                <indexExists indexName="IDX_INS_QC_MASTER_GOODS_ID" tableName="T_INS_QC_ANALYSIS_MASTER"/>
+            </not>
+        </preConditions>
+        <createIndex indexName="IDX_INS_QC_MASTER_GOODS_ID" tableName="T_INS_QC_ANALYSIS_MASTER">
+            <column name="N_GOODS_ID"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ۵. حذف ایندکس وابسته به ستون N_COMMODITY_ID -->
+    <changeSet id="20261102-05-drop-idx-commodity-stage" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <indexExists indexName="IDX_INS_QC_MASTER_COMM_STAGE" tableName="T_INS_QC_ANALYSIS_MASTER"/>
+        </preConditions>
+        <dropIndex indexName="IDX_INS_QC_MASTER_COMM_STAGE" tableName="T_INS_QC_ANALYSIS_MASTER"/>
+    </changeSet>
+
+    <!-- ۶. حذف ستون مازاد N_COMMODITY_ID از جدول مستر -->
+    <changeSet id="20261102-06-drop-commodity-id-from-qc-master" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
+            <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_COMMODITY_ID"/>
+        </preConditions>
+        <dropColumn tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_COMMODITY_ID"/>
+    </changeSet>
+
+    <!-- ۷. حذف ستون N_COMMODITY_ID از جدول AUDIT -->
+    <changeSet id="20261102-07-drop-commodity-id-from-qc-master-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD"/>
+            <columnExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD" columnName="N_COMMODITY_ID"/>
+        </preConditions>
+        <dropColumn tableName="T_INS_QC_ANALYSIS_MASTER_AUD" columnName="N_COMMODITY_ID"/>
+    </changeSet>
+
+</databaseChangeLog>

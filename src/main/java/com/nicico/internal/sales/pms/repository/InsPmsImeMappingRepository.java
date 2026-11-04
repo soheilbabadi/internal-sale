@@ -1,7 +1,7 @@
 package com.nicico.internal.sales.pms.repository;
 
-import com.nicico.internal.sales.pms.model.InsPmsImeMappingModel;
 import com.nicico.internal.sales.pms.enums.InsPmsImeMappingTypeEnum;
+import com.nicico.internal.sales.pms.model.InsPmsImeMappingModel;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

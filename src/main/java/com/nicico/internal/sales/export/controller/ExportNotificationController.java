@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.export.controller;
+
 import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.internal.sales.export.dto.ExportNotificationConfigDto;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
@@ -32,6 +33,7 @@ public class ExportNotificationController {
 		ExportNotificationConfigDto.Info configServiceByEntityType = exportNotificationConfigService.getByEntityType(enumType);
 		return ResponseEntity.ok(configServiceByEntityType);
 	}
+
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_NOTIFICATION')")
 	@Operation(summary = "ذخیره تنظیمات اعلان")
 	@PostMapping("/save")

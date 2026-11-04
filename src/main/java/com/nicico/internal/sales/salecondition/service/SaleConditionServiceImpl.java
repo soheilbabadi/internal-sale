@@ -60,6 +60,7 @@ public class SaleConditionServiceImpl implements SaleConditionService {
 		SaleConditionModel savedRule = saleConditionRepository.save(mapper.fromDTO(request));
 		return mapper.toDTO(savedRule);
 	}
+
 	@Override
 	public SaleConditionDto.Info getCurrentRule(long goodId) {
 		return this.getOnSpecificDateModel(goodId, new Date()) != null ? mapper.toDTO(this.getOnSpecificDateModel(goodId, new Date())) : null;

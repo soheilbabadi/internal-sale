@@ -6,6 +6,7 @@ import com.nicico.internal.sales.proforma.dto.CashSaleCreateRequest;
 public interface CashDepositReceiptSaleService {
 
 	CashDepositCreateRequest generateSuggestion(CashSaleCreateRequest cashSaleCreateRequest);
+
 	String create(CashDepositCreateRequest requestDto);
 }
 

@@ -45,6 +45,7 @@ public class ProcessServiceImpl implements ProcessService {
 		tasks.forEach(task -> oaUserDAO.findById(Long.valueOf(task.getAssignee())).ifPresent(user -> task.setAssignee(user.getFullName())));
 		return tasks;
 	}
+
 	@Override
 	public void rejectTask(String taskId) {
 
@@ -77,7 +78,7 @@ public class ProcessServiceImpl implements ProcessService {
 		return bpmsClientService.infiniteSearchTask(taskSearchDto, page, size);
 	}
 
-//	@Override
+	//	@Override
 //	public GridDTO searchTaskInbox(TaskSearchDto taskSearchDto, int page, int size) {
 //		String currentUserId = SecurityUtil.getUserId().toString();
 //		taskSearchDto.setUserIds(List.of(currentUserId));

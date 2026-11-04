@@ -12,7 +12,9 @@ import java.util.Optional;
 public interface CashDepositRepository extends JpaRepository<CashDepositModel, Long>, JpaSpecificationExecutor<CashDepositModel> {
 
 	List<CashDepositModel> findAllByProformaMasterId(Long masterId);
+
 	Optional<CashDepositModel> findByTradeId(Long tradeId);
+
 	Optional<CashDepositModel> findByProformaDetailId(Long detailId);
 
 }

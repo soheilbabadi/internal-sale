@@ -1,45 +1,31 @@
-//package com.nicico.internal.sales.pricing.repository;
-//
-//import com.nicico.internal.sales.pricing.model.PricingFormulaModel;
-//import org.springframework.data.jpa.repository.JpaRepository;
-//import org.springframework.data.jpa.repository.Query;
-//import org.springframework.stereotype.Repository;
-//
-//import java.util.Optional;
-//
-/// **
-// * Repository برای مدیریت فرمول های قیمت گذاری
-// * Repository for managing pricing formulas
-// */
-//@Repository
-//public interface PricingFormulaRepository extends JpaRepository<PricingFormulaModel, Long> {
-//
-//    /**
-//     * جستجوی فرمول بر اساس کد محصول و وضعیت فعال
-//     * Find formula by product type/code and active status
-//     *
-//     * @param productType کد نوع محصول / Product type code
-//     * @return Optional containing the formula if found
-//     */
-//    Optional<PricingFormulaModel> findByCodeAndActiveTrue(String productType);
-//
-//    /**
-//     * جستجوی فرمول بر اساس کد
-//     * Find formula by code
-//     *
-//     * @param code کد فرمول / Formula code
-//     * @return Optional containing the formula if found
-//     */
-//    Optional<PricingFormulaModel> findByCode(String code);
-//
-//    /**
-//     * جستجوی آخرین نسخه فعال فرمول
-//     * Find the latest active version of formula
-//     *
-//     * @param code کد فرمول / Formula code
-//     * @return Optional containing the latest active formula
-//     */
-//    @Query(value = "SELECT f FROM PricingFormulaModel f WHERE f.code = :code AND f.active = true ORDER BY f.formulaVersion DESC")
-//    Optional<PricingFormulaModel> findLatestActiveByCode(String code);
-//}
-//
+package com.nicico.internal.sales.pricing.repository;
+
+import com.nicico.internal.sales.pricing.model.PricingFormulaModel;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface PricingFormulaRepository extends JpaRepository<PricingFormulaModel, Long> {
+
+	Optional<PricingFormulaModel> findByCodeAndActiveTrue(String code);
+
+	Optional<PricingFormulaModel> findByCode(String code);
+
+
+	@Query("SELECT f FROM PricingFormulaModel f " +
+			"WHERE f.active = true " +
+			"AND (:targetEntity IS NULL OR LOWER(f.targetEntity) = LOWER(:targetEntity)) " +
+			"AND (:targetField IS NULL OR LOWER(f.targetField) = LOWER(:targetField)) " +
+			"AND (f.startDate IS NULL OR f.startDate <= :targetDate) " +
+			"AND (f.endDate IS NULL OR f.endDate >= :targetDate)")
+	List<PricingFormulaModel> findActiveFormulasByEntityFieldAndDate(
+			@Param("targetEntity") String targetEntity,
+			@Param("targetField") String targetField,
+			@Param("targetDate") Date targetDate);
+}

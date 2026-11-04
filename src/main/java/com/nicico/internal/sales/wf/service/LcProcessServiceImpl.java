@@ -147,8 +147,9 @@ public class LcProcessServiceImpl implements LcProcessService {
 					continue;
 				}
 				ProcessInsHistoryDTO status = bpmsClientService.getProcessInstanceHistory(lc.getProcessId());
-				if (status == null) continue;
 				Acknowledgment defaultAcknowledgment = lcStepDetector.detectStep(lc);
+				if (status == null) continue;
+
 				WorkflowApproveStatus targetStatus;
 				Acknowledgment targetAcknowledgment;
 				switch (status.getStatus()) {

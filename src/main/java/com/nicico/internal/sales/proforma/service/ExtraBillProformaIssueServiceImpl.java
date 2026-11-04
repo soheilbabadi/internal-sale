@@ -21,8 +21,8 @@ import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
 import com.nicico.internal.sales.trade.model.TradeExtractModel;
 import com.nicico.internal.sales.trade.repository.TradeExtractRepository;
 import com.nicico.internal.sales.util.date.DateUtility;
-import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.detection.ExtraBillStepDetector;
+import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.service.ProcessVariableProvider;
 import com.nicico.internal.sales.wf.service.ProformaProcessService;
 import lombok.RequiredArgsConstructor;
@@ -45,9 +45,6 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 	private static final String ERR_PROFORMA_ACCESS_DENIED = "شما اجازه شروع فرایند صدور پیش فاکتور را ندارید";
 	private static final String ERR_CONTRACT_NO_REQUIRED = "شماره قرارداد الزامی است";
 	private static final String ERR_PROFORMA_NOT_FOUND = "پیش فاکتور برای شماره قرارداد %s یافت نشد";
-	private static final String ERR_PROFORMA_DETAIL_NOT_FOUND = "جزییات پیش فاکتور برای شماره قرارداد %s یافت نشد";
-	private static final String ERR_TRADE_INFO_NOT_FOUND = "اطلاعات معامله برای قرارداد %s یافت نشد";
-	private static final String ERR_EXTRA_BILL_PERCENT_INVALID = "درصد اضافه برات نامعتبر است";
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 	private static final String DEFAULT_PLACEHOLDER = "-";
@@ -346,8 +343,6 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		SaleConditionModel saleConditionModel = proformaContractService.getSaleConditionModel(tradeExtract.getPaymentCode());
 		return updateProformaExtraBillPercent(contractNo, saleConditionModel.getExtraBillOfExchangePercent());
 	}
-
-
 
 
 	@Transactional

@@ -10,8 +10,8 @@ import com.nicico.bpmsclient.model.flowable.task.UserTaskReportDTO;
 import com.nicico.bpmsclient.model.request.TaskSearchDto;
 import com.nicico.internal.sales.wf.dto.WorkflowDto;
 import com.nicico.internal.sales.wf.enums.ProcessTitleEnum;
-import com.nicico.internal.sales.wf.service.ProcessVariableProvider;
 import com.nicico.internal.sales.wf.service.ProcessService;
+import com.nicico.internal.sales.wf.service.ProcessVariableProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -129,6 +129,7 @@ public class ProcessGeneralController {
 		processService.rejectTask(taskId);
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
+
 	@Operation(summary = "جستجوی کارتابل", description = "جستجو در تسک های کارتابل بر اساس فیلترهای ارسالی")
 	@PostMapping("/search-task-inbox")
 	public ResponseEntity<GridDTO> searchInbox(

@@ -51,6 +51,7 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 							.getUserId().toString();
 				}));
 	}
+
 	@Override
 	public WorkflowModel getProformaWorkflowByTitle() {
 		return workflowRepository.findByProcessTitleIgnoreCase(ProcessTitleEnum.PREINVOICE.getValue())
@@ -68,6 +69,7 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 		return workflowRepository.findByProcessTitleIgnoreCase(ProcessTitleEnum.GAAM_BOUND.getValue())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("فرایند بثبت اوراق گام وجود ندارد"));
 	}
+
 	@Override
 	public WorkflowModel getLcWorkflowByTitle() {
 		return workflowRepository.findByProcessTitleIgnoreCase(ProcessTitleEnum.LC.getValue())
@@ -110,10 +112,12 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 	public Map<String, Object> createRemittanceRequestVariable(RemittanceVariablesInput input) {
 		return createRequestVariables(input, getRemittanceUserAccess());
 	}
+
 	@Override
 	public Map<String, Object> createGaamRequestVariables(ProformaVariablesInput input) {
 		return createRequestVariables(input, getGaamUserAccess());
 	}
+
 	private Map<String, Object> createRequestVariables(RemittanceVariablesInput input, Map<String, String> userAccess) {
 		Map<String, Object> variables = new HashMap<>();
 		variables.put("remittanceMasterId", input.getRemittanceMasterId());
@@ -152,13 +156,14 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 		variables.put("commission", input.getCommission());
 		variables.put("issuerName", SecurityUtil.getFirstName() + " " + SecurityUtil.getLastName());
 		variables.put("issuerId", SecurityUtil.getUserId());
-		variables.put("issueSource",input.getIssueSource());
+		variables.put("issueSource", input.getIssueSource());
 
 		variables.putAll(userAccess);
 		Map<String, Object> wrapped = new HashMap<>(variables);
 		wrapped.put("INSTANCE_DETAILS", variables);
 		return wrapped;
 	}
+
 	private <E extends Enum<E>> Map<String, String> buildUserAccess(WorkflowModel workflow, E[] variables) {
 		List<ProcessUserAccessModel> accessList = processUserAccessRepository.findAllByProcessTitle(workflow.getProcessTitle());
 		Map<String, String> userAccess = new HashMap<>(resolveUserAccess(
@@ -203,11 +208,15 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 	@Override
 	public Map<String, String> getProcessVariablesByTitle(ProcessTitleEnum title) {
 		return switch (title) {
-			case PREINVOICE -> buildProcessVariableMap(ProformaProcessVariable.values(), ProformaProcessVariable::getValue);
+			case PREINVOICE ->
+					buildProcessVariableMap(ProformaProcessVariable.values(), ProformaProcessVariable::getValue);
 			case LC -> buildProcessVariableMap(LcProcessVariable.values(), LcProcessVariable::getValue);
-			case REVERSAL -> buildProcessVariableMap(ReversalProcessVariable.values(), ReversalProcessVariable::getValue);
-			case REMITTANCE -> buildProcessVariableMap(RemittanceProcessVariable.values(), RemittanceProcessVariable::getValue);
-			case EXTRA_BILL -> buildProcessVariableMap(ExtraBillProcessVariable.values(), ExtraBillProcessVariable::getValue);
+			case REVERSAL ->
+					buildProcessVariableMap(ReversalProcessVariable.values(), ReversalProcessVariable::getValue);
+			case REMITTANCE ->
+					buildProcessVariableMap(RemittanceProcessVariable.values(), RemittanceProcessVariable::getValue);
+			case EXTRA_BILL ->
+					buildProcessVariableMap(ExtraBillProcessVariable.values(), ExtraBillProcessVariable::getValue);
 			case GAAM_BOUND -> buildProcessVariableMap(GaamProcessVariable.values(), GaamProcessVariable::getValue);
 		};
 	}
@@ -231,6 +240,7 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 		input.setIssueSource(masterModel.getProformaIssueType());
 		return input;
 	}
+
 	@Override
 	public RemittanceVariablesInput buildRemittanceVariablesInput(RemittanceMasterModel masterModel) {
 
@@ -248,6 +258,7 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 
 		return input;
 	}
+
 	@Override
 	public ProformaVariablesInput buildExtraBillVariablesInput(ProformaMasterModel proformaMaster) {
 		ProformaVariablesInput input = new ProformaVariablesInput();

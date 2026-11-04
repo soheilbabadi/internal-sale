@@ -10,14 +10,17 @@ import java.util.Map;
 
 public interface RemittanceService {
 	SearchDTO.SearchRs<RemittanceMasterDto.Info> search(SearchDTO.SearchRq request);
+
 	SearchDTO.SearchRs<RemittanceMasterDto.Info> searchSulfuricAcid(SearchDTO.SearchRq request);
 
 	RemittanceMasterDto.Info createFromTrade(RemittanceCreateDto request);
 
 	RemittanceMasterDto.Info createFromProforma(RemittanceCreateDto request);
+
 	RemittanceMasterDto.Info createFromSulfuricAcid(RemittanceCreateDto request);
 
 	SearchDTO.SearchRs<RemittanceTradeDataProviderDto.Info> searchFromTrade(SearchDTO.SearchRq request);
+
 	SearchDTO.SearchRs<RemittanceTradeDataProviderDto.Info> searchFromSulfuricAcid(SearchDTO.SearchRq request);
 
 	SearchDTO.SearchRs<RemittanceProformaDataProviderDto.Info> searchFromProforma(SearchDTO.SearchRq request);

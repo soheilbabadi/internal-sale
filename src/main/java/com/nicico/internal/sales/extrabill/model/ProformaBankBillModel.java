@@ -1,4 +1,5 @@
 package com.nicico.internal.sales.extrabill.model;
+
 import com.nicico.internal.sales.config.BaseClassModel;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
 import com.nicico.internal.sales.lc.enums.LcCancellationReason;
@@ -91,7 +92,7 @@ public class ProformaBankBillModel extends BaseClassModel {
 	@Column(name = "F_PERFORMA_MASTER_ID")
 	private Long proformaMasterId;
 
-//	@ManyToOne(fetch = FetchType.LAZY, targetEntity = ProformaMasterModel.class)
+	//	@ManyToOne(fetch = FetchType.LAZY, targetEntity = ProformaMasterModel.class)
 //	@JoinColumn(name = "F_PERFORMA_MASTER_ID", insertable = false, updatable = false)
 //	private ProformaMasterModel tradeExtractModel;
 	@Schema(description = "وضعیت در فرایند", name = "workflowApproveStatus", example = "PENDING")

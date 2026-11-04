@@ -41,9 +41,9 @@ public class QCAnalysisMasterModel extends BaseClassModel {
 	@Column(name = "C_ANALYSIS_STAGE", length = 30, nullable = false)
 	private QCAnalysisStage analysisStage;
 
-	@Schema(description = "شناسه کالا (جوین به جدول کالاها)")
-	@Column(name = "N_COMMODITY_ID", nullable = false)
-	private Long commodityId;
+	@Schema(description = "شناسه کالای تجاری/محصول (جوین به جدول کالاها T_INS_GOODS)")
+	@Column(name = "N_GOODS_ID", nullable = false)
+	private Long goodsId;
 
 	@Schema(description = "کد یا نماد بورسی کالا")
 	@Column(name = "C_COMMODITY_CODE", length = 50)

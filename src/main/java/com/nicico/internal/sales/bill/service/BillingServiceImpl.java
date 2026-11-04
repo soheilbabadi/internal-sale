@@ -90,6 +90,7 @@ public class BillingServiceImpl {
 
 		return billingMaster.getSerialNo();
 	}
+
 	public void updatePenalty(UUID billingId) {
 
 		BillingMasterModel billingMasterModel = billingMasterRepository.findById(billingId)

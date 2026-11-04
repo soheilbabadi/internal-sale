@@ -96,13 +96,13 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 
 		ProformaMasterModel proformaMaster = proformaMasterRepository.findById(proformaData.getProformaMasterId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_PROFORMA_NOT_FOUND));
-		Long tradeId = request.getTradeId();
+		Long tradeId = proformaData.getTradeId();
 
 
-		RemittanceTradeDataProviderModel trade=getTradeById(request);
+
 
 		ProformaDetailModel proformaDetail = proformaMaster.getProformaDetailModelLists().stream()
-				.filter(detail -> detail.getId() == tradeId)
+				.filter(detail -> detail.getId() == request.getTradeId())
 				.findFirst()
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_PROFORMA_DETAIL_NOT_FOUND));
 		ProformaGoodItemModel goodItem = extractFirstGoodItem(proformaDetail);
@@ -115,6 +115,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		GoodsBucketModel goodBucket = goodBucketService.findByPaymentCodeModel(proformaData.getPaymentCode());
 
 		ProformaIssueType proformaIssueType = proformaData.getProformaIssueType();
+
 
 
 		switch (proformaIssueType) {
@@ -147,7 +148,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setCustomerName(proformaMaster.getCustomerName());
 		masterModel.setEconomicCode(proformaMaster.getEconomicCode());
 		masterModel.setNationalCode(proformaMaster.getNationalCode());
-		masterModel.setPaymentCode(trade.getPaymentCode());
+		masterModel.setPaymentCode(proformaMaster.getPaymentCode());
 		masterModel.setPackingId(goodBucket.getPackingId());
 		masterModel.setPackingName(goodBucket.getPackingName());
 		masterModel.setGoodId(goodBucket.getGoodId());
@@ -179,7 +180,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setTotalQuantity(proformaMaster.getTotalQuantity());
 		masterModel.setTotalFinalAmount(proformaMaster.getTotalFinalAmount());
 		masterModel.setOfferDescription(proformaMaster.getOfferDescription());
-		masterModel.setImeCommoditySymbol(trade.getImeCommoditySymbol());
+		masterModel.setImeCommoditySymbol(proformaMaster.getImeCommoditySymbol());
 		masterModel.setLotNumber(proformaData.getLotNumber());
 		GoodItemInput goodItemInput = new GoodItemInput(
 				proformaData.getGoodId(),
@@ -433,7 +434,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		goodItemModel.setCreditAmount(ZERO);
 		goodItemModel.setTotalAmount(input.cashAmount);
 		goodItemModel.setVatAmount(ZERO);
-		goodItemModel.setNetQuantity(BigDecimal.valueOf(request.getNetWeight()));
+		goodItemModel.setNetQuantity(quantity);
 		goodItemModel.setFinalAmount(input.finalAmount);
 		goodItemModel.setLotNumber(lot);
 		goodItemModel.setCreditPercentage(ZERO);

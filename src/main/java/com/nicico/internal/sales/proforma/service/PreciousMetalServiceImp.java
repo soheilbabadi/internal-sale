@@ -4,7 +4,6 @@ import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
-import com.nicico.internal.sales.goods.repository.GoodsRepository;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
@@ -47,7 +46,6 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 
 	private static final String MSG_PROCESS_ACCESS_DENIED = "شما اجازه شروع فرایند صدور پیش فاکتور را ندارید";
 	private static final String MSG_TRADE_NOT_FOUND_DETAIL = "آگهی عرضه وجود ندارد";
-	private static final String MSG_GOOD_NOT_FOUND = "کالا با کد کالا یافت نشد: ";
 	private static final String SETTLEMENT_TYPE_DEFAULT = SettlementType.UNKNOWN.name();
 	private static final String DEFAULT_PLACEHOLDER = "-";
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -60,7 +58,6 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	private final ProformaValidationService proformaValidationService;
 	private final ProformaDetailRepository proformaDetailRepository;
 	private final ProformaGoodItemRepository proformaGoodItemRepository;
-	private final GoodsRepository goodsRepository;
 	private final TradeExtractRepository tradeExtractRepository;
 	private final PreciousMetalRepository preciousMetalRepository;
 	private final PreciousMetalExtraBillService preciousMetalExtraBillService;

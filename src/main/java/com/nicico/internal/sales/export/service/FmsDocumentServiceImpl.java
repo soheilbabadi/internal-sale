@@ -61,6 +61,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 
 	@Value("${nicico.fms.group-id}")
 	private String fmsGroupId;
+
 	public FmsFile getOrCreateProformaPdf(Long detailId) {
 		FmsCredentials credentials = FmsCredentials.oauth(getCurrentUserToken());
 		ProformaDetailModel detailModel = proformaDetailRepository.findById(detailId)
@@ -142,6 +143,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 			return null;
 		}
 	}
+
 	public FmsFile getOrCreateRemittancePdf(Long masterId) {
 		FmsCredentials credentials = FmsCredentials.oauth(getCurrentUserToken());
 		var masterModel = remittanceMasterRepository.findById(masterId)
@@ -171,6 +173,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 		log.info("منبع فایل حواله {}: تازه ساخته و در FMS آپلود شد. uuid={}", masterId, uuid);
 		return new FmsFile(uuid, fileName, PDF_CONTENT_TYPE, pdfContent);
 	}
+
 	@Override
 	public byte[] getRemittancePdfBytes(Long masterId) {
 		return getOrCreateRemittancePdf(masterId).getContent();
@@ -183,6 +186,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 		fmsFileService.searchInGroup(fmsGroupId, Map.of("health-check", "true"), true, 0, 1, credentials);
 		return true;
 	}
+
 	/**
 	 * دریافت Bearer Token از درخواست جاری.
 	 */
@@ -205,6 +209,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 
 		return token;
 	}
+
 	private String uploadProformaToFms(Long detailId, String fileName, byte[] pdfContent, FmsCredentials credentials) {
 
 		UploadRequest uploadRequest = UploadRequest.of(fmsGroupId, fileName, pdfContent)

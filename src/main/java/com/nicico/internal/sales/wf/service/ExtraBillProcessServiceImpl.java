@@ -67,6 +67,7 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 		extraBillRepository.saveAll(billModels);
 		return processInstance;
 	}
+
 	@Override
 	@Transactional
 	public ProcessInstance startProcessWithData(StartProcessWithDataDTO startProcessDto) {
@@ -186,6 +187,7 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 			}
 		});
 	}
+
 	@Override
 	public boolean canStartProcess() {
 
@@ -196,11 +198,13 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 						&& ExtraBillProcessVariable.BillDraftRegistration.name().equalsIgnoreCase(access.getProcessVariable()));
 
 	}
+
 	private void validateAccess() {
 		if (!canStartProcess()) {
 			throw new InternalSaleCustomException.AccessDeniedException(ACCESS_DENIED_MESSAGE);
 		}
 	}
+
 	@Override
 	public void refreshStatus() {
 		var masterIds = extraBillRepository
@@ -217,6 +221,7 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 			}
 		}
 	}
+
 	public void refreshOne(Long masterId) {
 		ExtraBankBillModel master = extraBillRepository.findById(masterId)
 				.orElseThrow(() -> new EntityNotFoundException("ExtraBankBillModel not found: " + masterId));

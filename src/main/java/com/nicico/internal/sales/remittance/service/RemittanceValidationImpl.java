@@ -90,7 +90,7 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 		var detailModel = proformaDetailRepository.findById(dto.getTradeId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
 						INVALID_REMITTANCE_DATA_MESSAGE));
-		ProformaMasterModel masterModel=proformaMasterRepository.findById(detailModel.getProformaMasterId())
+		ProformaMasterModel masterModel = proformaMasterRepository.findById(detailModel.getProformaMasterId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
 						INVALID_REMITTANCE_DATA_MESSAGE));
 
@@ -100,24 +100,24 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 		}
 
 		var lc = lcRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(x->x.getWorkflowApproveStatus()==WorkflowApproveStatus.ACCEPTED)
+				.stream().filter(x -> x.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED)
 				.toList()
 				.size();
-		var gaam= (long) gaamRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(x->x.getWorkflowApproveStatus()==WorkflowApproveStatus.ACCEPTED)
+		var gaam = (long) gaamRepository.findAllByProformaMasterId(masterModel.getId())
+				.stream().filter(x -> x.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED)
 				.toList()
 				.size();
-		var extraBill=extraBillRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(x->x.getWorkflowApproveStatus()==WorkflowApproveStatus.ACCEPTED)
+		var extraBill = extraBillRepository.findAllByProformaMasterId(masterModel.getId())
+				.stream().filter(x -> x.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED)
 				.toList()
 				.size();
 
-		var deposit=cashDepositRepository.findAllByProformaMasterId(masterModel.getId())
+		var deposit = cashDepositRepository.findAllByProformaMasterId(masterModel.getId())
 				.stream().filter(CashDepositModel::isReckoningSend)
 				.toList()
 				.size();
 
-		if ((lc+gaam+extraBill+deposit)==0) {
+		if ((lc + gaam + extraBill + deposit) == 0) {
 			errors.add("برای این پیش فاکتور هنوز نوعی از اعتبار صادر نشده است");
 		}
 
@@ -150,9 +150,10 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	}
 
 	private boolean isPreciousMetal(long goodId) {
-			return preciousMetalRepository.existsById(goodId);
+		return preciousMetalRepository.existsById(goodId);
 
 	}
+
 	private RemittanceTradeDataProviderModel fetchTrade(Long tradeId, List<String> errors) {
 		return remittanceTradeDataProviderRepository.findFirstByIdOrderByContractDateDesc(tradeId)
 				.orElseThrow(() -> {
@@ -160,6 +161,7 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 					return new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
 				});
 	}
+
 	private ProformaDetailModel fetchProformaDetail(Long tradeId, List<String> errors) {
 		return proformaDetailRepository.findById(tradeId)
 				.orElseThrow(() -> {

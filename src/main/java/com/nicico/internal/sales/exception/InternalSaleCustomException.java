@@ -31,7 +31,8 @@ public class InternalSaleCustomException extends RuntimeException {
 			logException(this, message);
 		}
 	}
-//    @ResponseStatus(value = HttpStatus.UNAUTHORIZED)
+
+	//    @ResponseStatus(value = HttpStatus.UNAUTHORIZED)
 //    public static class ResourceUnauthorizedException extends RuntimeException {
 //        @Serial
 //        private static final long serialVersionUID = 8490379462774046464L;
@@ -133,6 +134,7 @@ public class InternalSaleCustomException extends RuntimeException {
 			logException(this, message);
 		}
 	}
+
 	@ResponseStatus(value = HttpStatus.PRECONDITION_FAILED)
 	public static class PricingCalculationException extends RuntimeException {
 		@Serial

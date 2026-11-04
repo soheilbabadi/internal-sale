@@ -50,7 +50,7 @@ public class RemittanceSulfuricAcidController {
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_REMITTANCE_SULFURIC_ACID')")
 	@PostMapping("/create")
 	public ResponseEntity<RemittanceMasterDto.Info> create(@RequestBody RemittanceCreateDto createDto) {
-			return ResponseEntity.ok(remittanceService.createFromSulfuricAcid(createDto));
+		return ResponseEntity.ok(remittanceService.createFromSulfuricAcid(createDto));
 	}
 
 
@@ -85,7 +85,7 @@ public class RemittanceSulfuricAcidController {
 	@Operation(summary = "محاسبه مهلت تحویل", description = "مهلت آخرین تاریخ تحویل را برای حواله محاسبه و برمی گرداند")
 	@PostMapping("/delivery-deadline")
 	public ResponseEntity<Date> calculateDeliveryDeadlineProforma(@RequestBody RemittanceCreateDto createDto) {
-			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineTrade(createDto));
+		return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineTrade(createDto));
 	}
 
 	@Operation(summary = "دریافت فایل حواله", description = "فایل PDF حواله را ایجاد و محتوای آن را برمی گرداند")

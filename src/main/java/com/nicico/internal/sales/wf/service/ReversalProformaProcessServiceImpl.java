@@ -37,6 +37,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final WorkflowRepository workflowRepository;
 	private final ProformaDetailRepository proformaDetailRepository;
+
 	@Override
 	public ProcessInstance startReversal(Long masterId) {
 
@@ -92,6 +93,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 			throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		}
 	}
+
 	@Override
 	public void approveTask(TaskActionDto taskActionDto) {
 		taskActionDto.setApprove(true);
@@ -103,6 +105,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 		taskActionDto.setApprove(false);
 		reviewTask(processVariableProvider.prepareReviewTaskRequest(taskActionDto));
 	}
+
 	private void reviewTask(ReviewTaskRequest reviewTaskRequest) {
 
 		try {
@@ -124,6 +127,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 		}
 
 	}
+
 	private void updateDetailStatuses(ProformaMasterModel masterModel, ProformaReversalStatus status) {
 		List<Long> detailIds = masterModel.getProformaDetailModelLists().stream()
 				.map(ProformaDetailModel::getId)
@@ -180,8 +184,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 				if (acceptedFinally) {
 					masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.REVERSAL);
 					updateDetailStatuses(masterModel, ProformaReversalStatus.CANCELED);
-				}
-				else {
+				} else {
 					masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.ACCEPTED);
 					updateDetailStatuses(masterModel, ProformaReversalStatus.NORMAL);
 				}

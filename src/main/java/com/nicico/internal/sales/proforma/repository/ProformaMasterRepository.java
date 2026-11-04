@@ -49,6 +49,7 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 	void syncSettlementTypeFromDetails();
 
 	Optional<ProformaMasterModel> findByContractNoAndWorkflowApproveStatus(Long contractNo, WorkflowApproveStatus workflowApproveStatus);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from ProformaMasterModel p where p.id = :id")
 	Optional<ProformaMasterModel> findByIdForUpdate(@Param("id") Long id);
@@ -68,6 +69,6 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 			"WHERE m.F_TRADE_ID = :oldTradeId AND m.N_CONTRACT_NO = :contractNo",
 			nativeQuery = true)
 	int updateTradeId(@Param("contractNo") Long contractNo,
-					  @Param("oldTradeId") Long oldTradeId,
-					  @Param("newTradeId") Long newTradeId);
+	                  @Param("oldTradeId") Long oldTradeId,
+	                  @Param("newTradeId") Long newTradeId);
 }

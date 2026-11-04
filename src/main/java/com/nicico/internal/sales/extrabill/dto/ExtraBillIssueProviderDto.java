@@ -78,6 +78,7 @@ public class ExtraBillIssueProviderDto implements Serializable {
 
 	@Schema(description = "نماد کالا در بورس", name = "imeCommoditySymbol", example = "OIL")
 	private String imeCommoditySymbol;
+
 	@EqualsAndHashCode(callSuper = true)
 	@AllArgsConstructor
 	@Data

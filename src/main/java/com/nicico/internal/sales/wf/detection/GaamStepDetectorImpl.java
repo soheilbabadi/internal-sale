@@ -157,5 +157,4 @@ public class GaamStepDetectorImpl implements GaamStepDetector {
 	}
 
 
-
 }

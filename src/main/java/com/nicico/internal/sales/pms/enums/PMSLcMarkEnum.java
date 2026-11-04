@@ -12,11 +12,6 @@ public enum PMSLcMarkEnum {
 	ORAGH,
 	BRAT;
 
-	@JsonValue
-	public String toValue() {
-		return this.name().toLowerCase();
-	}
-
 	@JsonCreator
 	public static PMSLcMarkEnum fromValue(String value) {
 		if (value == null) {
@@ -28,5 +23,10 @@ public enum PMSLcMarkEnum {
 			}
 		}
 		return null;
+	}
+
+	@JsonValue
+	public String toValue() {
+		return this.name().toLowerCase();
 	}
 }

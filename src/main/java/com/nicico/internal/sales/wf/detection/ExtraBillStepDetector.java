@@ -7,5 +7,6 @@ public interface ExtraBillStepDetector {
 	void updateAllAcknowledgments();
 
 	Acknowledgment detectStep(ExtraBankBillModel extraBankBillModel);
+
 	Acknowledgment updateStep(ExtraBankBillModel extraBankBillModel);
 }

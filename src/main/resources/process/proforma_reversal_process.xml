@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:flowable="http://flowable.org/bpmn" xmlns:activiti="http://activiti.org/bpmn" targetNamespace="http://www.flowable.org/processdef">
+  <collaboration id="Collaboration_1vmlijt">
+    <participant id="Participant_0yr97o2" name="فرایند ابطال پیش فاکتور" processRef="a9818-ac308-a112b">
+      <documentation />
+    </participant>
+  </collaboration>
+  <process id="a9818-ac308-a112b" name="فرایند ابطال پیش فاکتور" isExecutable="true" flowable:candidateStarterGroups="" flowable:candidateStarterUsers="">
+    <documentation />
+    <extensionElements>
+      <flowable:executionListener id="Execution_0p3qwf3e" event="start" delegateExpression="${processStartListener}" />
+    </extensionElements>
+    <laneSet id="LaneSet_1su2pti">
+      <lane id="Lane_1vp6hjm" name="کارشناس فروش">
+        <flowNodeRef>StartEvent_0p4rf3e</flowNodeRef>
+        <flowNodeRef>Activity_0dtzifb</flowNodeRef>
+        <flowNodeRef>Activity_03w763t</flowNodeRef>
+        <flowNodeRef>Gateway_0tczaea</flowNodeRef>
+        <flowNodeRef>Event_0xdfees</flowNodeRef>
+      </lane>
+      <lane id="Lane_1x6ailz" name="مدیر فروش">
+        <flowNodeRef>Gateway_1v1e7q1</flowNodeRef>
+        <flowNodeRef>Event_0oouzya</flowNodeRef>
+        <flowNodeRef>Activity_1otwieq</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="StartEvent_0p4rf3e" name="شروع">
+      <documentation />
+      <outgoing>Flow_0z6xtx0</outgoing>
+    </startEvent>
+    <sequenceFlow id="Flow_0z6xtx0" sourceRef="StartEvent_0p4rf3e" targetRef="Activity_0dtzifb" />
+    <sequenceFlow id="Flow_07yhj3x" sourceRef="Activity_0dtzifb" targetRef="Activity_1otwieq" />
+    <sequenceFlow id="Flow_027wimy" sourceRef="Activity_1otwieq" targetRef="Gateway_1v1e7q1" />
+    <sequenceFlow id="Flow_1jbst2b" name="تایید" sourceRef="Gateway_1v1e7q1" targetRef="Activity_03w763t">
+      <documentation />
+      <conditionExpression>${approved=='true'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_03nyb9a" name="رد" sourceRef="Gateway_1v1e7q1" targetRef="Event_0oouzya">
+      <documentation />
+      <conditionExpression>${approved=='false'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_13uqyzg" sourceRef="Activity_03w763t" targetRef="Gateway_0tczaea" />
+    <sequenceFlow id="Flow_033c7av" name="تایید" sourceRef="Gateway_0tczaea" targetRef="Event_0xdfees">
+      <documentation />
+      <conditionExpression>${approved=='true'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_1dyih9c" name="رد" sourceRef="Gateway_0tczaea" targetRef="Event_0oouzya">
+      <documentation />
+      <conditionExpression>${approved=='false'}</conditionExpression>
+    </sequenceFlow>
+    <userTask id="Activity_0dtzifb" name="انتخاب شماره قرار جهت ابطال" flowable:assignee="${salesExpert}" flowable:formKey="Ext@REJECT=FALSE">
+      <documentation />
+      <incoming>Flow_0z6xtx0</incoming>
+      <outgoing>Flow_07yhj3x</outgoing>
+      <property id="Property_17owr6s" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_12ttrds">
+        <sourceRef>DataStoreReference_1u89vwx</sourceRef>
+        <targetRef>Property_17owr6s</targetRef>
+      </dataInputAssociation>
+    </userTask>
+    <userTask id="Activity_1otwieq" name="بررسی مدیر فروش جهت ابطال" flowable:assignee="${salesManager}">
+      <documentation />
+      <incoming>Flow_07yhj3x</incoming>
+      <outgoing>Flow_027wimy</outgoing>
+    </userTask>
+    <userTask id="Activity_03w763t" name="اظهار نظر نهایی" flowable:assignee="${salesExpertReview}">
+      <documentation />
+      <incoming>Flow_1jbst2b</incoming>
+      <outgoing>Flow_13uqyzg</outgoing>
+    </userTask>
+    <exclusiveGateway id="Gateway_1v1e7q1">
+      <incoming>Flow_027wimy</incoming>
+      <outgoing>Flow_1jbst2b</outgoing>
+      <outgoing>Flow_03nyb9a</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0tczaea">
+      <incoming>Flow_13uqyzg</incoming>
+      <outgoing>Flow_033c7av</outgoing>
+      <outgoing>Flow_1dyih9c</outgoing>
+    </exclusiveGateway>
+    <endEvent id="Event_0xdfees" name="اتمام">
+      <documentation />
+      <incoming>Flow_033c7av</incoming>
+    </endEvent>
+    <endEvent id="Event_0oouzya" name="رد شده">
+      <documentation />
+      <incoming>Flow_03nyb9a</incoming>
+      <incoming>Flow_1dyih9c</incoming>
+    </endEvent>
+    <dataStoreReference id="DataStoreReference_1u89vwx" name="اطلاعات پیش فاکتورهای موفق">
+      <documentation />
+    </dataStoreReference>
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_a9818-ac308-a112b">
+    <bpmndi:BPMNPlane id="BPMNPlane_a9818-ac308-a112b" bpmnElement="Collaboration_1vmlijt">
+      <bpmndi:BPMNShape id="Participant_0yr97o2_di" bpmnElement="Participant_0yr97o2" isHorizontal="true">
+        <omgdc:Bounds x="200" y="22" width="1060" height="448" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_1x6ailz_di" bpmnElement="Lane_1x6ailz" isHorizontal="true">
+        <omgdc:Bounds x="230" y="290" width="1030" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_1vp6hjm_di" bpmnElement="Lane_1vp6hjm" isHorizontal="true">
+        <omgdc:Bounds x="230" y="22" width="1030" height="268" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1dyih9c_di" bpmnElement="Flow_1dyih9c">
+        <di:waypoint x="1010" y="135" />
+        <di:waypoint x="1010" y="362" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_033c7av_di" bpmnElement="Flow_033c7av">
+        <di:waypoint x="1035" y="110" />
+        <di:waypoint x="1132" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13uqyzg_di" bpmnElement="Flow_13uqyzg">
+        <di:waypoint x="900" y="110" />
+        <di:waypoint x="985" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03nyb9a_di" bpmnElement="Flow_03nyb9a">
+        <di:waypoint x="885" y="380" />
+        <di:waypoint x="992" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1jbst2b_di" bpmnElement="Flow_1jbst2b">
+        <di:waypoint x="860" y="355" />
+        <di:waypoint x="860" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_027wimy_di" bpmnElement="Flow_027wimy">
+        <di:waypoint x="835" y="380" />
+        <di:waypoint x="835" y="380" />
+        <di:waypoint x="835" y="380" />
+        <di:waypoint x="835" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_07yhj3x_di" bpmnElement="Flow_07yhj3x">
+        <di:waypoint x="550" y="130" />
+        <di:waypoint x="550" y="380" />
+        <di:waypoint x="650" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0z6xtx0_di" bpmnElement="Flow_0z6xtx0">
+        <di:waypoint x="358" y="90" />
+        <di:waypoint x="410" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_0p4rf3e">
+        <omgdc:Bounds x="322" y="72" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="329" y="108" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0bju0hn_di" bpmnElement="Activity_0dtzifb">
+        <omgdc:Bounds x="410" y="50" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1y4itcr_di" bpmnElement="Activity_1otwieq">
+        <omgdc:Bounds x="650" y="340" width="185" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0fd0feh_di" bpmnElement="Activity_03w763t">
+        <omgdc:Bounds x="800" y="70" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1v1e7q1_di" bpmnElement="Gateway_1v1e7q1" isMarkerVisible="true">
+        <omgdc:Bounds x="835" y="355" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0tczaea_di" bpmnElement="Gateway_0tczaea" isMarkerVisible="true">
+        <omgdc:Bounds x="985" y="85" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0xdfees_di" bpmnElement="Event_0xdfees">
+        <omgdc:Bounds x="1132" y="92" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1142" y="143" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0oouzya_di" bpmnElement="Event_0oouzya">
+        <omgdc:Bounds x="992" y="362" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_1u89vwx_di" bpmnElement="DataStoreReference_1u89vwx">
+        <omgdc:Bounds x="425" y="185" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="395" y="246" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DataInputAssociation_12ttrds_di" bpmnElement="DataInputAssociation_12ttrds">
+        <di:waypoint x="450" y="185" />
+        <di:waypoint x="450" y="130" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

@@ -1,10 +1,10 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
-import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.proforma.dto.ProformaDetailDto;
 import com.nicico.internal.sales.proforma.dto.ProformaGoodItemDto;
 import com.nicico.internal.sales.proforma.dto.ProformaMasterMapper;
@@ -38,6 +38,7 @@ public final class ProformaModelHelper {
 	private static final String DEFAULT_LOT_NUMBER = "-";
 	private static final String SARCHESHMEH = "سرچشمه";
 	private static final String EMPTY_STRING = "";
+
 	private ProformaModelHelper() {
 	}
 
@@ -132,6 +133,7 @@ public final class ProformaModelHelper {
 				sumItems(goodItems, ProformaGoodItemModel::getQuantity)
 		);
 	}
+
 	public static CashGoodItemCalculation calculateCashGoodItem(
 			IMETradeModel tradeModel,
 			GoodsBucketModel goodsBucketModel,
@@ -337,6 +339,7 @@ public final class ProformaModelHelper {
 
 		return new CashCreditPercentages(cashPercentage, creditPercentage);
 	}
+
 	public static String processGoodName(GoodsModel goodsModel, String description) {
 		String cleanName = getCleanName(goodsModel);
 
@@ -450,7 +453,7 @@ public final class ProformaModelHelper {
 
 		long gaamcount = 0L;
 		if (proformaIssueType == ProformaIssueType.GAM_BONDS) {
-			gaamcount = detailTotals.finalAmount().divide(BigDecimal.valueOf(1_000_000),0,  RoundingMode.UP).longValue();
+			gaamcount = detailTotals.finalAmount().divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).longValue();
 		}
 		return ProformaDetailModel.builder()
 				.proformaGoodItemModels(goodItems)
@@ -626,6 +629,7 @@ public final class ProformaModelHelper {
 	}
 
 	// ==================== MASTER VALIDATION ====================
+
 	/**
 	 * جمع آوری مقادیر از لیست ProformaDetailModel ها و گرد کردن با RoundingMode.HALF_UP
 	 * اگر اعشار 0.5 یا بیشتر باشد، بالا گرد می شود
@@ -711,6 +715,7 @@ public final class ProformaModelHelper {
 
 		return BigDecimal.ZERO;
 	}
+
 	public record Totals(BigDecimal totalCashAmount,
 	                     BigDecimal totalQuantity,
 	                     BigDecimal totalCreditAmount,

@@ -45,7 +45,6 @@ public class CustomerServiceImpl implements CustomerService {
 
 	@Override
 	public void delete(Long id) {
-		return;
 	}
 
 	@Override
@@ -107,7 +106,7 @@ public class CustomerServiceImpl implements CustomerService {
 	@Override
 	public List<CustomerDTO.Info> findSimilarNames(String name) {
 		return customerRepository.findAll().stream().filter(customer ->
-				TextUtility.getSimilarity(customer.getName(), name) > 85.0)
+						TextUtility.getSimilarity(customer.getName(), name) > 85.0)
 				.map(customerMapper::toDTO).toList();
 	}
 

@@ -1,8 +1,8 @@
 package com.nicico.internal.sales.wf.controller;
 
+import com.nicico.internal.sales.wf.detection.LcStepDetector;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
 import com.nicico.internal.sales.wf.service.LcProcessService;
-import com.nicico.internal.sales.wf.detection.LcStepDetector;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +23,7 @@ public class LcProcessController {
 
 	private final LcProcessService lcProcessService;
 	private final LcStepDetector lcStepDetector;
+
 	@Operation(summary = "شروع فرآیند LC", description = "با دریافت شناسه پیش فاکتور اصلی (Master ID)،  فرایند ایجاد اعتبار اسنادی را آغاز می کند. این عملیات شامل ایجاد تسک های اولیه، تنظیم وضعیت اولیه LC و شروع جریان کاری مطابق با قوانین و ضوابط تعیین شده می باشد.")
 	@PostMapping("/start-lc/{masterId}")
 	public ResponseEntity<?> startLcProcess(@PathVariable Long masterId) {
@@ -51,7 +52,7 @@ public class LcProcessController {
 	}
 
 	@Operation(summary = "بروزرسانی وضعیت LC", description = "این متد به صورت دستی وضعیت تمام اعتبارات اسنادی در حال انجام را با وضعیت جاری  فرایند همگام سازی می کند. در صورت وجود مغایرت بین وضعیت LC و وضعیت تسک ها، این عملیات آن ها را اصلاح و به روزرسانی می نماید.")
-	@GetMapping("/update-acknowledgments")
+	@PutMapping("/update-acknowledgments")
 	public ResponseEntity<HttpStatus> updateAllAcknowledgments() {
 		lcStepDetector.updateAllAcknowledgments();
 		return ResponseEntity.ok().build();
