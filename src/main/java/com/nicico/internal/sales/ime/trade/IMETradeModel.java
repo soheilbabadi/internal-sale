@@ -37,7 +37,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		            buyer_broker.persian_name    AS buyer_broker_persian_name,
 		            offer.DESCRIPTION            AS offer_description,
 		            trade_settlement.SETTLEMENT_DATE AS real_settelment_date
-		        FROM vw_ime_trade trade
+		        FROM UAT_IME.TBL_IME_TRADE trade
 		        LEFT JOIN TBL_IME_PS_COMMODITIES commodity
 		               ON trade.commodity_code = commodity.id
 		        LEFT JOIN TBL_IME_PS_BROKERS seller_broker
@@ -50,7 +50,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		            SELECT CONTRACT_NO,
 		                   CONTRACT_DETAIL_NO,
 		                   MAX(SETTLEMENT_DATE) AS SETTLEMENT_DATE
-		            FROM VW_IME_TRADE_SETTLEMENT
+		            FROM TBL_IME_SETTLEMENT
 		            GROUP BY CONTRACT_NO, CONTRACT_DETAIL_NO
 		        ) trade_settlement
 		        ON trade.CONTRACT_NO = trade_settlement.CONTRACT_NO
