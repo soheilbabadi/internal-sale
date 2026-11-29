@@ -24,6 +24,7 @@ import java.util.Collections;
 @RequestMapping("/api/v1/ins/proforma/proforma-process")
 @PreAuthorize("@secUtil.hasAuthority('C_INS_PROFORMA')")
 public class ProformaProcessController {
+	private static final String MSG_BPMS_CONNECTION_ERROR = "خطا در اتصال به کارتابل";
 	private final ProformaProcessService proformaProcessService;
 
 	@Operation(summary = "شروع فرآیند پیش فاکتور", description = "با دریافت شناسه پیش فاکتور اصلی (Master ID)،  فرایند مربوط به پیش فاکتور را آغاز می کند. این عملیات شامل ایجاد تسک های اولیه، تنظیم وضعیت اولیه پیش فاکتور و شروع جریان کاری مطابق با قوانین و ضوابط تعیین شده می باشد. خروجی شامل اطلاعات نمونه فرآیند ایجاد شده می باشد.")
@@ -69,7 +70,7 @@ public class ProformaProcessController {
 				proformaProcessService.approveTask(dto);
 			} catch (Exception ex) {
 				log.error("Failed to approve task {}: {}", taskId, ex.getMessage(), ex);
-				throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+				throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 			}
 		}
 
@@ -91,7 +92,7 @@ public class ProformaProcessController {
 				dto.setComment(taskActionDto.getComment());
 				proformaProcessService.rejectTask(dto);
 			} catch (Exception ex) {
-				throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+				throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 			}
 		}
 

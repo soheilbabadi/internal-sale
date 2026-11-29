@@ -1,6 +1,9 @@
 package com.nicico.internal.sales.wf.detection;
 
+import com.nicico.bpmsclient.model.enumuration.ProcessInstanceStatus;
+import com.nicico.bpmsclient.model.flowable.process.ProcessInstanceHistory;
 import com.nicico.bpmsclient.model.flowable.task.UserTaskReportDTO;
+import com.nicico.bpmsclient.service.BpmsClientService;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
@@ -10,10 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -21,8 +21,8 @@ import java.util.Optional;
 public class LcStepDetectorImpl implements LcStepDetector {
 
 	private static final String APPROVED_KEY = "approved";
-	private final ProcessHistoryService processHistoryService;
 	private final LcRepository lcRepository;
+	private final BpmsClientService bpmsClientService;
 
 	@Override
 	public void updateAllAcknowledgments() {
@@ -46,20 +46,6 @@ public class LcStepDetectorImpl implements LcStepDetector {
 	@Override
 	public Acknowledgment detectStep(LcModel LcModel) {
 
-		Map<String, List<UserTaskReportDTO>> report = processHistoryService.getUserTaskReportOrEmpty(LcModel.getProcessId());
-		if (report.isEmpty()) return Acknowledgment.FINISHED;
-
-		List<UserTaskReportDTO> allActivities = report.values().stream()
-				.filter(Objects::nonNull)
-				.flatMap(List::stream)
-				.filter(Objects::nonNull)
-				.filter(task -> task.getActivityName() != null)
-				.toList();
-
-		if (allActivities.isEmpty()) {
-			return Acknowledgment.FINISHED;
-		}
-
 		WorkflowApproveStatus status = LcModel.getWorkflowApproveStatus();
 		if (status == WorkflowApproveStatus.ACCEPTED) {
 			return Acknowledgment.FINISHED;
@@ -68,17 +54,20 @@ public class LcStepDetectorImpl implements LcStepDetector {
 			return Acknowledgment.CANCELED;
 		}
 
+		ProcessInstanceHistory report = bpmsClientService.getProcessInstanceHistoryById(LcModel.getProcessId());
+		if (report.getStatus() == ProcessInstanceStatus.FINISHED) return Acknowledgment.FINISHED;
+		if (report.getStatus() == ProcessInstanceStatus.CANCELED) return Acknowledgment.CANCELED;
 
-		Optional<UserTaskReportDTO> currentActiveTask = allActivities.stream()
-				.filter(task -> task.getEndDate() == null)
-				.findFirst();
-
-		if (currentActiveTask.isPresent()) {
-			LcProcessVariable currentStep = resolveActivityVariable(currentActiveTask.get());
-			return resolveCurrentAcknowledgment(currentStep);
+		var userTasksReport = bpmsClientService.getUserTasksReport(Collections.singletonList(LcModel.getProcessId()));
+		switch (userTasksReport.size()) {
+			case 1, 2:
+				return Acknowledgment.RECKONING;
+			case 3:
+				return Acknowledgment.REMITTANCE;
+			case 4:
+				return Acknowledgment.FINAL_CHECK;
 		}
-
-		return resolveFromLatestCompletedTask(allActivities);
+		return Acknowledgment.FINISHED;
 	}
 
 	private Acknowledgment resolveCurrentAcknowledgment(LcProcessVariable step) {

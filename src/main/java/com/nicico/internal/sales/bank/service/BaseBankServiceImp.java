@@ -41,12 +41,6 @@ public class BaseBankServiceImp implements BaseBankService {
 		return mapper.toDTO(model);
 	}
 
-	@Transactional
-	@Override
-	public int updateAllBaseNosaCodes() {
-		String yearSuffix = getCurrentJalaliYear();
-		return 0;
-	}
 
 	private String getCurrentJalaliYear() {
 		Integer year = getJalaliYear(new Date());

@@ -52,4 +52,10 @@ public class PMSGaamController {
 		service.createPMSGaam(gaamId, resend);
 		return new ResponseEntity<>(HttpStatus.CREATED);
 	}
+
+	@GetMapping("/fix-null-pms")
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_LC')")
+	public ResponseEntity<?> findRemittanceLcWithoutPmsId() {
+		return ResponseEntity.ok(service.fixGaamWithoutPmsId());
+	}
 }

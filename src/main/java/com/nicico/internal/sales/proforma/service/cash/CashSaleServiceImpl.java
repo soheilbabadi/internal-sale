@@ -1,6 +1,5 @@
 package com.nicico.internal.sales.proforma.service.cash;
 
-import com.nicico.internal.sales.broker.model.BrokerModel;
 import com.nicico.internal.sales.broker.repository.BrokerRepository;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.customer.repository.CustomerRepository;
@@ -22,6 +21,7 @@ import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaGoodItemRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.proforma.service.ProformaContractService;
+import com.nicico.internal.sales.proforma.service.ProformaModelHelper;
 import com.nicico.internal.sales.proforma.service.ProformaSerialService;
 import com.nicico.internal.sales.proforma.service.ProformaValidationService;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
@@ -56,9 +56,11 @@ public class CashSaleServiceImpl implements CashSaleService {
 	private static final String MSG_USER_NO_ACCESS = "شما دسترسی لازم برای این عملیات را ندارید";
 	private static final String MSG_NET_WEIGHT_INVALID = "مقدار وزن خالص خشک اشتباه است. وزن خالص خشک باید از مقدار نقدی بیشتر باشد";
 	private static final String MSG_BROKER_NOT_FOUND = "اطلاعات کارگزار وجود ندارد";
-	private static final String MSG_ISSUING_PROFORMA_NOT_VALID = "اطلاعات پیش فاکتور معتبر نیست";
 	private static final String DEFAULT_PLACEHOLDER = "-";
-	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+	private static final String ERR_CREDIT_QUANTITY_MIN = "مقدار اعتباری باید حداقل 1 باشد";
+	private static final String ERR_CREDIT_AMOUNT_MIN = "مبلغ اعتباری باید حداقل 1 باشد";
+	private static final String ERR_VAT_AMOUNT_MIN = "مبلغ مالیات باید حداقل 1 باشد";
+	private static final String ERR_CASH_EXCEEDS_NET = "مقدار نقدی نمی تواند از وزن خالص بیشتر باشد";
 
 	private final CustomerRepository customerRepository;
 	private final GoodBucketService goodBucketService;
@@ -159,10 +161,12 @@ public class CashSaleServiceImpl implements CashSaleService {
 
 	private ProformaModelResponse getPreciousContractDetail(CashSaleCreateRequest requestDto) {
 		TradeExtractModel tradeExtract = findTradeExtract(requestDto.getTradeId());
+		validateRequest(requestDto, tradeExtract);
 		CashSaleDetailGenerator params = buildDetailGenerator(requestDto, tradeExtract);
 		List<ProformaDetailModel> detailDtoList = generatePreciousPerformaDetailList(params);
 		Totals totals = calculateTotals(detailDtoList);
-		ProformaMasterModel masterModel = buildPreciousMasterModel(tradeExtract, params, totals);
+		CashCreditPercentages percentages = calculateCashCreditPercentages(params.goodsBucketModel(), requestDto.isCashPercentTotal());
+		ProformaMasterModel masterModel = buildPreciousMasterModel(tradeExtract, params, totals, percentages);
 		setupFullRelationships(masterModel, detailDtoList);
 
 		return ProformaModelResponse.builder()
@@ -215,19 +219,22 @@ public class CashSaleServiceImpl implements CashSaleService {
 				.shippingDeadline(params.saleConditionModel().getShippingDeadline())
 				.paymentDeferral(params.saleConditionModel().getPaymentDeferral())
 				.deadlineDays(params.requestDto().getDeadlineDays())
+				.saleConditionId(params.saleConditionModel().getId())
+				.goodsBucketId(params.goodsBucketModel().getId())
 				.performaNo(performaNo)
 				.performaDate(new Date())
 				.totalAmount(detailTotals.totalAmount())
 				.finalPrice(detailTotals.finalAmount())
 				.vatAmount(detailTotals.vatAmount())
 				.saleType(SaleType.EXWORKS)
-				.settlementType(SettlementType.UNKNOWN.name())
+				.settlementType(SettlementType.CASH.name())
 				.proformaIssueType(ProformaIssueType.FROM_CREDIT_FACILITIES)
 				.orderDate(params.requestDto().getOrderDate())
 				.contractDate(params.tradeModel().getContractDate())
 				.proformaReversalStatus(ProformaReversalStatus.NORMAL)
 				.extraBillOfPercent(BigDecimal.ZERO)
 				.extraBillOfExchangeAmount(BigDecimal.ZERO)
+				.disputedDaysFee(BigDecimal.ZERO)
 				.build();
 	}
 
@@ -335,6 +342,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
@@ -345,7 +353,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 				.isReversalProcessFinal(false)
 				.contractDate(params.tradeModel().getContractDate())
 				.tradeId(params.requestDto().getTradeId())
-				.settlementType(SettlementType.UNKNOWN.name())
+				.settlementType(SettlementType.CASH.name())
 				.brokerId(Long.valueOf(tradeModel.getSellerBrokerCode()))
 				.brokerName(tradeModel.getSellerBrokerPersianName())
 				.brokerNationalCode(DEFAULT_PLACEHOLDER)
@@ -357,20 +365,19 @@ public class CashSaleServiceImpl implements CashSaleService {
 				.build();
 	}
 
-	private ProformaMasterModel buildPreciousMasterModel(TradeExtractModel tradeExtract, CashSaleDetailGenerator params, Totals totals) {
+	private ProformaMasterModel buildPreciousMasterModel(TradeExtractModel tradeExtract, CashSaleDetailGenerator params, Totals totals, CashCreditPercentages percentages) {
 		CustomerModel customerModel = params.customerModel();
 		IMETradeModel tradeModel = params.tradeModel();
-		GoodsBucketModel goodsBucketModel = params.goodsBucketModel();
 
 		return ProformaMasterModel.builder()
 				.contractNo(Long.valueOf(tradeExtract.getContractNo()))
 				.paymentCode(tradeExtract.getPaymentCode())
 				.processId(DEFAULT_PLACEHOLDER)
 				.reversalProcessId(DEFAULT_PLACEHOLDER)
-				.cashPercentage(goodsBucketModel.getCashPercentage())
+				.cashPercentage(percentages.cashPercentage())
 				.commissionPercentage(0.0)
 				.deadlineDays(params.requestDto().getDeadlineDays())
-				.creditPercentage(HUNDRED.subtract(goodsBucketModel.getCashPercentage()))
+				.creditPercentage(percentages.creditPercentage())
 				.customerId(customerModel.getId())
 				.customerName(customerModel.getName())
 				.nationalCode(customerModel.getNationalCode())
@@ -382,9 +389,10 @@ public class CashSaleServiceImpl implements CashSaleService {
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
-				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)
+				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
 				.proformaIssueType(ProformaIssueType.FROM_CREDIT_FACILITIES)
 				.goodId(params.good().getId())
 				.goodName(params.good().getDescription())
@@ -420,10 +428,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 	private void validateRequest(CashSaleCreateRequest requestDto, TradeExtractModel tradeExtract) {
 		proformaValidationService.validateDate(requestDto);
 		proformaValidationService.validateProformaData(requestDto);
-
-		if (!proformaValidationService.validateCashSaleData(requestDto).isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException(MSG_ISSUING_PROFORMA_NOT_VALID);
-		}
+		proformaValidationService.validateCashSaleData(requestDto);
 	}
 
 	private void startProformaProcess(ProformaMasterModel masterModel) {
@@ -436,17 +441,17 @@ public class CashSaleServiceImpl implements CashSaleService {
 	private void validateNetWeight(PreciousGoodItemCalculation calc) {
 		List<String> errors = new ArrayList<>();
 
-		if (calc.creditQuantity().intValue() < 0) {
-			errors.add("مقدار اعتباری باید حداقل 1 باشد");
+		if (calc.creditQuantity().intValue() < 1) {
+			errors.add(ERR_CREDIT_QUANTITY_MIN);
 		}
-		if (calc.creditAmount().intValue() < 0) {
-			errors.add("مبلغ اعتباری باید حداقل 1 باشد");
+		if (calc.creditAmount().intValue() < 1) {
+			errors.add(ERR_CREDIT_AMOUNT_MIN);
 		}
-		if (calc.vatAmount().intValue() < 0) {
-			errors.add("مبلغ مالیات باید حداقل 1 باشد");
+		if (calc.vatAmount().intValue() < 1) {
+			errors.add(ERR_VAT_AMOUNT_MIN);
 		}
 		if (calc.cashQuantity().compareTo(calc.netQuantity()) > 0) {
-			errors.add("مقدار نقدی نمی تواند از وزن خالص بیشتر باشد");
+			errors.add(ERR_CASH_EXCEEDS_NET);
 		}
 
 		if (!errors.isEmpty()) {
@@ -457,7 +462,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 	}
 
 	private String buildPreciousGoodName(GoodsModel good, TradeExtractModel tradeExtract) {
-		String cleanName = getCleanName(good);
+		String cleanName = ProformaModelHelper.getCleanName(good);
 		String rawDescription = offerTextProcess.findDescriptionByPaymentCode(tradeExtract.getPaymentCode());
 		String selenium = offerTextProcess.hasSelenium(rawDescription);
 		return cleanName + " " + selenium;
@@ -479,11 +484,6 @@ public class CashSaleServiceImpl implements CashSaleService {
 		}
 	}
 
-	private BrokerModel findBrokerModel(IMETradeModel tradeModel) {
-		return brokerRepository.findById(Long.valueOf(tradeModel.getSellerBrokerCode()))
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_BROKER_NOT_FOUND));
-	}
-
 	private TradeExtractModel findTradeExtract(Long tradeId) {
 		return tradeExtractRepository.findById(tradeId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_TRADE_NOT_FOUND));
@@ -497,10 +497,5 @@ public class CashSaleServiceImpl implements CashSaleService {
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_PROFORMA_VALIDATION_ERROR, err));
 	}
 
-	public String getCleanName(GoodsModel goodsModel) {
-		return goodsModel.getName()
-				.replace(goodsModel.getImeCommoditySymbol(), "")
-				.replace("_", "")
-				.trim();
-	}
+
 }

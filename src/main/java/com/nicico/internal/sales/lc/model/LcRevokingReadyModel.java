@@ -126,10 +126,10 @@ public class LcRevokingReadyModel implements Serializable {
 
 	@Column(name = "D_LC_EXPIRY_DATE")
 	@Temporal(TemporalType.TIMESTAMP)
-	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2027-10-01T00:00:00Z")
 	private Date lcExpiryDate;
 
-	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_SETTLEMENT_DUE_DATE")
 	@Temporal(TemporalType.TIMESTAMP)
 	private Date settlementDueDate;
@@ -209,7 +209,7 @@ public class LcRevokingReadyModel implements Serializable {
 	@Column(name = "C_BROKER_NATIONAL_CODE", length = 100)
 	private String brokerNationalCode;
 	@Schema(description = "مقدار کل")
-	@Column(name = "N_TOTAL_QUANTITY")
+	@Column(name = "N_TOTAL_QUANTITY", precision = 10, scale = 3)
 	private BigDecimal totalQuantity;
 	@Schema(description = "قیمت نهایی")
 	@Column(name = "N_TOTAL_FINAL_AMOUNT")

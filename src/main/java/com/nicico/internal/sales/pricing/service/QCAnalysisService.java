@@ -28,6 +28,7 @@ public interface QCAnalysisService {
 
 	QCAnalysisItemDto findItemById(Long itemId);
 
+
 	QCAnalysisItemDto saveItem(Long masterId, QCAnalysisItemDto itemDto);
 
 	QCAnalysisItemDto calculateAndSaveItem(Long masterId, QCAnalysisItemDto itemDto);

@@ -22,15 +22,15 @@ spring:
             scope: user_info
         provider:
           oserver:
-            authorization-uri: http://apps.nicico.com/oauth/authorize
-            token-uri: http://apps.nicico.com/oauth/token
-            user-info-uri: http://apps.nicico.com/user/info
+            authorization-uri: http://apps.nicico.ir/oauth/authorize
+            token-uri: http://apps.nicico.ir/oauth/token
+            user-info-uri: http://apps.nicico.ir/user/info
             user-name-attribute: username
   config:
     activate:
       on-profile: Production
 nicico:
-  swagger: http://apps.nicico.com/oauth/token
+  swagger: http://apps.nicico.ir/oauth/token
   pdf-api: http://pdf-convertor:8080/pdf-convertor
   mail-service-url: http://devops01.icico.net.ir/message/api/mail/nicico/v2
   bcc-address: tehransaleoffice@nicico.ir
@@ -38,13 +38,13 @@ nicico:
   terminate-remittance: tehransaleoffice@nicico.ir
   crm-link: http://prod_crm-gateway/sso/api/user-request-application/my-approved-company-requests
   fms:
-    base-url: http://apps.nicico.com/fms
+    base-url: http://apps.nicico.ir/fms
     group-id: 68aee2f2f1e468475a30f24f
   security:
     sysPassword: e0ed4e456faa0c4ea2db6e15023966883158cdfd
 ui:
-  landing-address: http://apps.nicico.com/internal-sales
-  redirect-address: http://apps.nicico.com/internal-sales/
+  landing-address: http://apps.nicico.ir/internal-sales
+  redirect-address: http://apps.nicico.ir/internal-sales/
 pms:
   pre-factor:
     default-pms-user: jafari-h
@@ -96,13 +96,16 @@ schedule:
       cron: "${NOSA_SCHEDULER_CRON:0 */10 * * * ?}"
     customer:
       cron: "${NOSA_SCHEDULER_CRON:0 */10 * * * ?}"
+    pms:
+      cron: "${NOSA_SCHEDULER_CRON:0 */5 * * * ?}"
+
     batch-size: 2
     enabled: true
 
 
 accounting:
   api:
-    base-url: http://apps.nicico.com/accounting/
+    base-url: http://apps.nicico.ir/accounting/
   detail:
     person:
       prefix: "02"

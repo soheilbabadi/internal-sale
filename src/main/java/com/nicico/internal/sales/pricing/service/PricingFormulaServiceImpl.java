@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PricingFormulaServiceImpl implements PricingFormulaService {
 
+	private static final String MSG_FORMULA_NOT_FOUND = "فرمول پیدا نشد";
+
 	private final PricingFormulaRepository repository;
 	private final SpelPricingEngine spelPricingEngine;
 
@@ -121,7 +123,7 @@ public class PricingFormulaServiceImpl implements PricingFormulaService {
 	@Override
 	public void delete(Long id) {
 		if (!repository.existsById(id)) {
-			throw new InternalSaleCustomException.ResourceNotFoundException("فرمول پیدا نشد");
+			throw new InternalSaleCustomException.ResourceNotFoundException(MSG_FORMULA_NOT_FOUND);
 		}
 		repository.deleteById(id);
 	}

@@ -23,6 +23,7 @@ public class IMECommodityDTO {
 	private String clobOptions; // Consider using a specific type like Clob or Text
 	private Date responseDate;
 	private String messageText;
+	private Boolean hasPriceAnalysis = Boolean.FALSE;
 
 	@Getter
 	@Setter

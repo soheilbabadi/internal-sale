@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="20261116-20-drop-not-null-offer-date-qc-master-v2" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM USER_TAB_COLS
+                WHERE TABLE_NAME = 'T_INS_QC_ANALYSIS_MASTER'
+                  AND COLUMN_NAME = 'D_OFFER_DATE'
+                  AND NULLABLE = 'N'
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE T_INS_QC_ANALYSIS_MASTER MODIFY (D_OFFER_DATE NULL);
+            ALTER TABLE T_INS_QC_ANALYSIS_MASTER MODIFY (C_PERSIAN_OFFER_DATE NULL);
+        </sql>
+    </changeSet>
+
+    <changeSet id="20261116-21-drop-not-null-offer-date-ime-master-v2" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM USER_TAB_COLS
+                WHERE TABLE_NAME = 'T_INS_IME_OFFERING_MASTER'
+                  AND COLUMN_NAME = 'D_OFFER_DATE'
+                  AND NULLABLE = 'N'
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE T_INS_IME_OFFERING_MASTER MODIFY (D_OFFER_DATE NULL);
+            ALTER TABLE T_INS_IME_OFFERING_MASTER MODIFY (C_PERSIAN_OFFER_DATE NULL);
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

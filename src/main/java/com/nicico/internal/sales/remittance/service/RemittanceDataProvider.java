@@ -18,7 +18,7 @@ public interface RemittanceDataProvider {
 
 	String extractLotNumber(String paymentCode);
 
-	Date lastDeliveryDeadlineProforma(RemittanceCreateDto request);
+	Date lastDeliveryDeadline(RemittanceCreateDto request);
 
-	Date lastDeliveryDeadlineTrade(RemittanceCreateDto request);
+	String processGoodName(Long tradeId);
 }

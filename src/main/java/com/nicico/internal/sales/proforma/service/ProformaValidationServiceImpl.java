@@ -12,7 +12,7 @@ import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
-import com.nicico.internal.sales.pms.service.PMSCustomerService;
+import com.nicico.internal.sales.pms.service.*;
 import com.nicico.internal.sales.proforma.dto.*;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
@@ -30,7 +30,9 @@ import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +46,17 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private static final String MSG_INVALID_DATA = "اطلاعات پیش فاکتور نادرست است";
 	private static final String MSG_WEIGHT_NOT_DEFINED = "وزن پیش فاکتور تعریف نشده است";
 	private static final String MSG_ORDER_DATE_REQUIRED = "ورود تاریخ سفارش اجباری است";
+	private static final String MSG_ISSUTYPE_NOT_DEFINED = "نوع پیش فاکتور صادره مشخص نشده است";
+	private static final String MSG_ISSUTYPE_INVALID = "نوع پیش فاکتور صادره نامعتبر است. مقادیر مجاز: LETTER_OF_CREDIT_OPENING, BANK_GUARANTEE, CASH, CASH_DEPOSIT_RECEIPT, FROM_CREDIT_FACILITIES, GAM_BONDS, EXTRA_BILL_OF_EXCHANGE";
+	private static final Set<ProformaIssueType> VALID_ISSUE_TYPES = EnumSet.of(
+			ProformaIssueType.LETTER_OF_CREDIT_OPENING,
+			ProformaIssueType.BANK_GUARANTEE,
+			ProformaIssueType.CASH,
+			ProformaIssueType.CASH_DEPOSIT_RECEIPT,
+			ProformaIssueType.FROM_CREDIT_FACILITIES,
+			ProformaIssueType.GAM_BONDS,
+			ProformaIssueType.EXTRA_BILL_OF_EXCHANGE
+	);
 	private static final String MSG_CONTRACT_EXISTS = "برای این شماره قرارداد قبلا پیش فاکتور صادر شده است";
 	private static final String MSG_PRECIOUS_METAL_NOT_DEFINED = "{0} از نوع فلزات گرانبها تعریف نشده است";
 	private static final String MSG_NET_WEIGHT_INVALID = "وزن خالص نادرست است";
@@ -55,7 +68,7 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private static final String MSG_GOOD_BUCKET_NOT_DEFINED = "برای کالای {0} ضرایب پیش فاکتور تعریف نشده است. لطفا ضرایب پیش فاکتور را در قسمت اطلاعات پایه تکمیل کنید";
 	private static final String MSG_ECONOMIC_CODE_REQUIRED = "اقتصاد کد (economicCode) مشتری الزامی است";
 	private static final String MSG_REGISTER_NUMBER_REQUIRED = "شماره ثبت (registerNumber) مشتری الزامی است و باید برابر با اقتصاد کد باشد";
-	private static final String MSG_PMS_GOOD_NOT_FOUND = "PMS id not found for good name: {0}";
+	private static final String MSG_PMS_GOOD_NOT_FOUND = "شناسه PMS برای نام کالا {0} یافت نشد";
 	private static final String MSG_LC_EXISTS_NO_CANCEL = "برای این پیش فاکتور اعتبار اسنادی صادر شده است";
 	private static final String MSG_CONTACT_ADDRESS_REQUIRED = "آدرس مشتری الزامی است";
 	private static final String MSG_CONTACT_MOBILE_REQUIRED = "شماره موبایل مشتری الزامی است";
@@ -75,14 +88,38 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private final PMSCustomerService pMSCustomerService;
 	private final GoodsService goodsService;
 
+	private final PMExtraBillService pmExtraBillService;
+	private final PMSGaamService pmsGaamService;
+	private final PMSLcService pmsLcService;
+	private final PMSProformaService pmsProformaService;
+	private final PMSRemittanceService remittanceService;
+
+
+	private void repairMisesPms(){
+//		pmExtraBillService.fixExtraBillWithoutPmsId();
+//		pmsGaamService.fixGaamWithoutPmsId();
+//		pmsLcService.fixLcWithoutPmsId();
+//		pmsProformaService.fixProformaDetailWithoutPmsId();
+//		remittanceService.fixRemittanceWithoutPmsId();
+	}
+
+	private boolean isValidIssueType(ProformaIssueType issueType) {
+		return VALID_ISSUE_TYPES.contains(issueType);
+	}
+
 	@Override
 	public List<String> validateProformaData(PerfomaCreateRequest requestDto) {
+
+		repairMisesPms();
+
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 
-		if (requestDto.getProformaIssueType() == null) {
-			throw new InternalSaleCustomException.ValidationException("نوع پیش فاکتور مشخص نشده است");
-		}
 		List<String> errors = new ArrayList<>();
+		if (requestDto.getProformaIssueType() == null) {
+			errors.add(MSG_ISSUTYPE_NOT_DEFINED);
+		} else if (!isValidIssueType(requestDto.getProformaIssueType())) {
+			errors.add(MSG_ISSUTYPE_INVALID);
+		}
 		if (requestDto.getParts() == null || requestDto.getParts().isEmpty()) {
 			errors.add(MSG_WEIGHT_NOT_DEFINED);
 		}
@@ -100,7 +137,13 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 
 	@Override
 	public List<String> validateProformaData(BaseOrderRequest requestDto) {
+
 		List<String> errors = new ArrayList<>();
+		if (requestDto.getProformaIssueType() == null) {
+			errors.add(MSG_ISSUTYPE_NOT_DEFINED);
+		} else if (!isValidIssueType(requestDto.getProformaIssueType())) {
+			errors.add(MSG_ISSUTYPE_INVALID);
+		}
 		if (requestDto.getOrderDate() == null) {
 			errors.add(MSG_ORDER_DATE_REQUIRED);
 		}
@@ -116,8 +159,16 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 
 	@Override
 	public List<String> validateProformaData(PreciousMetalProfomaCreateRequest requestDto) {
+
+		repairMisesPms();
+
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 		List<String> errors = new ArrayList<>();
+		if (requestDto.getProformaIssueType() == null) {
+			errors.add(MSG_ISSUTYPE_NOT_DEFINED);
+		} else if (!isValidIssueType(requestDto.getProformaIssueType())) {
+			errors.add(MSG_ISSUTYPE_INVALID);
+		}
 		if (requestDto.getOrderDate() == null) {
 			errors.add(MSG_ORDER_DATE_REQUIRED);
 		}
@@ -141,13 +192,18 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 
 	@Override
 	public List<String> validateCashSaleData(CashSaleCreateRequest requestDto) {
+
+		repairMisesPms();
+
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 
 		List<String> errors = new ArrayList<>();
 		if (requestDto.getNetWeight() != null && !requestDto.getParts().isEmpty()) {
 			errors.add(MSG_CASH_SALE_WEIGHT_AND_PARTS);
 		}
-		if (requestDto.getProformaIssueType() != ProformaIssueType.FROM_CREDIT_FACILITIES) {
+		if (requestDto.getProformaIssueType() == null) {
+			errors.add(MSG_ISSUTYPE_NOT_DEFINED);
+		} else if (requestDto.getProformaIssueType() != ProformaIssueType.FROM_CREDIT_FACILITIES) {
 			errors.add(MSG_CASH_SALE_ONLY_CREDIT);
 		}
 		if (requestDto.getOrderDate() == null) {
@@ -163,6 +219,8 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 
 	@Override
 	public List<String> validateCashDepositData(CashDepositCreateRequest requestDto) {
+		repairMisesPms();
+
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 
 		List<String> errors = new ArrayList<>();
@@ -206,6 +264,7 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 
 	@Override
 	public List<String> validateReversal(Long masterId) {
+		repairMisesPms();
 		validateLcStatus(masterId);
 		List<String> errors = new ArrayList<>();
 		var proforma = proformaMasterRepository.findById(masterId);
@@ -218,8 +277,6 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 //			throw new InternalSaleCustomException.ValidationException(MSG_GENERAL_NO_REVERSAL, errors);
 //		}
 
-		if (!proforma.get().getReversalProcessId().equals("-") && !processVariableProvider.isProcessAcceptedFinally(proforma.get().getReversalProcessId()))
-			throw new InternalSaleCustomException.ValidationException(MSG_GENERAL_NO_REVERSAL, errors);
 
 		return errors;
 	}
@@ -229,30 +286,31 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 		validateLcStatus(masterId);
 		ProformaMasterModel proforma = proformaMasterRepository.findById(masterId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_PROFORMA_NOT_FOUND));
-		if (!processVariableProvider.isProcessFinished(proforma.getReversalProcessId())) {
-			throw new InternalSaleCustomException.ValidationException(
-					MessageFormat.format(MSG_REVERSAL_NOT_FINISHED, proforma.getContractNo()));
-		}
 
+		if (proforma.getWorkflowApproveStatus() == WorkflowApproveStatus.IN_PROGRESS) {
+			throw new InternalSaleCustomException.ValidationException(MSG_REVERSAL_NOT_FINISHED);
+		}
 		return true;
 	}
 
 	@Override
 	public void validateDate(PerfomaCreateRequest requestDto) {
+		repairMisesPms();
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 		LocalDate proformaDate = toLocalDate(requestDto.getOrderDate()).plusDays(1);
 		LocalDate contractDate = toGregorianContractDate(tradeExtract.getPaymentCode());
-		if (proformaDate.isBefore(contractDate) || proformaDate.isAfter(contractDate.plusDays(10))) {
+		if (proformaDate.isBefore(contractDate) || proformaDate.isAfter(contractDate.plusDays(12))) {
 			throw new InternalSaleCustomException.ValidationException(MSG_ORDER_DATE_RANGE);
 		}
 	}
 
 	@Override
 	public void validateDate(CashSaleCreateRequest requestDto) {
+		repairMisesPms();
 		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
 		LocalDate proformaDate = toLocalDate(requestDto.getOrderDate()).plusDays(1);
 		LocalDate contractDate = toGregorianContractDate(tradeExtract.getPaymentCode());
-		if (proformaDate.isBefore(contractDate) || proformaDate.isAfter(contractDate.plusDays(6))) {
+		if (proformaDate.isBefore(contractDate) || proformaDate.isAfter(contractDate.plusDays(12))) {
 			throw new InternalSaleCustomException.ValidationException(MSG_ORDER_DATE_RANGE);
 		}
 	}
@@ -329,15 +387,6 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 		List<String> errors = new ArrayList<>();
 		CustomerModel customer = customerOpt.get();
 
-		errors.addAll(validateCustomerContact(customer));
-		errors.addAll(validateCustomerFields(customer));
-
-		return errors;
-	}
-
-	private List<String> validateCustomerContact(CustomerModel customer) {
-		List<String> errors = new ArrayList<>();
-
 		if (customer.getAddress() == null || customer.getAddress().isBlank()) {
 			errors.add(MSG_CONTACT_ADDRESS_REQUIRED);
 		}
@@ -348,12 +397,6 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 			errors.add(MSG_CONTACT_EMAIL_REQUIRED);
 		}
 
-		return errors;
-	}
-
-	private List<String> validateCustomerFields(CustomerModel customer) {
-		List<String> errors = new ArrayList<>();
-
 		if (customer.getEconomicCode() == null || customer.getEconomicCode().isBlank()) {
 			errors.add(MSG_ECONOMIC_CODE_REQUIRED);
 			return errors;
@@ -361,19 +404,18 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 		if (customer.getRegisterNumber() == null || customer.getRegisterNumber().isBlank()) {
 			errors.add(MSG_REGISTER_NUMBER_REQUIRED);
 		}
-		errors.addAll(pmsCustomerValidations(customer.getEconomicCode(), customer.getRegisterNumber()));
+
+		try {
+			pMSCustomerService.findByEconomicCodeOrRegisterNumber(customer.getEconomicCode(), customer.getRegisterNumber());
+			return List.of();
+		} catch (InternalSaleCustomException e) {
+			errors.add(e.getMessage());
+		}
 
 		return errors;
 	}
 
-	private List<String> pmsCustomerValidations(String economicCode, String registerNumber) {
-		try {
-			pMSCustomerService.findByEconomicCodeOrRegisterNumber(economicCode, registerNumber);
-			return List.of();
-		} catch (InternalSaleCustomException e) {
-			return List.of(e.getMessage());
-		}
-	}
+
 
 	private List<String> pmsGoodsValidation(String goodsName) {
 		Long pmsId = goodsService.findPmsIdByGoodName(goodsName);

@@ -56,6 +56,6 @@ public class PMSLCController {
 	@GetMapping("/fix-null-pms")
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_LC')")
 	public ResponseEntity<List<LcDto.Info>> findRemittanceLcWithoutPmsId() {
-		return ResponseEntity.ok(service.findRemittanceLcWithoutPmsId());
+		return ResponseEntity.ok(service.fixLcWithoutPmsId());
 	}
 }

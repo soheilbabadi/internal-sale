@@ -4,20 +4,20 @@ import com.nicico.bpmsclient.model.flowable.process.ProcessInstance;
 import com.nicico.bpmsclient.model.flowable.process.StartProcessWithDataDTO;
 import com.nicico.bpmsclient.model.request.ReviewTaskRequest;
 import com.nicico.bpmsclient.service.BpmsClientService;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
-import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
 import com.nicico.internal.sales.gaam.model.GaamModel;
 import com.nicico.internal.sales.gaam.repository.GaamRepository;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
-import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
-import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.wf.detection.GaamStepDetector;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
+import com.nicico.internal.sales.wf.enums.GaamProcessVariable;
+import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -47,11 +48,9 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 	private final BpmsClientService bpmsClientService;
 	private final ProcessVariableProvider processVariableProvider;
 	private final GaamRepository gaamRepository;
-	private final ExtraBillRepository extraBillRepository;
-	private final LcRepository lcRepository;
-	private final ProcessService processService;
-	private final ProformaDetailRepository proformaDetailRepository;
+	private final ProcessUserAccessService processUserAccessService;
 	private final GaamStepDetector gaamStepDetector;
+	private final ProcessUserAccessRepository processUserAccessRepository;
 
 	@Override
 	@Transactional
@@ -60,7 +59,11 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 		validateNoActiveGaam(masterId);
 		refreshStatus();
 		gaamStepDetector.updateAllAcknowledgments();
-		validateAccess();
+
+		if (!canStartProcess()) {
+			throw new InternalSaleCustomException.AccessDeniedException(ACCESS_DENIED_MESSAGE);
+		}
+
 		ProformaMasterModel proformaMaster = proformaMasterRepository.findById(masterId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(PROFORMA_NOT_FOUND_MESSAGE));
 
@@ -233,14 +236,9 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 
 	@Override
 	public boolean canStartProcess() {
-//		return hasAccessForVariable(ExtraBillProcessVariable.BillDraftRegistration);
-		return true;
-	}
+		var workflow = processVariableProvider.getGaamWorkflowByTitle();
+		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), GaamProcessVariable.GaamDraftRegistration.name(), SecurityUtil.getUserId());
 
-	private void validateAccess() {
-		if (!canStartProcess()) {
-			throw new InternalSaleCustomException.AccessDeniedException(ACCESS_DENIED_MESSAGE);
-		}
 	}
 
 	@Override

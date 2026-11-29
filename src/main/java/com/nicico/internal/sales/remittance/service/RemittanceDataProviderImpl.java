@@ -9,10 +9,13 @@ import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
 import com.nicico.internal.sales.gaam.model.GaamModel;
 import com.nicico.internal.sales.gaam.repository.GaamRepository;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
+import com.nicico.internal.sales.goods.model.GoodsModel;
+import com.nicico.internal.sales.goods.repository.GoodsRepository;
 import com.nicico.internal.sales.goods.service.GoodBucketService;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.goods.special.repository.OfferTextRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
+import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
@@ -33,6 +36,9 @@ import com.nicico.internal.sales.remittance.model.*;
 import com.nicico.internal.sales.remittance.repository.RemittanceProformaDataProviderRepository;
 import com.nicico.internal.sales.remittance.repository.RemittanceSulfuricAcidDataProviderRepository;
 import com.nicico.internal.sales.remittance.repository.RemittanceTradeDataProviderRepository;
+import com.nicico.internal.sales.remittance.repository.SettlementExtractRepository;
+import com.nicico.internal.sales.salecondition.repository.SaleConditionRepository;
+import com.nicico.internal.sales.salecondition.service.SaleConditionService;
 import com.nicico.internal.sales.util.date.DateUtility;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +46,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -54,7 +59,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 	private static final Date DEFAULT_DATE = new Date(0);
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 	private static final BigDecimal ZERO = BigDecimal.ZERO;
-	// Error messages
+
 	private static final String ERROR_PROFORMA_NOT_FOUND = "پیش فاکتور وجود ندارد";
 	private static final String ERROR_LC_NOT_FOUND = "اعتبار اسنادی وجود ندارد";
 	private static final String ERROR_GOOD_NOT_FOUND = "کالا وجود ندارد";
@@ -67,11 +72,12 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 	private static final String ERROR_EXTRA_BILL_NOT_FOUND = "برات صادره وجود ندارد";
 	private static final String ERROR_SETTLEMENT_DATE_NOT_FOUND = "تاریخ تسویه معامله وجود ندارد";
 	private static final String ERROR_DELIVERY_DATE_NOT_FOUND = "تاریخ تحویل معامله وجود ندارد";
-	private static final String ERROR_NET_WEIGHT_REQUIRED = "برای کالاهای فلزات گرانبها وزن خالص باید بزرگتر از صفر باشد";
+	private static final String ERROR_OFFER_TEXT_NOT_FOUND = "متن آگهی عرضه برای این کد پرداخت وجود ندارد";
+	private static final String MSG_PAYMENT_CODE_NOT_FOUND = "کد پرداخت وجود ندارد";
+
 	private final RemittanceTradeDataProviderRepository remittanceTradeDataProviderRepository;
 	private final RemittanceProformaDataProviderRepository remittanceProformaDataProviderRepository;
 	private final RemittanceSulfuricAcidDataProviderRepository remittanceSulfuricAcidDataProviderRepository;
-
 	private final CustomerRepository customerRepository;
 	private final LoadingPlaceRepository loadingPlaceRepository;
 	private final IssuePlaceRepository issuePlaceRepository;
@@ -85,6 +91,11 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final IMETradeRepository imeTradeRepository;
 	private final OfferTextRepository offerTextRepository;
+	private final SettlementExtractRepository settlementExtractRepository;
+	private final SaleConditionRepository saleConditionRepository;
+	private final SaleConditionService saleConditionService;
+
+	private final GoodsRepository goodsRepository;
 
 
 	@Override
@@ -96,9 +107,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 
 		ProformaMasterModel proformaMaster = proformaMasterRepository.findById(proformaData.getProformaMasterId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_PROFORMA_NOT_FOUND));
-		Long tradeId = proformaData.getTradeId();
-
-
 
 
 		ProformaDetailModel proformaDetail = proformaMaster.getProformaDetailModelLists().stream()
@@ -106,8 +114,8 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 				.findFirst()
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_PROFORMA_DETAIL_NOT_FOUND));
 		ProformaGoodItemModel goodItem = extractFirstGoodItem(proformaDetail);
-		RemittanceMasterModel masterModel = buildBaseMasterModel(request, proformaData.getPaymentCode(), proformaData.getContractDate());
-		masterModel.setValidityDate(calculateValidityDate(request, true));
+		RemittanceMasterModel masterModel = buildBaseMasterModel(request, proformaData.getPaymentCode(), proformaData.getContractDate(), proformaData.getTradeId());
+		masterModel.setValidityDate(request.getValidityDate());
 		BeanUtils.copyProperties(proformaData, masterModel);
 
 		BigDecimal quantity = masterModel.getTotalQuantity();
@@ -115,9 +123,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		GoodsBucketModel goodBucket = goodBucketService.findByPaymentCodeModel(proformaData.getPaymentCode());
 
 		ProformaIssueType proformaIssueType = proformaData.getProformaIssueType();
-
-
-
 		switch (proformaIssueType) {
 			case LETTER_OF_CREDIT_OPENING:
 				masterModel.setIssueSourceType(IssueSourceType.LETTER_OF_CREDIT_OPENING);
@@ -125,9 +130,12 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 			case BANK_GUARANTEE:
 				masterModel.setIssueSourceType(IssueSourceType.BANK_GUARANTEE);
 				break;
+
 			case CASH:
-			case CASH_DEPOSIT_RECEIPT:
 				masterModel.setIssueSourceType(IssueSourceType.CASH);
+				break;
+			case CASH_DEPOSIT_RECEIPT:
+				masterModel.setIssueSourceType(IssueSourceType.CASH_DEPOSIT_RECEIPT);
 				break;
 			case FROM_CREDIT_FACILITIES:
 				masterModel.setIssueSourceType(IssueSourceType.FROM_CREDIT_FACILITIES);
@@ -143,6 +151,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 				break;
 		}
 		populateIssueDocumentData(masterModel, proformaData, proformaIssueType);
+		masterModel.setGoodName(processGoodName(masterModel.getTradeId()));
 		masterModel.setTradeId(proformaMaster.getTradeId());
 		masterModel.setCustomerId(proformaMaster.getCustomerId());
 		masterModel.setCustomerName(proformaMaster.getCustomerName());
@@ -151,8 +160,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setPaymentCode(proformaMaster.getPaymentCode());
 		masterModel.setPackingId(goodBucket.getPackingId());
 		masterModel.setPackingName(goodBucket.getPackingName());
-		masterModel.setGoodId(goodBucket.getGoodId());
-		masterModel.setGoodName(goodBucket.getGoodName());
 		masterModel.setProcessFinal(false);
 		masterModel.setProformaMasterId(proformaMaster.getId());
 		masterModel.setProformaDetailId(proformaData.getProformaDetailId());
@@ -184,7 +191,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setLotNumber(proformaData.getLotNumber());
 		GoodItemInput goodItemInput = new GoodItemInput(
 				proformaData.getGoodId(),
-				proformaData.getGoodName(),
+				masterModel.getGoodName(),
 				Double.valueOf(proformaData.getUnitCount()),
 				proformaData.getUnitPrice(),
 				proformaData.getCashAmount(),
@@ -201,25 +208,24 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		CustomerModel customer = customerRepository.findById(trade.getCustomerId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_CUSTOMER_NOT_FOUND));
 		GoodsBucketModel goodBucket = goodBucketService.getOnSpecificDateModel(trade.getGoodId(), DateUtility.toGregorianDate(trade.getContractDate()));
-		RemittanceMasterModel masterModel = buildBaseMasterModel(request, trade.getPaymentCode(), trade.getContractDate());
-		masterModel.setValidityDate(calculateValidityDate(request, false));
+		RemittanceMasterModel masterModel = buildBaseMasterModel(request, trade.getPaymentCode(), trade.getContractDate(), request.getTradeId());
+		masterModel.setValidityDate(request.getValidityDate());
 		BeanUtils.copyProperties(trade, masterModel);
+
 		BigDecimal quantity = BigDecimal.valueOf(trade.getUnitCount());
 		BigDecimal cashQuantity = BigDecimal.valueOf(trade.getUnitCount());
+
+		if (request.getNetWeight() != null && request.getNetWeight() > 0) {
+			quantity = BigDecimal.valueOf(request.getNetWeight());
+			cashQuantity = BigDecimal.valueOf(request.getNetWeight());
+		}
+
 		double unitPriceCredit = trade.getUnitPrice();
 		String offerText = offerTextRepository.getDescriptionByPaymentCode(trade.getPaymentCode());
 		if (offerText == null) {
-			throw new InternalSaleCustomException.ResourceNotFoundException("متن آگهی عرضه برای این کد پرداخت وجود ندارد");
+			throw new InternalSaleCustomException.ResourceNotFoundException(ERROR_OFFER_TEXT_NOT_FOUND);
 		}
-		String goodName;
 
-		if (offerText.contains("مولیبدن سونگون")) {
-			goodName = "سولفور مولیبدن سونگون";
-		} else if (offerText.contains("مولیبدن سرچشمه")) {
-			goodName = "سولفور مولیبدن";
-		} else {
-			goodName = goodBucket.getGoodName();
-		}
 		masterModel.setTradeId(trade.getId());
 		masterModel.setRemittanceUnitPriceCredit(BigDecimal.valueOf(unitPriceCredit));
 		masterModel.setCustomerId(customer.getId());
@@ -230,7 +236,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setPackingId(goodBucket.getPackingId());
 		masterModel.setPackingName(goodBucket.getPackingName());
 		masterModel.setGoodId(goodBucket.getGoodId());
-		masterModel.setGoodName(goodName);
+		masterModel.setGoodName(processGoodName(request.getTradeId()));
 		masterModel.setProcessFinal(false);
 		masterModel.setIssueSourceType(IssueSourceType.CASH);
 		masterModel.setProformaMasterId(DEFAULT_UNIT_ID);
@@ -249,7 +255,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setTradingBankId(0L);
 		masterModel.setTradingBankTitle(DEFAULT_PLACEHOLDER);
 		masterModel.setTradingBankBranchTitle(DEFAULT_PLACEHOLDER);
-		masterModel.setIssueSourceType(IssueSourceType.CASH);
 		masterModel.setRemittanceQuantity(quantity);
 		masterModel.setRemittanceQuantityCash(cashQuantity);
 		masterModel.setRemittanceQuantityCredit(BigDecimal.ZERO);
@@ -257,7 +262,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setCashPercentage(HUNDRED);
 		masterModel.setCreditPercentage(BigDecimal.ZERO);
 		masterModel.setProcessFinal(false);
-
 		masterModel.setBrokerId(trade.getSellerBrokerId());
 		masterModel.setBrokerName(trade.getBuyerBrokerName());
 		masterModel.setBrokerNationalCode("-");
@@ -265,10 +269,11 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setTotalFinalAmount(BigDecimal.valueOf(trade.getUnitPrice() * trade.getUnitCount()));
 		masterModel.setOfferDescription(trade.getOfferDescription());
 		masterModel.setImeCommoditySymbol(trade.getImeCommoditySymbol());
-		masterModel.setLotNumber(offerTextProcess.extractLotNumber(trade.getOfferDescription()));
+
+
 		GoodItemInput goodItemInput = new GoodItemInput(
 				trade.getGoodId(),
-				trade.getGoodName(),
+				masterModel.getGoodName(),
 				Double.valueOf(trade.getUnitCount()),
 				trade.getUnitPrice(),
 				trade.getCashAmount(),
@@ -285,15 +290,18 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		RemittanceSulfuricAcidDataProviderModel trade = getTradeSulfuricAcidById(request);
 		CustomerModel customer = customerRepository.findById(trade.getCustomerId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_CUSTOMER_NOT_FOUND));
-		GoodsBucketModel goodBucket = goodBucketService.getOnSpecificDateModel(trade.getGoodId(), DateUtility.toGregorianDate(trade.getContractDate()));
-		RemittanceMasterModel masterModel = buildBaseMasterModel(request, trade.getPaymentCode(), trade.getContractDate());
-		masterModel.setValidityDate(calculateValidityDate(request, false));
+
+		GoodsBucketModel goodBucket = goodBucketService.getOnSpecificDateModel(trade.getGoodId(), new Date());
+
+
+		RemittanceMasterModel masterModel = buildBaseMasterModel(request, trade.getPaymentCode(), trade.getContractDate(), goodBucket, request.getTradeId());
+		masterModel.setValidityDate(request.getValidityDate());
 		BeanUtils.copyProperties(trade, masterModel);
 		BigDecimal quantity = BigDecimal.valueOf(trade.getUnitCount());
 		BigDecimal cashQuantity = BigDecimal.valueOf(trade.getUnitCount());
 		double unitPriceCredit = trade.getUnitPrice();
-		String offerText = offerTextRepository.getDescriptionByPaymentCode(trade.getPaymentCode());
-		String goodName = goodBucket.getGoodName();
+
+
 		masterModel.setTradeId(trade.getId());
 		masterModel.setRemittanceUnitPriceCredit(BigDecimal.valueOf(unitPriceCredit));
 		masterModel.setCustomerId(customer.getId());
@@ -304,7 +312,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setPackingId(goodBucket.getPackingId());
 		masterModel.setPackingName(goodBucket.getPackingName());
 		masterModel.setGoodId(goodBucket.getGoodId());
-		masterModel.setGoodName(goodName);
 		masterModel.setProcessFinal(false);
 		masterModel.setIssueSourceType(IssueSourceType.CASH);
 		masterModel.setProformaMasterId(DEFAULT_UNIT_ID);
@@ -323,7 +330,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setTradingBankId(0L);
 		masterModel.setTradingBankTitle(DEFAULT_PLACEHOLDER);
 		masterModel.setTradingBankBranchTitle(DEFAULT_PLACEHOLDER);
-		masterModel.setIssueSourceType(IssueSourceType.CASH);
 		masterModel.setRemittanceQuantity(quantity);
 		masterModel.setRemittanceQuantityCash(cashQuantity);
 		masterModel.setRemittanceQuantityCredit(BigDecimal.ZERO);
@@ -331,7 +337,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setCashPercentage(HUNDRED);
 		masterModel.setCreditPercentage(BigDecimal.ZERO);
 		masterModel.setProcessFinal(false);
-
 		masterModel.setBrokerId(trade.getSellerBrokerId());
 		masterModel.setBrokerName(trade.getBuyerBrokerName());
 		masterModel.setBrokerNationalCode("-");
@@ -342,7 +347,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setLotNumber(offerTextProcess.extractLotNumber(trade.getOfferDescription()));
 		GoodItemInput goodItemInput = new GoodItemInput(
 				trade.getGoodId(),
-				trade.getGoodName(),
+				masterModel.getGoodName(),
 				Double.valueOf(trade.getUnitCount()),
 				trade.getUnitPrice(),
 				trade.getCashAmount(),
@@ -350,9 +355,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 				trade.getPaymentCode()
 		);
 		RemittanceGoodItemModel goodItemModel = createGoodItem(request, goodItemInput);
-
 		return createRemittanceWithGoodItem(masterModel, goodItemModel);
-
 	}
 
 	@Override
@@ -376,13 +379,16 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 	}
 
 	private RemittanceMasterModel buildBaseMasterModel(RemittanceCreateDto request,
-	                                                   String paymentCode, String contractDate) {
+	                                                   String paymentCode, String contractDate, Long tradeId) {
 		IssuePlaceModel issuePlace = issuePlaceRepository.findById(request.getIssuePlaceId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_ISSUE_PLACE_NOT_FOUND));
 		LoadingPlaceModel loadingPlace = loadingPlaceRepository.findById(request.getLoadingPortId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_LOADING_PLACE_NOT_FOUND));
 		String lotNumber = extractLotNumber(paymentCode);
 		GoodsBucketModel goodBucket = goodBucketService.findByPaymentCodeModel(paymentCode);
+		var trade = imeTradeRepository.findFirstByPaymentCodeOrderByIdDesc(paymentCode)
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(
+						MSG_PAYMENT_CODE_NOT_FOUND));
 		RemittanceMasterModel masterModel = new RemittanceMasterModel();
 		masterModel.setRemittanceDate(new Date());
 		masterModel.setLotNumber(lotNumber);
@@ -404,19 +410,55 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setPackingName(goodBucket.getPackingName());
 		masterModel.setTaxAmount(BigDecimal.valueOf(taxService.calculateTax(request)));
 		masterModel.setGoodId(goodBucket.getGoodId());
-		masterModel.setGoodName(goodBucket.getGoodName());
+		masterModel.setGoodName(processGoodName(tradeId));
+
 		return masterModel;
 	}
+
+
+	private RemittanceMasterModel buildBaseMasterModel(RemittanceCreateDto request,
+	                                                   String paymentCode, String contractDate, GoodsBucketModel goodBucket, Long tradeId) {
+		IssuePlaceModel issuePlace = issuePlaceRepository.findById(request.getIssuePlaceId())
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_ISSUE_PLACE_NOT_FOUND));
+		LoadingPlaceModel loadingPlace = loadingPlaceRepository.findById(request.getLoadingPortId())
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_LOADING_PLACE_NOT_FOUND));
+		String lotNumber = extractLotNumber(paymentCode);
+		RemittanceMasterModel masterModel = new RemittanceMasterModel();
+		masterModel.setRemittanceDate(new Date());
+		masterModel.setLotNumber(lotNumber);
+		masterModel.setContractDate(DateUtility.toGregorianDate(contractDate));
+		masterModel.setContractDateJalali(contractDate);
+		masterModel.setLoadingPort(loadingPlace.getPlaceTitle());
+		masterModel.setLoadingPortId(loadingPlace.getId());
+		masterModel.setIssuePlaceId(issuePlace.getId());
+		masterModel.setIssuePlace(issuePlace.getPlaceTitle());
+		masterModel.setProcessId(DEFAULT_PLACEHOLDER);
+		masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.DRAFT);
+		masterModel.setIssuerId(SecurityUtil.getUserId());
+		masterModel.setIssuerName(SecurityUtil.getFirstName() + " " + SecurityUtil.getLastName());
+		masterModel.setProcessFinal(false);
+		masterModel.setRemittanceNumber(DEFAULT_PLACEHOLDER);
+		masterModel.setTargetAddress(DEFAULT_PLACEHOLDER);
+		masterModel.setDescription(DEFAULT_PLACEHOLDER);
+		masterModel.setPackingId(goodBucket.getPackingId());
+		masterModel.setPackingName(goodBucket.getPackingName());
+		masterModel.setTaxAmount(BigDecimal.valueOf(taxService.calculateTax(request)));
+		masterModel.setGoodId(goodBucket.getGoodId());
+		masterModel.setGoodName(processGoodName(tradeId));
+
+		return masterModel;
+	}
+
 
 	private RemittanceGoodItemModel createGoodItem(RemittanceCreateDto request, GoodItemInput input) {
 		if (goodsService.isPreciousMetal(input.goodId)) {
 			return createPreciousMetalGoodItem(request, input.goodId, input.goodName, input.unitCount,
 					input.unitPrice, input.paymentCode);
 		}
-		return createStandardGoodItem(request, input);
+		return createStandardGoodItem(input);
 	}
 
-	private RemittanceGoodItemModel createStandardGoodItem(RemittanceCreateDto request, GoodItemInput input) {
+	private RemittanceGoodItemModel createStandardGoodItem(GoodItemInput input) {
 
 		String lot = extractLotNumber(input.paymentCode);
 		BigDecimal price = BigDecimal.valueOf(input.unitPrice);
@@ -492,6 +534,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		} else if (proformaIssueType == ProformaIssueType.GAM_BONDS) {
 			GaamModel gaam = findRemittanceGaam(masterModel);
 			masterModel.setLcNo(gaam.getSepamCode());
+			masterModel.setLcId(gaam.getId());
 			masterModel.setIssuerBankId(gaam.getIssuerBankId());
 			masterModel.setIssuerBankName(gaam.getIssuerBankName());
 			masterModel.setIssuerBankBranchName(gaam.getBranchName());
@@ -501,6 +544,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		} else if (proformaIssueType == ProformaIssueType.EXTRA_BILL_OF_EXCHANGE) {
 			ExtraBankBillModel extraBill = findRemittanceExtraBill(masterModel);
 			masterModel.setLcNo(extraBill.getSepamCode());
+			masterModel.setLcId(extraBill.getId());
 			masterModel.setIssuerBankId(extraBill.getIssuerBankId());
 			masterModel.setIssuerBankName(extraBill.getIssuerBankName());
 			masterModel.setIssuerBankBranchName(extraBill.getBranchName());
@@ -508,6 +552,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 			masterModel.setLcExpiryDate(extraBill.getDueDate());
 			masterModel.setSettlementDueDate(extraBill.getDueDate());
 		} else {
+			masterModel.setLcId(DEFAULT_UNIT_ID);
 			masterModel.setLcNo(DEFAULT_PLACEHOLDER);
 			masterModel.setIssuerBankId(DEFAULT_UNIT_ID);
 			masterModel.setIssuerBankName(DEFAULT_PLACEHOLDER);
@@ -561,59 +606,60 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 	}
 
 	@Override
-	public Date lastDeliveryDeadlineProforma(RemittanceCreateDto request) {
-
-		var dataProviderModel = imeTradeRepository.findById(request.getTradeId());
-
-
-		if (dataProviderModel.isEmpty()) return new Date();
-		Date settlement = DateUtility.toGregorianDate(dataProviderModel.get().getSettlementDate());
-		Date delivery = DateUtility.toGregorianDate(dataProviderModel.get().getDeliveryDate());
-		return calculateDeadline(settlement, delivery);
-	}
-
-	@Override
-	public Date lastDeliveryDeadlineTrade(RemittanceCreateDto request) {
+	public Date lastDeliveryDeadline(RemittanceCreateDto request) {
 		try {
-			var trade = getTradeById(request);
-			Date settlement = DateUtility.toGregorianDate(trade.getSettlementDate());
-			Date delivery = DateUtility.toGregorianDate(trade.getDeliveryDate());
+			var dataProviderModel = imeTradeRepository.findById(request.getTradeId())
+					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_TRADE_NOT_FOUND));
+			var deadline = imeTradeRepository.findMaxDateByContractNoAndContractDetailNo(dataProviderModel.getContractNo(), dataProviderModel.getContractDetailNo())
+					.orElse(DateUtility.getJalaliDate(new Date()));
 
-			return calculateDeadline(settlement, delivery);
+			var saleCondition = saleConditionService.getCommoditySymbolOnSpecificDateModel(dataProviderModel.getCommoditySymbol(), DateUtility.toGregorianDate(dataProviderModel.getContractDate()));
+			return DateUtility.toDate(DateUtility.toLocalDate(DateUtility.toGregorianDate(deadline)).plusDays(saleCondition.getShippingDeadline()));
 		} catch (Exception exception) {
 			log.error(exception.getMessage());
 		}
-		return new Date();
+		return DateUtility.toDate(DateUtility.toLocalDate(new Date()).plusDays(30));
 
 	}
 
-	private Date calculateValidityDate(RemittanceCreateDto request, boolean isProforma) {
-		return isProforma ? lastDeliveryDeadlineProforma(request) : lastDeliveryDeadlineTrade(request);
-	}
 
-	private Date calculateDeadline(Date settlement, Date delivery) {
-		validateDates(settlement, delivery);
-		Date laterDate = settlement.after(delivery) ? settlement : delivery;
-		return addDays(laterDate);
-	}
+//
+//	private Date calculateValidityDate(RemittanceCreateDto request, boolean isProforma) {
+//		return isProforma ? lastDeliveryDeadlineProforma(request) : lastDeliveryDeadlineTrade(request);
+//	}
+//
+//	private Date calculateDeadline(Date settlement, Date delivery) {
+//		validateDates(settlement, delivery);
+//		Date laterDate = settlement.after(delivery) ? settlement : delivery;
+//		return addDays(laterDate);
+//	}
 
-	private void validateDates(Date settlement, Date delivery) {
-		if (settlement == null) {
-			throw new InternalSaleCustomException.ValidationException(ERROR_SETTLEMENT_DATE_NOT_FOUND);
-		}
-		if (delivery == null) {
-			throw new InternalSaleCustomException.ValidationException(ERROR_DELIVERY_DATE_NOT_FOUND);
-		}
-	}
 
-	private Date addDays(Date date) {
-		Calendar cal = Calendar.getInstance();
-		cal.setTime(date);
-		cal.add(Calendar.DAY_OF_MONTH, VALIDITY_PERIOD_DAYS);
-		return cal.getTime();
-	}
 
 	private record GoodItemInput(Long goodId, String goodName, Double unitCount, Double unitPrice,
 	                             BigDecimal cashAmount, BigDecimal finalAmount, String paymentCode) {
+	}
+
+	@Override
+	public String processGoodName(Long tradeId) {
+		String description = offerTextProcess.findDescriptionByTradId(tradeId);
+		IMETradeModel imeTradeModel = imeTradeRepository.findFirstByIdOrderByIdDesc(tradeId).get();
+		GoodsModel goodsModel = goodsRepository.findByImeCommoditySymbol(imeTradeModel.getCommoditySymbol()).get();
+		String hasSelenium = offerTextProcess.hasSelenium(description);
+		if (description.contains("سولفور مولیبدن سونگون")) {
+			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "سولفور مولیبدن سونگون");
+			return "سولفور مولیبدن سونگون";
+		}
+
+		if (description.contains("سولفور مولیبدن سرچشمه")) {
+			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "سولفور مولیبدن سرچشمه");
+			return "سولفور مولیبدن";
+		}
+		if (goodsModel.getName().contains("گران")) {
+			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "کنسانتره فلزات گرانبها " + hasSelenium);
+			return "کنسانتره فلزات گرانبها " + hasSelenium;
+		}
+		log.info("processGoodName - tradeId: {} returned: {}", tradeId, goodsModel.getDescription());
+		return goodsModel.getDescription();
 	}
 }

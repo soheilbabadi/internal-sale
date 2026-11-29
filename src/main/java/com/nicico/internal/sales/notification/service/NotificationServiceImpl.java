@@ -54,6 +54,8 @@ public class NotificationServiceImpl implements NotificationService {
 	private static final String MSG_FILE_EMPTY_LIST = "لیست فایلها خالی است و امکان ایجاد فایل پی دی اف وجود ندارد";
 	private static final String MSG_PDF_EMPTY_RESPONSE = "فایل خالی از طرف سرویس تبدیل PDF دریافت شد";
 	private static final String MSG_EMAIL_ERROR = "خطا در ارسال ایمیل {0}";
+	private static final String MSG_MODEL_NOT_FOUND = "مدل مورد نظر یافت نشد";
+	private static final String MSG_UNSUPPORTED_MODEL_TYPE = "نوع مدل پشتیبانی نمی شود";
 
 	// ==================== EMAIL TEMPLATES ====================
 	private static final String EMAIL_SUBJECT_PROFORMA = "پیش فاکتور قرارداد شماره : {0}";
@@ -229,7 +231,7 @@ public class NotificationServiceImpl implements NotificationService {
 
 	private <T> void validateModel(T model) {
 		if (model == null) {
-			throw new InternalSaleCustomException.ResourceNotFoundException("مدل مورد نظر یافت نشد");
+			throw new InternalSaleCustomException.ResourceNotFoundException(MSG_MODEL_NOT_FOUND);
 		}
 	}
 
@@ -301,7 +303,7 @@ public class NotificationServiceImpl implements NotificationService {
 		} else if (model instanceof RemittanceMasterModel) {
 			return String.valueOf(((RemittanceMasterModel) model).getContractNo());
 		}
-		throw new IllegalArgumentException("نوع مدل پشتیبانی نمی شود");
+		throw new IllegalArgumentException(MSG_UNSUPPORTED_MODEL_TYPE);
 	}
 
 	private String formatMessage(String template, Object... args) {

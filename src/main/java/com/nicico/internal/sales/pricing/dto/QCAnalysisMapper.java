@@ -9,7 +9,8 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface QCAnalysisMapper {
 
-	@Mapping(target = "items", source = "items")
+	@Mapping(target = "commodityCode", expression = "java(model.getGoods() != null ? model.getGoods().getImeCommoditySymbol() : null)")
+	@Mapping(target = "commodityName", expression = "java(model.getGoods() != null ? model.getGoods().getName() : null)")
 	QCAnalysisMasterDto.Info toDto(QCAnalysisMasterModel model);
 
 	QCAnalysisItemDto toItemDto(QCAnalysisItemModel model);
@@ -19,6 +20,7 @@ public interface QCAnalysisMapper {
 	@Mapping(target = "items", ignore = true)
 	@Mapping(target = "childAnalyses", ignore = true)
 	@Mapping(target = "parentAnalysis", ignore = true)
+	@Mapping(target = "goods", ignore = true)
 	QCAnalysisMasterModel toModel(QCAnalysisMasterDto.SaveRequest request);
 
 	QCAnalysisItemModel toItemModel(QCAnalysisItemDto dto);
@@ -36,6 +38,7 @@ public interface QCAnalysisMapper {
 	@Mapping(target = "items", ignore = true)
 	@Mapping(target = "childAnalyses", ignore = true)
 	@Mapping(target = "parentAnalysis", ignore = true)
+	@Mapping(target = "goods", ignore = true)
 	void updateModelFromRequest(QCAnalysisMasterDto.SaveRequest request, @MappingTarget QCAnalysisMasterModel model);
 
 	@AfterMapping

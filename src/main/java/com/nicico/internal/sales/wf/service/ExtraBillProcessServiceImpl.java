@@ -28,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Slf4j
 @Service
@@ -57,7 +56,11 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 
 		refreshStatus();
 		extraBillStepDetector.updateAllAcknowledgments();
-		validateAccess();
+
+		if (!canStartProcess()) {
+			throw new InternalSaleCustomException.AccessDeniedException(ACCESS_DENIED_MESSAGE);
+		}
+
 		ProformaMasterModel proformaMaster = proformaMasterRepository.findById(masterId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(PROFORMA_NOT_FOUND_MESSAGE));
 		validateNoActiveExtraBill(masterId);
@@ -192,17 +195,8 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 	public boolean canStartProcess() {
 
 		var workflow = processVariableProvider.getExtraBillWorkflowByTitle();
-		return processUserAccessRepository.findAllByProcessTitle(workflow.getProcessTitle())
-				.stream()
-				.anyMatch(access -> Objects.equals(access.getUserId(), SecurityUtil.getUserId())
-						&& ExtraBillProcessVariable.BillDraftRegistration.name().equalsIgnoreCase(access.getProcessVariable()));
+		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ExtraBillProcessVariable.BillDraftRegistration.name(), SecurityUtil.getUserId());
 
-	}
-
-	private void validateAccess() {
-		if (!canStartProcess()) {
-			throw new InternalSaleCustomException.AccessDeniedException(ACCESS_DENIED_MESSAGE);
-		}
 	}
 
 	@Override
@@ -245,14 +239,9 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 				master.setAcknowledgment(Acknowledgment.CANCELED);
 			}
 			case FINISHED -> {
-				boolean acceptedFinally = processVariableProvider.isProcessAcceptedFinally(master.getProcessId());
-				if (acceptedFinally) {
 					master.setWorkflowApproveStatus(WorkflowApproveStatus.ACCEPTED);
 					master.setAcknowledgment(Acknowledgment.FINISHED);
-				} else {
-					master.setWorkflowApproveStatus(WorkflowApproveStatus.CANCELED);
-					master.setAcknowledgment(Acknowledgment.CANCELED);
-				}
+
 			}
 			default -> {
 				master.setWorkflowApproveStatus(WorkflowApproveStatus.DRAFT);

@@ -48,8 +48,24 @@ public class QCAnalysisItemDto implements Serializable {
 
 	// مقادیر وزنی و ریالی
 	private BigDecimal grossWetWeight;
+	@Schema(description = "وزن خالص بشکه (کیلوگرم)")
+	private BigDecimal barrelWeight;
+	@Schema(description = "وزن خالص مرطوب (کیلوگرم)")
+	private BigDecimal netWetWeight;
+	@Schema(description = "قابل فروش بودن پارت / لات")
+	private Boolean isSellable;
+	@Schema(description = "دارای گوگرد / با گوگرد (true) یا بی‌گوگرد (false)")
+	private Boolean hasSulfur = Boolean.TRUE;
+	@Schema(description = "با سلنیوم (true) یا بدون سلنیوم (false)")
+	private Boolean withSelenium = Boolean.TRUE;
 	private BigDecimal netDryWeight;
 	private BigDecimal offerLotWeightMt;
+	@Schema(description = "وزن واقعی محموله/لات (کیلوگرم - مثلا ۲۹۸۰ کیلوگرم)")
+	private BigDecimal actualWeightKg;
+	@Schema(description = "قیمت پایه پیشنهادی جهت عرضه در بورس کالا (ریال)")
+	private BigDecimal proposedBasePrice;
+	@Schema(description = "درصد تلوریم (Te %)")
+	private BigDecimal tePct;
 	private BigDecimal pricePerKgBarrel;
 
 	// عیارهای مرحله جاری
@@ -82,6 +98,9 @@ public class QCAnalysisItemDto implements Serializable {
 	private BigDecimal oxidePrice;
 	private BigDecimal fractionDeduction;
 
+	@Schema(description = "متادیتای محاسبات و فرمول‌ها به صورت Map")
+	private java.util.Map<String, Object> calculationMetadata;
+
 	// میانگین‌ها
 	private BigDecimal avgMoisturePct;
 	private BigDecimal avgAgPct;
@@ -104,6 +123,9 @@ public class QCAnalysisItemDto implements Serializable {
 	private BigDecimal avgCuCalcPct;
 	private BigDecimal avgAuCalcPpm;
 	private BigDecimal avgAgCalcPpm;
+
+	@Schema(description = "درصد تلوریم میانگین (%)")
+	private BigDecimal avgTePct;
 
 	private String remarks;
 }

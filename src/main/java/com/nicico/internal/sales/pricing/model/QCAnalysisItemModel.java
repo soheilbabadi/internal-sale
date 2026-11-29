@@ -1,6 +1,7 @@
 package com.nicico.internal.sales.pricing.model;
 
 import com.nicico.internal.sales.config.BaseClassModel;
+import com.nicico.internal.sales.config.converter.JsonBlobToMapConverter;
 import com.nicico.internal.sales.loading.model.LoadingPlaceModel;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -81,13 +82,45 @@ public class QCAnalysisItemModel extends BaseClassModel {
 	@Column(name = "N_GROSS_WET_WEIGHT", precision = 19, scale = 3)
 	private BigDecimal grossWetWeight;
 
+	@Schema(description = "وزن خالص بشکه (کیلوگرم)")
+	@Column(name = "N_BARREL_WEIGHT", precision = 19, scale = 3)
+	private BigDecimal barrelWeight;
+
+	@Schema(description = "وزن خالص مرطوب (کیلوگرم)")
+	@Column(name = "N_NET_WET_WEIGHT", precision = 19, scale = 3)
+	private BigDecimal netWetWeight;
+
+	@Schema(description = "قابل فروش بودن پارت / لات")
+	@Column(name = "B_IS_SELLABLE")
+	private Boolean isSellable = Boolean.TRUE;
+
+	@Schema(description = "دارای گوگرد / با گوگرد (true) یا بی‌گوگرد (false)")
+	@Column(name = "B_HAS_SULFUR")
+	private Boolean hasSulfur = Boolean.TRUE;
+
+	@Schema(description = "با سلنیوم (true) یا بدون سلنیوم (false)")
+	@Column(name = "B_WITH_SELENIUM")
+	private Boolean withSelenium = Boolean.TRUE;
+
 	@Schema(description = "وزن خالص خشک (کیلوگرم)")
 	@Column(name = "N_NET_DRY_WEIGHT", precision = 19, scale = 3)
 	private BigDecimal netDryWeight;
 
-	@Schema(description = "وزن عرضه لات در بورس کالا (تن)")
+	@Schema(description = "وزن عرضه لات در بورس کالا (تن - عددی و رند شده)")
 	@Column(name = "N_OFFER_LOT_WEIGHT_MT", precision = 19, scale = 3)
 	private BigDecimal offerLotWeightMt;
+
+	@Schema(description = "وزن واقعی محموله/لات (کیلوگرم - مثلا ۲۹۸۰ کیلوگرم)")
+	@Transient
+	private BigDecimal actualWeightKg = BigDecimal.valueOf(2980);
+
+	@Schema(description = "قیمت پایه پیشنهادی جهت عرضه در بورس کالا (ریال)")
+	@Transient
+	private BigDecimal proposedBasePrice;
+
+	@Schema(description = "درصد تلوریم (Te %)")
+	@Transient
+	private BigDecimal tePct;
 
 	@Schema(description = "قیمت واحد بشکه در هر کیلوگرم (ریال)")
 	@Column(name = "N_PRICE_PER_KG_BARREL", precision = 19, scale = 2)
@@ -168,6 +201,12 @@ public class QCAnalysisItemModel extends BaseClassModel {
 	@Schema(description = "درصد روغن / چربی (Oil %)")
 	@Column(name = "N_OIL_PCT", precision = 10, scale = 4)
 	private BigDecimal oilPct;
+
+	@Lob
+	@Convert(converter = JsonBlobToMapConverter.class)
+	@Schema(description = "متادیتای محاسبات و فرمول‌ها به صورت Map و ذخیره‌سازی در قالب BLOB")
+	@Column(name = "B_CALCULATION_METADATA")
+	private java.util.Map<String, Object> calculationMetadata;
 
 	// ==========================================
 	// فیلدهای محاسباتی و هزینه‌ای کنسانتره مس و سولفور
@@ -260,6 +299,10 @@ public class QCAnalysisItemModel extends BaseClassModel {
 	@Schema(description = "پالادیوم میانگین (ppm)")
 	@Column(name = "N_AVG_PD_PPM", precision = 10, scale = 4)
 	private BigDecimal avgPdPpm;
+
+	@Schema(description = "درصد تلوریم میانگین (%)")
+	@Transient
+	private BigDecimal avgTePct;
 
 	@Schema(description = "درصد مولیبدن میانگین (%)")
 	@Column(name = "N_AVG_MO_PCT", precision = 10, scale = 4)

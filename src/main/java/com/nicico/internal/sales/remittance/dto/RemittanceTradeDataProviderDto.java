@@ -81,6 +81,9 @@ public class RemittanceTradeDataProviderDto implements Serializable {
 	@Schema(description = "شماره لات")
 	private String lotNumber;
 
+	@Schema(description = "مقدار کل")
+	private BigDecimal totalQuantity;
+
 	@EqualsAndHashCode(callSuper = true)
 	@AllArgsConstructor
 	@ApiModel("RemittanceTradeDataProviderDto.Info")

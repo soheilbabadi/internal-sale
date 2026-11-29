@@ -4,9 +4,5 @@ import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.pms.dto.PMSCreateCustomerDto;
 
 public interface PmsCustomerCreateRabbitService {
-	void createCustomer(PMSCreateCustomerDto.RabbitListenerRequestDTO customer);
-
-	void createCustomer(CustomerModel customer);
-
 	void createCustomer(Long customerId);
 }

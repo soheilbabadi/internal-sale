@@ -142,6 +142,28 @@ public class SaleConditionServiceImpl implements SaleConditionService {
 				new InternalSaleCustomException.ValidationException(MSG_BUCKET_NOT_FOUND));
 	}
 
+
+	@Override
+	public SaleConditionModel getCommoditySymbolOnSpecificDateModel(String commodityCode, Date targetDate) {
+		List<SaleConditionModel> candidates = saleConditionRepository.findActiveByImeCommoditySymbolAndDate(commodityCode, targetDate);
+
+		// اولویت اول: رکوردهای دارای تاریخ انقضا (startDate <= date و expireDate > date)
+		Optional<SaleConditionModel> model = candidates.stream()
+				.filter(item -> item.getExpireDate() != null)
+				.max(Comparator.comparing(SaleConditionModel::getId));
+
+		// اولویت دوم: رکوردهای بدون تاریخ انقضا (startDate <= date و expireDate == null)
+		if (model.isEmpty()) {
+			model = candidates.stream()
+					.filter(item -> item.getExpireDate() == null)
+					.max(Comparator.comparing(SaleConditionModel::getId));
+		}
+
+		return model.orElseThrow(() ->
+				new InternalSaleCustomException.ValidationException(MSG_BUCKET_NOT_FOUND));
+	}
+
+
 	@Override
 	public SaleConditionDto.Info getOnSpecificDate(long goodId, Date targetDate) {
 		return mapper.toDTO(this.getOnSpecificDateModel(goodId, targetDate));

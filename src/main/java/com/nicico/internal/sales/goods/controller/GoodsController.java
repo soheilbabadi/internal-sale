@@ -3,6 +3,7 @@ package com.nicico.internal.sales.goods.controller;
 import com.nicico.copper.common.domain.criteria.NICICOCriteria;
 import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
+import com.nicico.internal.sales.goods.dto.GoodsCategoryDto;
 import com.nicico.internal.sales.goods.dto.GoodsDTO;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -50,5 +51,11 @@ public class GoodsController {
 	@GetMapping("/get-clean-name/{goodId}")
 	public ResponseEntity<String> getCleanName(@PathVariable long goodId) {
 		return ResponseEntity.ok(service.getCleanName(goodId));
+	}
+
+	@Operation(summary = "دریافت لیست دسته‌بندی‌های متمایز کالاهای دارای قیمت‌گذاری به همراه ویژگی‌ها")
+	@GetMapping("/categories/with-price")
+	public ResponseEntity<List<GoodsCategoryDto>> getDistinctCategoriesWithPrice() {
+		return ResponseEntity.ok(service.getDistinctCategoriesWithPrice());
 	}
 }

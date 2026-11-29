@@ -10,19 +10,22 @@ import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
 import com.nicico.internal.sales.pms.dto.PMSCreateCustomerDto;
-import com.nicico.internal.sales.pms.model.PMSCustomerModel;
 import com.nicico.internal.sales.pms.repository.PMSCustomerRepository;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
-
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Slf4j
 public class PmsCustomerCreateRabbitServiceImpl implements PmsCustomerCreateRabbitService {
+
 	private static final String CONFIG_NOT_FOUND_MESSAGE = "تنظیمات پیکربندی وجود ندارد";
+	private static final String CUSTOMER_NOT_FOUND_MESSAGE = "مشتری یافت نشد";
+	private static final String CUSTOMER_EXISTS_IN_PMS_MESSAGE = "مشتری قبلا در سیستم PMS ثبت شده است";
+
 	private final RabbitTemplate rabbitTemplate;
 	private final RabbitConfigPMSProperties rabbitConfigPMSProperties;
 	private final PMSProperties pmsProperties;
@@ -32,37 +35,67 @@ public class PmsCustomerCreateRabbitServiceImpl implements PmsCustomerCreateRabb
 	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
 
 	@Override
-	public void createCustomer(PMSCreateCustomerDto.RabbitListenerRequestDTO customer) {
-
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.CUSTOMER)
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		if (exportConfig.getSendPms() == false) return;
-
-		var customerModel = customerRepository.findByNationalCode(customer.getRequest().getNationalCode());
-//
-//        return pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(customer.getRequest().get,nationalCode)
-//                .orElseThrow(() -> new InternalSaleCustomException.ValidationException("مشتری با شناسه " + goodItem.getPerformaDetailModel()
-//                        .getProformaMasterModel().getNationalCode() + " وجود ندارد")).getId();
-		Optional<PMSCustomerModel> exists = pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(
-				customerModel.get().getEconomicCode(), customerModel.get().getRegisterNumber()
-		);
-		if (exists.isPresent()) {
-			throw new InternalSaleCustomException.ValidationException("Customer already exists in pms");
-		}
-
-		rabbitTemplate.convertAndSend(rabbitConfigPMSProperties.getExchange(),
-				rabbitConfigPMSProperties.getQueues().getCustomer().getRoutingKey(),
-				customer
-		);
+	public void createCustomer(Long customerId) {
+		if (!isPmsEnabled()) return;
+		CustomerModel customer = customerRepository.findById(customerId)
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CUSTOMER_NOT_FOUND_MESSAGE));
+		send(customer, toRequest(customer));
 	}
 
-	@Override
-	public void createCustomer(CustomerModel customer) {
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.CUSTOMER)
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		if (exportConfig.getSendPms() == false) return;
 
-		PMSCreateCustomerDto.RabbitListenerRequestDTO requestDTO = PMSCreateCustomerDto.RabbitListenerRequestDTO.builderr().id(customer.getId())
+
+
+	@RabbitListener(queues = "${rabbitmq.config.pms.queues.customer.response-queue}")
+	public void pmsCreated(String message) throws JsonProcessingException {
+		var response = objectMapper.readValue(message, PMSCreateCustomerDto.RabbitListenerResponseDTO.class);
+		Long customerId = response.getRequest().getId();
+
+		if (response.getResponse() == null || response.getResponse().getId() == null) {
+			log.error("PMS reply for customer id {} had no pms id", customerId);
+			return;
+		}
+
+		var customer = customerRepository.findById(customerId).orElse(null);
+		if (customer == null) {
+			log.error("PMS reply received for unknown customer id {}", customerId);
+			return;
+		}
+
+		customer.setPmsCustomerCode(response.getResponse().getId());
+		customerRepository.save(customer);
+		pmsCustomerRepository.updatePmsCustomerMaterializedView();
+	}
+
+	private void send(CustomerModel customer, PMSCreateCustomerDto.RabbitListenerRequestDTO request) {
+		if (existsInPms(customer.getEconomicCode(), customer.getRegisterNumber())) {
+			throw new InternalSaleCustomException.ValidationException(CUSTOMER_EXISTS_IN_PMS_MESSAGE);
+		}
+		rabbitTemplate.convertAndSend(
+				rabbitConfigPMSProperties.getExchange(),
+				rabbitConfigPMSProperties.getQueues().getCustomer().getRoutingKey(),
+				request);
+	}
+
+	private boolean existsInPms(String economicCode, String registerNumber) {
+		return (isNotBlank(economicCode) && pmsCustomerRepository.existsByEconomicCode(economicCode.trim()))
+				|| (isNotBlank(registerNumber) && pmsCustomerRepository.existsByRegisterNumber(registerNumber.trim()));
+	}
+
+	private boolean isPmsEnabled() {
+		return Boolean.TRUE.equals(exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.CUSTOMER)
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE))
+				.getSendPms());
+	}
+
+	private PMSCreateCustomerDto.RabbitListenerRequestDTO toRequest(CustomerModel customer) {
+		String description = String.format("EconomicCode:%s --- NationalCode:%s ---  RegisterNumber:%s ",
+				customer.getEconomicCode(), customer.getNationalCode(), customer.getRegisterNumber());
+		if (isNotBlank(customer.getDescription())) {
+			description = String.format("%s ------ %s", description, customer.getDescription());
+		}
+
+		return PMSCreateCustomerDto.RabbitListenerRequestDTO.builderr()
+				.id(customer.getId())
 				.request(PMSCreateCustomerDto.Create.builderr()
 						.name(customer.getName())
 						.phone(customer.getPhone())
@@ -70,38 +103,16 @@ public class PmsCustomerCreateRabbitServiceImpl implements PmsCustomerCreateRabb
 						.economyNumber(customer.getEconomicCode())
 						.nationalCode(customer.getNationalCode())
 						.postalCode(customer.getPostCode())
-						.description(String.format("EconomicCode:%s --- NationalCode:%s ---  RegisterNumber:%s ",
-								customer.getEconomicCode(),
-								customer.getNationalCode(),
-								customer.getRegisterNumber()))
+						.description(description)
 						.user(pmsProperties.getPreFactor().getUser())
 						.pass(pmsProperties.getPreFactor().getPass())
-						.buildd()
-				)
+						.buildd())
 				.responseRoutingKey(rabbitConfigPMSProperties.getQueues().getCustomer().getResponseRoutingKey())
-				.url(pmsProperties.getCustomer().getUrl()).buildd();
-		if (customer.getDescription() != null && !customer.getDescription().isBlank())
-			requestDTO.getRequest().setDescription(String.format("%s ------ %s", requestDTO.getRequest().getDescription(),
-					customer.getDescription()));
-		createCustomer(requestDTO);
+				.url(pmsProperties.getCustomer().getUrl())
+				.buildd();
 	}
 
-	@Override
-	public void createCustomer(Long customerId) {
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.CUSTOMER)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		if (exportConfig.getSendPms() == false) return;
-		createCustomer(customerRepository.findById(customerId).orElseThrow(
-				() -> new InternalSaleCustomException.ResourceNotFoundException("customer not found")));
-	}
-
-	@RabbitListener(queues = "${rabbitmq.config.pms.queues.customer.response-queue}")
-	private void pmsCreated(String message) throws JsonProcessingException {
-		PMSCreateCustomerDto.RabbitListenerResponseDTO responseDTO = objectMapper.readValue(message, PMSCreateCustomerDto.RabbitListenerResponseDTO.class);
-		CustomerModel customerModel = customerRepository.findById(responseDTO.getRequest().getId())
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(""));
-		customerModel.setPmsCustomerCode(responseDTO.getResponse().getId());
-		customerRepository.save(customerModel);
-		pmsCustomerRepository.updatePmsCustomerMaterializedView();
+	private  boolean isNotBlank(String value) {
+		return value != null && !value.isBlank();
 	}
 }

@@ -92,6 +92,9 @@ schedule:
       cron: "${NOSA_SCHEDULER_CRON:0 */10 * * * ?}"
     customer:
       cron: "${NOSA_SCHEDULER_CRON:0 */10 * * * ?}"
+    pms:
+      cron: "${NOSA_SCHEDULER_CRON:0 */5 * * * ?}"
+
     batch-size: 2
     enabled: false
 

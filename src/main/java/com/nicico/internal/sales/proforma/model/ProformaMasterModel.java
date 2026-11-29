@@ -67,10 +67,14 @@ public class ProformaMasterModel extends BaseClassModel {
 	@Schema(description = "جمع کل مبلغ اعتباری", name = "totalCreditAmount", example = "1000000")
 	@Column(name = "N_TOTAL_CREDIT_AMOUNT")
 	private BigDecimal totalCreditAmount;
+	@Schema(description = "جمع کل سهم اعتباری", name = "creditPart", example = "1000000")
+	@Column(name = "N_CREDIT_PART")
+	private BigDecimal creditPart;
 
-	@Schema(description = "تعداد کل", name = "totalQuantity", example = "1000000")
-	@Column(name = "N_TOTAL_QUANTITY")
+	@Schema(description = "مقدار کل")
+	@Column(name = "N_TOTAL_QUANTITY", precision = 10, scale = 3)
 	private BigDecimal totalQuantity;
+
 	@Schema(description = "کد مشتری", name = "customerId", example = "1")
 	@Column(name = "N_CUSTOMER_ID")
 	private Long customerId;
@@ -123,6 +127,10 @@ public class ProformaMasterModel extends BaseClassModel {
 
 	@Column(name = "C_CONTRACT_DATE", length = 20)
 	private String contractDate;
+
+//	private Long salesConditionId;
+//	private Long goodBucketId;
+
 
 //	@ManyToOne(fetch = FetchType.LAZY, targetEntity = TradeExtractModel.class)
 //	@JoinColumn(name = "F_TRADE_ID", insertable = false, updatable = false)

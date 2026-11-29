@@ -11,6 +11,7 @@ import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Positive;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Date;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -35,4 +36,10 @@ public class RemittanceCreateDto implements Serializable {
 	@Schema(name = "sourceType", description = "نوع حواله", example = "PROFORMA", required = true)
 	@NotNull(message = "نوع حواله الزامی است")
 	private RemittanceSourceType sourceType;
+
+
+	@Schema(name = "validityDate", description = "تاریخ اعتبار")
+	private Date validityDate;
+
+
 }

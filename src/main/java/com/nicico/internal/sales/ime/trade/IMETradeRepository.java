@@ -32,4 +32,14 @@ public interface IMETradeRepository extends JpaRepository<IMETradeModel, Long>, 
 	Optional<Long> findSellerBrokerCodeById(@Param("tradeId") Long tradeId);
 
 	Optional<IMETradeModel> findFirstByContractNoAndContractDetailNoOrderByIdDesc(Integer contractNo, Integer contractDetailNo);
+
+	@Query(value = """
+			SELECT MAX(GREATEST(NVL(tit.DELIVERY_DATE, tis.SETTLEMENT_DATE),
+			                    NVL(tis.SETTLEMENT_DATE, tit.DELIVERY_DATE)))
+			FROM TBL_IME_TRADE tit
+			INNER JOIN TBL_IME_SETTLEMENT tis ON tit.PAYMENT_CODE = tis.PAYMENT_CODE
+			WHERE tit.CONTRACT_NO = :contractNo
+			  AND tit.CONTRACT_DETAIL_NO = :contractDetailNo
+			""", nativeQuery = true)
+	Optional<String> findMaxDateByContractNoAndContractDetailNo(@Param("contractNo") Integer contractNo, @Param("contractDetailNo") Integer contractDetailNo);
 }

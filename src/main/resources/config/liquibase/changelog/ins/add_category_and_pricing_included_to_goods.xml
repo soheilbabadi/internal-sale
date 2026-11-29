@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- ۱. افزودن ستون دسته‌بندی کالا (C_CATEGORY) و پرچم شمول قیمت‌گذاری (B_IS_PRICING_INCLUDED) به جدول T_INS_GOODS -->
+    <changeSet id="20261109-01-add-category-and-pricing-included-to-goods" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_GOODS"/>
+            <not>
+                <columnExists tableName="T_INS_GOODS" columnName="C_CATEGORY"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_GOODS">
+            <column name="C_CATEGORY" type="VARCHAR2(50)"/>
+            <column name="B_IS_PRICING_INCLUDED" type="NUMBER(1,0)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <!-- ۲. مقداردهی ستون C_CATEGORY بر اساس نام کالا و نماد بورسی -->
+    <changeSet id="20261109-02-update-goods-category-and-pricing-included" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_GOODS"/>
+            <columnExists tableName="T_INS_GOODS" columnName="C_CATEGORY"/>
+        </preConditions>
+        <sql>
+            -- مس کاتد (CCAAEX, OACCAA)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'COPPER_CATHODE',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%مس کاتد%' OR C_IME_COMMODITY_SYMBOL IN ('CCAAEX', 'OACCAA');
+
+            -- مس مفتول 8 میلی متری (CR08AB)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'COPPER_WIRE_ROD_8MM',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%مس مفتول%' OR C_NAME LIKE '%مفتول%' OR C_IME_COMMODITY_SYMBOL = 'CR08AB';
+
+            -- کنسانتره مس (DSMCUCON)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'COPPER_CONCENTRATE',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%کنسانتره مس%' OR C_IME_COMMODITY_SYMBOL = 'DSMCUCON';
+
+            -- کاتد لیچینگ (OACCAAL)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'COPPER_LEACHING_CATHODE',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%کاتد لیچینگ%' OR C_IME_COMMODITY_SYMBOL = 'OACCAAL';
+
+            -- اکسید مولیبدن (DSMMOOX, OAMOOX)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'MOLYBDENUM_OXIDE',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%اکسید مولیبدن%' OR C_IME_COMMODITY_SYMBOL IN ('DSMMOOX', 'OAMOOX');
+
+            -- کنسانتره فلزات گرانبها / لجن آندی (OANMGODSD)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'PRECIOUS_METALS_CONCENTRATE',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%فلزات گرانبها%' OR C_NAME LIKE '%لجن آندی%' OR C_IME_COMMODITY_SYMBOL = 'OANMGODSD';
+
+            -- سولفور مولیبدن (OANMMSA, OANMMSB, OANMMSC, OANMMSD, OANMMSF)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'SULFUR_MOLYBDENUM',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%سولفور مولیبدن%' OR C_IME_COMMODITY_SYMBOL IN ('OANMMSA', 'OANMMSB', 'OANMMSC', 'OANMMSD', 'OANMMSF');
+
+            -- سرباره گرانوله (SLG)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'GRANULATED_SLAG',
+                B_IS_PRICING_INCLUDED = 1
+            WHERE C_NAME LIKE '%سرباره گرانوله%' OR C_IME_COMMODITY_SYMBOL = 'SLG';
+
+            -- اسید سولفوریک (SUACB)
+            UPDATE T_INS_GOODS
+            SET C_CATEGORY = 'SULFURIC_ACID',
+                B_IS_PRICING_INCLUDED = 0
+            WHERE C_NAME LIKE '%اسید سولفوریک%' OR C_IME_COMMODITY_SYMBOL = 'SUACB';
+
+            COMMIT;
+        </sql>
+    </changeSet>
+
+    <!-- ۳. افزودن ستون‌های متناظر به جدول AUDIT کالاهای T_INS_GOODS_AUD در صورت وجود -->
+    <changeSet id="20261109-03-add-category-to-goods-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_GOODS_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_GOODS_AUD" columnName="C_CATEGORY"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_GOODS_AUD">
+            <column name="C_CATEGORY" type="VARCHAR2(50)"/>
+            <column name="B_IS_PRICING_INCLUDED" type="NUMBER(1,0)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

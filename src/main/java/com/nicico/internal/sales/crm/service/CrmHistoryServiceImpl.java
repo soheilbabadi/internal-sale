@@ -22,7 +22,7 @@ import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.remittance.dto.RemittanceGoodItemDto;
 import com.nicico.internal.sales.remittance.dto.RemittanceMasterDto;
-import com.nicico.internal.sales.remittance.dto.RemittanceMasterMapper;
+import com.nicico.internal.sales.remittance.mapper.RemittanceMasterMapper;
 import com.nicico.internal.sales.remittance.mapper.RemittanceGoodItemMapper;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
@@ -57,6 +57,9 @@ public class CrmHistoryServiceImpl implements CrmHistoryService {
 	private static final String ERR_PROFORMA_ACCESS_DENIED = "شما دسترسی به این پیش فاکتور ندارید";
 	private static final String ERR_REMITTANCE_NOT_FOUND = "حواله پیدا نشد";
 	private static final String ERR_REMITTANCE_ACCESS_DENIED = "شما دسترسی به این حواله ندارید";
+	private static final String ERR_LANDING_NOT_CONFIGURED = "آدرس صفحه ورود (ui.landing-address) پیکربندی نشده است";
+	private static final String ERR_LANDING_INVALID = "آدرس صفحه ورود (ui.landing-address) نامعتبر است";
+	private static final String ERR_LANDING_PATH_INVALID = "مسیر آدرس صفحه ورود (ui.landing-address) نامعتبر است";
 	private static final String ERR_SSO_FETCH_FAILED = "خطا در دریافت اطلاعات شرکت های تایید شده از SSO";
 
 	private final RestTemplate restTemplate;
@@ -276,7 +279,7 @@ public class CrmHistoryServiceImpl implements CrmHistoryService {
 	private String resolveSsoBaseUrl() {
 		String landingAddress = oAuthProperties.getLandingAddress();
 		if (landingAddress == null || landingAddress.isBlank()) {
-			throw new InternalSaleCustomException.ApplicationServerException("ui.landing-address is not configured");
+			throw new InternalSaleCustomException.ApplicationServerException(ERR_LANDING_NOT_CONFIGURED);
 		}
 
 		URI uri = URI.create(landingAddress);
@@ -285,7 +288,7 @@ public class CrmHistoryServiceImpl implements CrmHistoryService {
 		int port = uri.getPort();
 
 		if (scheme == null || host == null) {
-			throw new InternalSaleCustomException.ApplicationServerException("ui.landing-address is invalid");
+			throw new InternalSaleCustomException.ApplicationServerException(ERR_LANDING_INVALID);
 		}
 
 		return port > 0 ? scheme + "://" + host + ":" + port : scheme + "://" + host;
@@ -294,12 +297,12 @@ public class CrmHistoryServiceImpl implements CrmHistoryService {
 	private String resolveRequestType() {
 		String landingAddress = oAuthProperties.getLandingAddress();
 		if (landingAddress == null || landingAddress.isBlank()) {
-			throw new InternalSaleCustomException.ApplicationServerException("ui.landing-address is not configured");
+			throw new InternalSaleCustomException.ApplicationServerException(ERR_LANDING_NOT_CONFIGURED);
 		}
 
 		String path = URI.create(landingAddress).getPath();
 		if (path == null || path.isBlank() || "/".equals(path)) {
-			throw new InternalSaleCustomException.ApplicationServerException("ui.landing-address path is invalid");
+			throw new InternalSaleCustomException.ApplicationServerException(ERR_LANDING_PATH_INVALID);
 		}
 
 		String normalized = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;

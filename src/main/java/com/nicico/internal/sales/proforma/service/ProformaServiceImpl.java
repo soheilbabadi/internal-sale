@@ -42,6 +42,7 @@ public class ProformaServiceImpl implements ProformaService {
 	// ==================== CONSTANTS ====================
 	private static final String ERR_PROFORMA_ACCESS_DENIED = "شما دسترسی به این پیش فاکتور ندارید";
 	private static final String ERR_PROFORMA_NOT_FOUND = "پیش فاکتور پیدا نشد";
+	private static final String ERR_PROFORMA_NOT_FOUND_BY_NO = "پیش فاکتور با شماره %s یافت نشد";
 
 	// ==================== DEPENDENCIES ====================
 	private final ProformaMasterRepository proformaMasterRepository;
@@ -130,24 +131,23 @@ public class ProformaServiceImpl implements ProformaService {
 
 	@Override
 	public SearchDTO.SearchRs<ProformaMasterDTO.Info> search(SearchDTO.SearchRq request) {
+		proformaMasterRepository.deleteCanceledPerformaGoodItems();
+		proformaMasterRepository.deleteCanceledPerformaDetails();
+		proformaMasterRepository.deleteCanceledPerformaMasters();
 		return SearchUtil.search(proformaMasterRepository, request, proformaMasterMapper::toDTO);
 	}
 
 	@Override
 	public SearchDTO.SearchRs<ProformaMasterDTO.Info> getByNationalCode(List<String> nationalCodes) {
 		List<String> filteredNationalCodes = filterNationalCodes(nationalCodes);
-
 		if (filteredNationalCodes.isEmpty()) {
 			return createEmptySearchResponse();
 		}
-
 		List<ProformaMasterModel> proformas = proformaMasterRepository
 				.findAllByNationalCodeInOrderByIdDesc(filteredNationalCodes);
-
 		List<ProformaMasterDTO.Info> dtoList = proformas.stream()
 				.map(proformaMasterMapper::toDTO)
 				.toList();
-
 		return createSearchResponse(dtoList);
 	}
 
@@ -156,7 +156,7 @@ public class ProformaServiceImpl implements ProformaService {
 	public void clearAllProformaFileIds(String proformaNo) {
 		List<ProformaDetailModel> details = proformaDetailRepository.findAllByPerformaNo(proformaNo);
 		if (details.isEmpty()) {
-			throw new InternalSaleCustomException.ResourceNotFoundException("پیش فاکتور با شماره " + proformaNo + " یافت نشد");
+			throw new InternalSaleCustomException.ResourceNotFoundException(String.format(ERR_PROFORMA_NOT_FOUND_BY_NO, proformaNo));
 		}
 
 		details.forEach(detail -> detail.setProformaFileId(null));

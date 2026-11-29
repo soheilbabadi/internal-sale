@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. حذف ستون‌های تکراری عیار، اوزان و محل بارگیری از جدول T_INS_IME_OFFERING_ITEM به جهت تکیه بر QC_ANALYSIS_ITEM -->
+    <changeSet id="20261116-01-drop-redundant-assay-columns-from-ime-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_AU_PCT"/>
+        </preConditions>
+        <dropColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="C_BARREL_RANGE"/>
+            <column name="N_BARREL_COUNT"/>
+            <column name="N_GROSS_WET_WEIGHT"/>
+            <column name="N_BARREL_WEIGHT"/>
+            <column name="N_NET_DRY_WEIGHT"/>
+            <column name="N_MOISTURE_PCT"/>
+            <column name="N_AU_PCT"/>
+            <column name="N_AU_KG"/>
+            <column name="N_AG_PCT"/>
+            <column name="N_AG_KG"/>
+            <column name="N_SE_PCT"/>
+            <column name="N_SE_KG"/>
+            <column name="N_CU_PCT"/>
+            <column name="N_MO_PCT"/>
+            <column name="F_LOADING_PLACE_ID"/>
+        </dropColumn>
+    </changeSet>
+
+    <!-- 2. حذف همان ستون‌ها از جدول ممیزی T_INS_IME_OFFERING_ITEM_AUD -->
+    <changeSet id="20261116-02-drop-redundant-assay-columns-from-ime-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM_AUD"/>
+            <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_AU_PCT"/>
+        </preConditions>
+        <dropColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="C_BARREL_RANGE"/>
+            <column name="N_BARREL_COUNT"/>
+            <column name="N_GROSS_WET_WEIGHT"/>
+            <column name="N_BARREL_WEIGHT"/>
+            <column name="N_NET_DRY_WEIGHT"/>
+            <column name="N_MOISTURE_PCT"/>
+            <column name="N_AU_PCT"/>
+            <column name="N_AU_KG"/>
+            <column name="N_AG_PCT"/>
+            <column name="N_AG_KG"/>
+            <column name="N_SE_PCT"/>
+            <column name="N_SE_KG"/>
+            <column name="N_CU_PCT"/>
+            <column name="N_MO_PCT"/>
+            <column name="F_LOADING_PLACE_ID"/>
+        </dropColumn>
+    </changeSet>
+
+    <!-- 3. اجباری کردن ستون F_QC_ANALYSIS_ITEM_ID -->
+    <changeSet id="20261116-03-make-qc-analysis-item-id-mandatory" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="F_QC_ANALYSIS_ITEM_ID"/>
+        </preConditions>
+        <addNotNullConstraint tableName="T_INS_IME_OFFERING_ITEM"
+                              columnName="F_QC_ANALYSIS_ITEM_ID"
+                              columnDataType="NUMBER(19,0)"/>
+    </changeSet>
+
+</databaseChangeLog>

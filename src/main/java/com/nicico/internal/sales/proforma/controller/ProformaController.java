@@ -11,9 +11,7 @@ import com.nicico.internal.sales.notification.service.SmsNotificationService;
 import com.nicico.internal.sales.proforma.dto.*;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.SettlementType;
-import com.nicico.internal.sales.proforma.service.ExtraBillProformaIssueService;
-import com.nicico.internal.sales.proforma.service.PreciousMetalService;
-import com.nicico.internal.sales.proforma.service.ProformaService;
+import com.nicico.internal.sales.proforma.service.*;
 import com.nicico.internal.sales.proforma.service.cash.CashDepositReceiptSaleService;
 import com.nicico.internal.sales.proforma.service.cash.CashSaleService;
 import com.nicico.internal.sales.wf.detection.ProcessHistoryService;
@@ -51,7 +49,8 @@ public class ProformaController {
 	private final CashSaleService cashSaleService;
 	private final FmsDocumentService fmsDocumentService;
 	private final CashDepositReceiptSaleService cashDepositReceiptSaleService;
-	private final ExtraBillProformaIssueService extraBillProformaIssueService;
+	private final ProformaReversalService proformaReversalService;
+
 	// ==================== TASK HISTORY ====================
 
 	@Operation(summary = "تاریخچه تسک", description = "گزارش خلاصه از تاریخچه فرآیند")
@@ -65,8 +64,6 @@ public class ProformaController {
 	public ResponseEntity<?> getLcHistoryDetail(@PathVariable Long masterId) {
 		return ResponseEntity.ok(processHistoryService.getProformaHistoryDetail(masterId));
 	}
-
-	// ==================== SEARCH ====================
 
 	@Operation(summary = "جستجوی پیشرفته", description = "جستجوی پیش فاکتورها با معیارهای داینامیک")
 	@PostMapping("/search")
@@ -112,11 +109,11 @@ public class ProformaController {
 		return ResponseEntity.ok(proformaService.getDetailById(id));
 	}
 
-	@Operation(summary = "جستجوی پیش فاکتور معتبر", description = "خواندن قرارداد و پیش فاکتورهای معتبر بر اساس شناسه")
-	@GetMapping("/get-valid-proforma-by-master/{id}")
-	public ResponseEntity<ProformaResponseDto> getValidProformaByMasterId(@PathVariable Long id) {
-		return ResponseEntity.ok(proformaService.getActiveProformaById(id));
-	}
+//	@Operation(summary = "جستجوی پیش فاکتور معتبر", description = "خواندن قرارداد و پیش فاکتورهای معتبر بر اساس شناسه")
+//	@GetMapping("/get-valid-proforma-by-master/{id}")
+//	public ResponseEntity<ProformaResponseDto> getValidProformaByMasterId(@PathVariable Long id) {
+//		return ResponseEntity.ok(proformaService.getActiveProformaById(id));
+//	}
 
 	@Operation(summary = "جستجو بر اساس شناسه فرآیند", description = "خواندن پیش فاکتور بر اساس شناسه جریان کاری")
 	@GetMapping("/get-by-instance/{instanceId}")
@@ -313,8 +310,15 @@ public class ProformaController {
 	@Operation(summary = "محاسبه مجدد مقادیر پیش فاکتور برات", description = "بازنشانی مقادیر مالی پیش فاکتور برات الکترونیک")
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_PROFORMA')")
 	@PutMapping("/recalculate-extrabill/{contractNo}")
-	public ResponseEntity<ProformaResponseDto> recalculateExtraBill(@PathVariable Long contractNo) {
-		return ResponseEntity.ok(extraBillProformaIssueService.updateProformaExtraBillPercent(contractNo));
+	public ResponseEntity<ProformaReversalData> recalculateExtraBill(@PathVariable Long contractNo) {
+		return ResponseEntity.ok(proformaReversalService.updateExtraBillProformaPercent(contractNo));
+	}
+
+	@Operation(summary = "محاسبه مجدد مقادیر پیش فاکتور گام", description = "بازنشانی مقادیر مالی پیش فاکتور گام")
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_PROFORMA')")
+	@PutMapping("/recalculate-gaam/{contractNo}")
+	public ResponseEntity<ProformaReversalData> recalculateGaam(@PathVariable Long contractNo) {
+		return ResponseEntity.ok(proformaReversalService.updateProformaGaamPercent(contractNo));
 	}
 
 

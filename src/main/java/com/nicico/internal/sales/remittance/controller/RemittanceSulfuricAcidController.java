@@ -11,6 +11,7 @@ import com.nicico.internal.sales.remittance.dto.RemittanceUpdateRequest;
 import com.nicico.internal.sales.remittance.service.RemittanceDataProvider;
 import com.nicico.internal.sales.remittance.service.RemittanceService;
 import com.nicico.internal.sales.remittance.service.RemittanceTaxService;
+import com.nicico.internal.sales.util.date.DateUtility;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 
@@ -85,8 +87,14 @@ public class RemittanceSulfuricAcidController {
 	@Operation(summary = "محاسبه مهلت تحویل", description = "مهلت آخرین تاریخ تحویل را برای حواله محاسبه و برمی گرداند")
 	@PostMapping("/delivery-deadline")
 	public ResponseEntity<Date> calculateDeliveryDeadlineProforma(@RequestBody RemittanceCreateDto createDto) {
-		return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineTrade(createDto));
+		return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadline(createDto));
 	}
+
+	@PostMapping("/validity-date")
+	public ResponseEntity<?> calculateValidityDate() {
+		return ResponseEntity.ok(DateUtility.toDate(LocalDate.now().plusDays(30)));
+	}
+
 
 	@Operation(summary = "دریافت فایل حواله", description = "فایل PDF حواله را ایجاد و محتوای آن را برمی گرداند")
 	@GetMapping(value = "/export/{remittanceId}")

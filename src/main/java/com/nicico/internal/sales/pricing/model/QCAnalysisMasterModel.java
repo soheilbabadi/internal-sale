@@ -1,6 +1,7 @@
 package com.nicico.internal.sales.pricing.model;
 
 import com.nicico.internal.sales.config.BaseClassModel;
+import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.loading.model.LoadingPlaceModel;
 import com.nicico.internal.sales.pricing.enums.QCAnalysisStage;
 import com.nicico.internal.sales.pricing.enums.QCAnalysisStatus;
@@ -45,13 +46,17 @@ public class QCAnalysisMasterModel extends BaseClassModel {
 	@Column(name = "N_GOODS_ID", nullable = false)
 	private Long goodsId;
 
-	@Schema(description = "کد یا نماد بورسی کالا")
-	@Column(name = "C_COMMODITY_CODE", length = 50)
-	private String commodityCode;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "N_GOODS_ID", insertable = false, updatable = false)
+	private GoodsModel goods;
 
-	@Schema(description = "نام فارسی کالا")
-	@Column(name = "C_COMMODITY_NAME", length = 200)
-	private String commodityName;
+	public String getCommodityCode() {
+		return goods != null ? goods.getImeCommoditySymbol() : null;
+	}
+
+	public String getCommodityName() {
+		return goods != null ? goods.getName() : null;
+	}
 
 	@Schema(description = "شماره اندیکاتور نامه کنترل کیفی")
 	@Column(name = "C_QC_INDICATOR_NO", length = 100, nullable = false)
@@ -73,7 +78,7 @@ public class QCAnalysisMasterModel extends BaseClassModel {
 	private String refIndicatorNo;
 
 	@Schema(description = "تاریخ ثبت نامه (میلادی)")
-	@Temporal(TemporalType.DATE)
+	@Temporal(TemporalType.TIMESTAMP)
 	@Column(name = "D_REGISTER_DATE", nullable = false)
 	private Date registerDate;
 
@@ -82,12 +87,12 @@ public class QCAnalysisMasterModel extends BaseClassModel {
 	private String persianRegisterDate;
 
 	@Schema(description = "تاریخ عرضه در بورس (میلادی)")
-	@Temporal(TemporalType.DATE)
-	@Column(name = "D_OFFER_DATE", nullable = false)
+	@Temporal(TemporalType.TIMESTAMP)
+	@Column(name = "D_OFFER_DATE")
 	private Date offerDate;
 
 	@Schema(description = "تاریخ عرضه در بورس (شمسی)")
-	@Column(name = "C_PERSIAN_OFFER_DATE", length = 20, nullable = false)
+	@Column(name = "C_PERSIAN_OFFER_DATE", length = 20)
 	private String persianOfferDate;
 
 	@Schema(description = "شناسه محل بارگیری (جوین به جدول محل‌های بارگیری)")
@@ -106,6 +111,14 @@ public class QCAnalysisMasterModel extends BaseClassModel {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "C_STATUS", length = 30, nullable = false)
 	private QCAnalysisStatus status = QCAnalysisStatus.CONFIRMED;
+
+	@Schema(description = "نوع کنسانتره لجن آندی (با سلنیوم / بدون سلنیوم)")
+	@Column(name = "C_ANODE_SLIME_TYPE", length = 50)
+	private String anodeSlimeType;
+
+	@Schema(description = "شناسه یا اطلاعیه عرضه در بورس کالا")
+	@Transient
+	private String imeOfferCode = "IME-OFFER-1405";
 
 	@OneToMany(mappedBy = "analysisMaster", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	private List<QCAnalysisItemModel> items = new ArrayList<>();

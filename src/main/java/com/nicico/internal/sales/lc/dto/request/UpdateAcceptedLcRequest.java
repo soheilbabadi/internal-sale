@@ -25,9 +25,9 @@ public class UpdateAcceptedLcRequest implements Serializable {
 	private Date lcDate;
 	@Schema(name = "شناسه بانک")
 	private Long tradingBankId;
-	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2027-10-01T00:00:00Z")
 	private Date lcExpiryDate;
-	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2027-10-01T00:00:00Z")
 	private Date settlementDueDate;
 	@Schema(name = "شناسه بانک گشایش اعتبار اسنادی")
 	private Long issuerBankId;

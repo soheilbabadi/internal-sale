@@ -11,6 +11,7 @@ import static com.nicico.internal.sales.util.date.Jalali.fromDate;
 public class DateUtility {
 
 	private static final ZoneOffset UTC = ZoneOffset.UTC;
+	private static final String MSG_INVALID_PERSIAN_DATE_FORMAT = "قالب تاریخ شمسی نامعتبر است. قالب مورد انتظار yyyy/MM/dd است، مقدار دریافتی: ";
 
 	private DateUtility() {
 	}
@@ -125,7 +126,7 @@ public class DateUtility {
 
 	public static int[] extractPersianDateParts(String persianDate) {
 		if (persianDate == null || !persianDate.matches("\\d{4}/\\d{2}/\\d{2}")) {
-			throw new IllegalArgumentException("Invalid Persian date format. Expected yyyy/MM/dd, got: " + persianDate);
+			throw new IllegalArgumentException(MSG_INVALID_PERSIAN_DATE_FORMAT + persianDate);
 		}
 		String[] parts = persianDate.split("/");
 		return new int[]{

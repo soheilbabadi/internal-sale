@@ -38,7 +38,6 @@ public class PMSLcResponseListener {
 	private void dispatchResponse(String message, String actionName) throws JsonProcessingException {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.LETTER_OF_CREDIT)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 
 		log.info("{}: {}", actionName, message);

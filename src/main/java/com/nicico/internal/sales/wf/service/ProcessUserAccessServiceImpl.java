@@ -25,6 +25,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Service
 public class ProcessUserAccessServiceImpl implements ProcessUserAccessService {
+	private static final String MSG_PROCESS_NOT_DEFINED = "این فرایند تعریف نشده است: ";
 	private final ProcessUserAccessRepository processUserAccessRepository;
 	private final ProcessUserAccessMapper processUserAccessMapper;
 	private final OAUserDAO oaUserDAO;
@@ -44,7 +45,8 @@ public class ProcessUserAccessServiceImpl implements ProcessUserAccessService {
 	@Override
 	public ProcessUserAccessDto.Info save(ProcessUserAccessRequest request) {
 		var workflow = workflowRepository.findByProcessTitleIgnoreCase(request.getProcessTitle().name()).orElseThrow();
-		var userInfo = oaUserDAO.findById(request.getUserId()).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("کاربر در سیستم ثب نشده است"));
+		var userInfo = oaUserDAO.findById(request.getUserId())
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("کاربر در سیستم ثب نشده است"));
 		var model = new ProcessUserAccessModel();
 		model.setProcessId(workflow.getId());
 		model.setProcessTitle(workflow.getProcessTitle());
@@ -86,7 +88,7 @@ public class ProcessUserAccessServiceImpl implements ProcessUserAccessService {
 				model.setProcessVariableTitle(processVar.getValue());
 			}
 			default ->
-					throw new InternalSaleCustomException.ValidationException("این فرایند تعریف نشده است: " + request.getProcessTitle());
+					throw new InternalSaleCustomException.ValidationException(MSG_PROCESS_NOT_DEFINED + request.getProcessTitle());
 		}
 		var existingAccess = processUserAccessRepository.findByProcessIdAndUserIdAndProcessVariable(
 				model.getProcessId(),
@@ -110,24 +112,6 @@ public class ProcessUserAccessServiceImpl implements ProcessUserAccessService {
 		processUserAccessRepository.deleteById(id);
 	}
 
-//	@Override
-//	public List<UserDataDto> getUserList(String fullName) {
-//		List<OAUser> users = fullName == null
-//				? oaUserDAO.findAll()
-//				: oaUserDAO.findByFullNameContains(fullName);
-//
-//		return users.stream()
-//				.filter(x -> x.getStatus() == EOAUserStatus.Enabled)
-//				.limit(20)
-//				.map(user -> new UserDataDto(
-//						user.getId(),
-//						user.getUsername(),
-//						user.getFullName() + " " + user.getNationalCode(),
-//						user.getNationalCode(),
-//						user.getStatus().name()))
-//				.toList();
-//	}
-
 	@Override
 	public List<UserDataDto> getUserList(String fullName) {
 		List<OAUser> users;
@@ -141,16 +125,11 @@ public class ProcessUserAccessServiceImpl implements ProcessUserAccessService {
 			);
 			users = oaUserDAO.findAll(spec);
 		}
-
-		return users.stream()
-				.filter(x -> x.getStatus() == EOAUserStatus.Enabled)
+		return users.stream().filter(x -> x.getStatus() == EOAUserStatus.Enabled)
 				.limit(20)
 				.map(user -> new UserDataDto(
-						user.getId(),
-						user.getUsername(),
-						user.getFullName() + " " + user.getNationalCode(),
-						user.getNationalCode(),
-						user.getStatus().name()))
+						user.getId(), user.getUsername(), user.getFullName() + " " + user.getNationalCode()
+						, user.getNationalCode(), user.getStatus().name()))
 				.toList();
 	}
 }

@@ -23,6 +23,12 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class CustomerContactServiceImpl implements CustomerContactService {
+	private static final String MSG_CUSTOMER_NOT_FOUND = "اطلاعات مشتری وجود ندارد";
+	private static final String MSG_ADDRESS_REQUIRED = "آدرس اجباری است";
+	private static final String MSG_EMAIL_REQUIRED = "ایمیل اجباری است";
+	private static final String MSG_MOBILE_REQUIRED = "شماره موبایل اجباری است";
+	private static final String MSG_POST_CODE_REQUIRED = "کد پستی اجباری است";
+
 	private final CustomerContactRepository repository;
 	private final CustomerContactMapper mapper;
 	private final CustomerRepository customerRepository;
@@ -32,7 +38,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 	public CustomerContactDto.Create save(CustomerContactDto.Create request) {
 		var customer = customerRepository.findById(request.getCustomerId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						"اطلاعات مشتری وجود ندارد"));
+						MSG_CUSTOMER_NOT_FOUND));
 		if (customer.getAddress() == null || customer.getEmail() == null || customer.getMobile() == null || customer.getPostCode() == null) {
 			request.setDefault(true);
 		}
@@ -73,19 +79,19 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 	public CustomerContactDto.Create update(Long id, CustomerContactDto.Create request) {
 		var customer = customerRepository.findById(request.getCustomerId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						"اطلاعات مشتری وجود ندارد"));
+						MSG_CUSTOMER_NOT_FOUND));
 
 		if (request.getAddress() == null) {
-			throw new InternalSaleCustomException.ValidationException("آدرس اجباری است");
+			throw new InternalSaleCustomException.ValidationException(MSG_ADDRESS_REQUIRED);
 		}
 		if (request.getEmail() == null) {
-			throw new InternalSaleCustomException.ValidationException("ایمیل اجباری است");
+			throw new InternalSaleCustomException.ValidationException(MSG_EMAIL_REQUIRED);
 		}
 		if (request.getMobile() == null) {
-			throw new InternalSaleCustomException.ValidationException("شماره موبایل اجباری است");
+			throw new InternalSaleCustomException.ValidationException(MSG_MOBILE_REQUIRED);
 		}
 		if (request.getPostCode() == null) {
-			throw new InternalSaleCustomException.ValidationException("کد پستی اجباری است");
+			throw new InternalSaleCustomException.ValidationException(MSG_POST_CODE_REQUIRED);
 		}
 
 		request.setAddress(TextUtility.reformatAddress(request.getAddress()));
@@ -142,7 +148,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 		repository.save(contact);
 		var customer = customerRepository.findById(contact.getCustomerId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						"اطلاعات مشتری وجود ندارد"));
+						MSG_CUSTOMER_NOT_FOUND));
 		customer.setAddress(contact.getAddress());
 		customer.setEmail(contact.getEmail());
 		customer.setPhone(contact.getPhone());

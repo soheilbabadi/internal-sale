@@ -1,6 +1,7 @@
 package com.nicico.internal.sales.schedule;
 
 
+import com.nicico.internal.sales.accounting.util.NationalCodeValidator;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.customer.service.CustomerService;
@@ -13,6 +14,10 @@ import com.nicico.internal.sales.gaam.service.GaamService;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.lc.service.LcService;
+import com.nicico.internal.sales.pms.service.PMExtraBillService;
+import com.nicico.internal.sales.pms.service.PMSGaamService;
+import com.nicico.internal.sales.pms.service.PMSLcService;
+import com.nicico.internal.sales.pms.service.PMSRemittanceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,21 +35,24 @@ public class NosaCodeScheduler {
 
 	private final LcRepository lcRepository;
 	private final LcService lcService;
-
 	private final GaamRepository gaamRepository;
 	private final GaamService gaamService;
-
 	private final ExtraBillRepository extraBillRepository;
 	private final ExtraBillService extraBillService;
-
 	private final CustomerRepository customerRepository;
 	private final CustomerService customerService;
+	private final PMSRemittanceService pmsRemittanceService;
+	private final PMSGaamService pmsGaamService;
+	private final PMExtraBillService pmExtraBillService;
+	private final PMSLcService pmsLcService;
 
 	@Value("${schedule.nosa.batch-size:50}")
 	private int batchSize;
 
 	@Value("${schedule.nosa.enabled}")
 	private boolean enabled;
+
+
 
 	/**
 	 * اسکجول ۱: تخصیص کد نوسا برای اعتبار اسنادی (LC)
@@ -268,6 +276,15 @@ public class NosaCodeScheduler {
 
 				for (CustomerModel customer : customers) {
 					try {
+						String normalizedNationalCode = NationalCodeValidator.normalize(customer.getNationalCode());
+						int len = normalizedNationalCode != null ? normalizedNationalCode.length() : 0;
+						if (len != 10 && len != 11) {
+							log.warn("Customer national code length is invalid (neither 10 nor 11 digits). Skipping assignment. id: {}, name: {}, nationalCode: {}, length: {}",
+									customer.getId(), customer.getName(), customer.getNationalCode(), len);
+							failCount++;
+							continue;
+						}
+
 						log.info("Assigning Nosa code for Customer id: {}, name: {}, nationalCode: {}",
 								customer.getId(), customer.getName(), customer.getNationalCode());
 						String nosaCode = customerService.saveAccDetailCode(customer.getId());

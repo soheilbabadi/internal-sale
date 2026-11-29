@@ -1,11 +1,13 @@
 package com.nicico.internal.sales.pms.service;
 
+import com.nicico.internal.sales.remittance.dto.RemittanceMasterDto;
+
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
 public interface PMSRemittanceService {
-	void create(Long remittanceId, String username, boolean resend) throws IOException;
+	void create(Long remittanceId, String username, boolean resend) ;
 
 	void update(Long remittanceId, String username) throws IOException;
 
@@ -16,4 +18,6 @@ public interface PMSRemittanceService {
 	                                      String issueDate,
 	                                      BigDecimal amount
 	);
+
+	List<RemittanceMasterDto.Info> fixRemittanceWithoutPmsId()  ;
 }

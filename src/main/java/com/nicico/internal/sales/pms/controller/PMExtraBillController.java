@@ -59,7 +59,7 @@ public class PMExtraBillController {
 	@GetMapping("/fix-null-pms")
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_LC')")
 	public ResponseEntity<List<ProformaBankBillDto.Info>> findRemittanceLcWithoutPmsId() {
-		return ResponseEntity.ok(service.findExtraBillWithoutPmsId());
+		return ResponseEntity.ok(service.fixExtraBillWithoutPmsId());
 	}
 
 }

@@ -264,6 +264,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)
@@ -314,6 +315,8 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 				ProformaReversalStatus.NORMAL,
 				BigDecimal.ZERO,
 				BigDecimal.ZERO
+				,
+				params.goodsBucketModel()
 		);
 
 		// تنظیم رابطه GoodItem به Detail
@@ -407,7 +410,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 			// Set common fields
 			detailModel.setFinalPrice(finalPrice);
 			detailModel.setExtraBillOfPercent(extraPercent);
-
+			detailModel.setDisputedDaysFee(BigDecimal.valueOf(3.58));
 			detailModel.setExtraBillOfExchangeAmount(extraAmount);
 		}
 	}
@@ -420,7 +423,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 				.goodId(calc.goodId())
 				.goodName(calc.goodName())
 				.unitId(calc.unitId())
-				.quantity(calc.quantity())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
 				.creditQuantity(calc.creditQuantity())
 				.unitPriceCredit(calc.unitPriceCredit())
 				.unitPriceCash(calc.unitPriceCash())

@@ -4,4 +4,6 @@ import com.nicico.internal.sales.proforma.dto.PerfomaCreateRequest;
 
 public interface GaamBoundProformaIssueService {
 	String create(PerfomaCreateRequest requestDto);
+
+
 }

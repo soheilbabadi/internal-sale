@@ -18,7 +18,7 @@ import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.proforma.service.ProformaContractService;
 import com.nicico.internal.sales.remittance.dto.RemittanceGoodItemDto;
 import com.nicico.internal.sales.remittance.dto.RemittanceMasterDto;
-import com.nicico.internal.sales.remittance.dto.RemittanceMasterMapper;
+import com.nicico.internal.sales.remittance.mapper.RemittanceMasterMapper;
 import com.nicico.internal.sales.remittance.mapper.RemittanceGoodItemMapper;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
 import lombok.RequiredArgsConstructor;

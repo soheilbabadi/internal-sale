@@ -35,7 +35,7 @@ public class BillingMasterModel extends BaseClassModel {
 	@Column(name = "C_SERIAL_NO", length = 50)
 	private String serialNo;
 
-	@Schema(description = "تاریخ صدور", name = "billingDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ صدور", name = "billingDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_BILLING_DATE")
 	private Date billingDate;
 	@Schema(description = "وزن نهایی", name = "totalFinalQuantity", example = "100000")

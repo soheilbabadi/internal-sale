@@ -51,13 +51,6 @@ public class PreciousMetalController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@Deprecated
-	@PreAuthorize("@secUtil.hasAuthority('D_INS_GOODS')")
-	@DeleteMapping("/{id}")
-	public ResponseEntity<HttpStatus> deleteOld(@PathVariable Long id) {
-		return delete(id);
-	}
-
 	@Operation(summary = "کالاهای قابل قبول به عنوان فلز گرانبها")
 	@GetMapping("/acceptable-goods")
 	public ResponseEntity<List<GoodsDTO.Info>> acceptableGoods() {

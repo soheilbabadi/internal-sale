@@ -20,6 +20,7 @@ public enum HavStatusEnum {
 	TAIID_KHATAMEH_HAVALEH(278, "در مرحله تاييد خاتمه حواله"),
 	KHATAMEH_BASTAN_HAVALEH(279, "خاتمه و بستن حواله");
 	@JsonValue
+	private static final String MSG_INVALID_ID = "شناسه وضعیت حواله نامعتبر است: ";
 	private final Integer id;
 	private final String status;
 
@@ -31,6 +32,6 @@ public enum HavStatusEnum {
 				return status;
 			}
 		}
-		throw new InternalSaleCustomException.ValidationException("Invalid HAV_STATUS id: " + id);
+		throw new InternalSaleCustomException.ValidationException(MSG_INVALID_ID + id);
 	}
 }

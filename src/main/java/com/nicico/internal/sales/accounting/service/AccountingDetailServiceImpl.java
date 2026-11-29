@@ -28,6 +28,7 @@ public class AccountingDetailServiceImpl implements AccountingDetailService {
 	private static final String MSG_COMPANY_NATIONAL_ID_REQUIRED = "شناسه ملی شرکت نمی تواند خالی باشد";
 	private static final String MSG_PARENT_ID_REQUIRED_FOR_CHILDREN = "شناسه والد برای دریافت زیرمجموعه‌ها الزامی است";
 	private static final String MSG_PARENT_CODE_REQUIRED_FOR_SEQUENCE = "کد والد برای تولید دنباله نمی‌تواند خالی باشد";
+	private static final String MSG_RETRY_INTERRUPTED = "تلاش مجدد قطع شد: ";
 	private static final String MSG_PERSON_INFO_REQUIRED = "کد ملی و نام و نام خانوادگی برای ایجاد تفصیلی شخص الزامی است";
 	private static final String MSG_PERSON_NATIONAL_CODE_INVALID = "کد ملی شخص نامعتبر است";
 	private static final String MSG_PERSON_NATIONAL_CODE_LENGTH_INVALID = "طول کد ملی شخص نامعتبر است";
@@ -728,7 +729,7 @@ public class AccountingDetailServiceImpl implements AccountingDetailService {
 						Thread.sleep(backoffDelayMs);
 					} catch (InterruptedException ie) {
 						Thread.currentThread().interrupt();
-						throw new InternalSaleCustomException.ApplicationServerException("Retry interrupted: " + ie.getMessage());
+						throw new InternalSaleCustomException.ApplicationServerException(MSG_RETRY_INTERRUPTED + ie.getMessage());
 					}
 				}
 			}

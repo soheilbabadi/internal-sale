@@ -19,9 +19,10 @@ public class ProformaBankBillRequest implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 9158835413259590123L;
 
-	@NotNull(message = "شناسه  نمی تواند خالی باشد")
+//	@NotNull(message = "شناسه  نمی تواند خالی باشد")
 	@Schema(description = "شناسه برات ثبت شده")
 	private Long id;
+
 	@NotNull(message = "شناسه بانک صادرکننده نمی تواند خالی باشد")
 	@Schema(description = "نام بانک صادر کننده برات")
 	private Long issuerBankId;

@@ -18,6 +18,8 @@ public class TextUtility {
 	private static final String ALPHANUMERIC_SPECIAL =
 			"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?";
 	private static final Random RANDOM = new SecureRandom();
+	private static final String MSG_LENGTH_MUST_BE_POSITIVE = "طول باید عددی مثبت باشد";
+	private static final String MSG_CHARSET_EMPTY = "مجموعه کاراکترها نمی‌تواند خالی یا تهی باشد";
 
 	private TextUtility() {
 		// Prevent instantiation
@@ -82,10 +84,10 @@ public class TextUtility {
 
 	public static String generateRandomString(int length, String characterSet) {
 		if (length <= 0) {
-			throw new InternalSaleCustomException.ValidationException("Length must be positive");
+			throw new InternalSaleCustomException.ValidationException(MSG_LENGTH_MUST_BE_POSITIVE);
 		}
 		if (characterSet == null || characterSet.isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException("Character set cannot be null or empty");
+			throw new InternalSaleCustomException.ValidationException(MSG_CHARSET_EMPTY);
 		}
 
 		StringBuilder sb = new StringBuilder(length);

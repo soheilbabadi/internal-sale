@@ -72,11 +72,14 @@ public class QCAnalysisMasterDto implements Serializable {
 	@Schema(description = "وضعیت نامه")
 	private QCAnalysisStatus status;
 
+	@Schema(description = "نوع کنسانتره لجن آندی (با سلنیوم / بدون سلنیوم)")
+	private String anodeSlimeType;
+
+	@Schema(description = "شناسه یا اطلاعیه عرضه در بورس کالا")
+	private String imeOfferCode;
+
 	@Schema(description = "توضیحات نامه")
 	private String description;
-
-	@Schema(description = "آیتم‌ها و ردیف‌های عیار و بشکه")
-	private List<QCAnalysisItemDto> items = new ArrayList<>();
 
 	@EqualsAndHashCode(callSuper = true)
 	@Data
@@ -130,16 +133,19 @@ public class QCAnalysisMasterDto implements Serializable {
 		@NotBlank(message = "تاریخ شمسی ثبت نامه الزامی است")
 		private String persianRegisterDate;
 
-		@NotNull(message = "تاریخ عرضه در بورس الزامی است")
+		@Schema(description = "تاریخ عرضه در بورس (میلادی)")
 		private Date offerDate;
 
-		@NotBlank(message = "تاریخ شمسی عرضه الزامی است")
+		@Schema(description = "تاریخ عرضه در بورس (شمسی)")
 		private String persianOfferDate;
 
 		private Long loadingPlaceId;
 		private String loadingPlace;
 
 		private QCAnalysisStatus status = QCAnalysisStatus.CONFIRMED;
+
+		@Schema(description = "شناسه یا اطلاعیه عرضه در بورس کالا")
+		private String imeOfferCode;
 
 		private String description;
 

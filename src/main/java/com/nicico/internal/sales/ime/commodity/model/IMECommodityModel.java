@@ -39,7 +39,7 @@ public class IMECommodityModel implements Serializable {
 	private String createdBy;
 	@Column(name = "C_LAST_MODIFIED_BY")
 	private String lastModifiedBy;
-	@Column(name = "COMMENT")
+	@Column(name = "\"COMMENT\"")
 	private String comment;
 	@Column(name = "CLOB_OPTIONS")
 	private String clobOptions;
@@ -48,4 +48,7 @@ public class IMECommodityModel implements Serializable {
 	private Date responseDate;
 	@Column(name = "MESSAGE_TEXT")
 	private String messageText;
+
+	@Column(name = "B_HAS_PRICE_ANALYSIS", nullable = false)
+	private Boolean hasPriceAnalysis = Boolean.FALSE;
 }

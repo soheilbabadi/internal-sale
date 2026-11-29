@@ -40,6 +40,7 @@ public class ExtraBillIssueServiceImpl implements ExtraBillIssueService {
 
 	@Override
 	public SearchDTO.SearchRs<ExtraBillIssueProviderDto.Info> search(SearchDTO.SearchRq request) {
+
 		return SearchUtil.search(repository, request, mapper::toDTO);
 	}
 

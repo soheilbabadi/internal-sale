@@ -38,6 +38,12 @@ public class ProcessServiceImpl implements ProcessService {
 	private final WorkflowRepository workflowRepository;
 	private final WorkflowMapper workflowMapper;
 
+//	private final PMExtraBillService pmExtraBillService;
+//	private final PMSGaamService pmsGaamService;
+//	private final PMSLcService pmsLcService;
+//	private final PMSProformaService pmsProformaService;
+//	private final PMSRemittanceService remittanceService;
+
 	@Override
 	public List<TaskInfo> getInstanceTasks(String processInstanceId) {
 		if (!TextUtility.isValidUUID(processInstanceId)) return null;
@@ -48,23 +54,28 @@ public class ProcessServiceImpl implements ProcessService {
 
 	@Override
 	public void rejectTask(String taskId) {
-
-		try {
 			var taskDetail = bpmsClientService.getTaskDetail(taskId);
 			ReviewTaskRequest reviewTaskRequest = new ReviewTaskRequest();
 			reviewTaskRequest.setTaskId(taskId);
 			reviewTaskRequest.setProcessInstanceId(taskDetail.getProcessInstanceId());
 			reviewTaskRequest.setUserId(String.valueOf(SecurityUtil.getUserId()));
 			reviewTaskRequest.setApprove(false);
+			bpmsClientService.reviewTask(reviewTaskRequest);
 
-			bpmsClientService.reviewTask(reviewTaskRequest);
-		} catch (Exception e) {
-			ReviewTaskRequest reviewTaskRequest = new ReviewTaskRequest();
-			reviewTaskRequest.setTaskId(taskId);
-			reviewTaskRequest.setUserId(String.valueOf(SecurityUtil.getUserId()));
-			reviewTaskRequest.setApprove(false);
-			bpmsClientService.reviewTask(reviewTaskRequest);
-		}
+
+	}
+
+
+	@Override
+	public void approveTask(String taskId) {
+		var taskDetail = bpmsClientService.getTaskDetail(taskId);
+		ReviewTaskRequest reviewTaskRequest = new ReviewTaskRequest();
+		reviewTaskRequest.setTaskId(taskId);
+		reviewTaskRequest.setProcessInstanceId(taskDetail.getProcessInstanceId());
+		reviewTaskRequest.setUserId(String.valueOf(SecurityUtil.getUserId()));
+		reviewTaskRequest.setApprove(true);
+		bpmsClientService.reviewTask(reviewTaskRequest);
+
 
 	}
 
@@ -74,31 +85,9 @@ public class ProcessServiceImpl implements ProcessService {
 		taskSearchDto.setUserIds(List.of(currentUserId));
 		taskSearchDto.setTenantId("internal-sales");
 		taskSearchDto.setWithLastComment(false);
-
 		return bpmsClientService.infiniteSearchTask(taskSearchDto, page, size);
 	}
 
-	//	@Override
-//	public GridDTO searchTaskInbox(TaskSearchDto taskSearchDto, int page, int size) {
-//		String currentUserId = SecurityUtil.getUserId().toString();
-//		taskSearchDto.setUserIds(List.of(currentUserId));
-//		taskSearchDto.setWithLastComment(false);
-//		GridDTO result = bpmsClientService.infiniteSearchTask(taskSearchDto, page, size);
-//		if (result == null || result.getData() == null) return null;
-//		String marker = "ثبت پیش فاکتور";
-//		result.getData().removeIf(task -> {
-//			String name = task.getName();
-//			if (!name.contains(marker)) return false;
-//			Map<?, ?> details = task.getInstanceDetails();
-//			if (details != null) {
-//				Object starterObj = details.get("starter");
-//				String starter = starterObj == null ? null : starterObj.toString();
-//				return !currentUserId.equals(starter);
-//			}
-//			return true;
-//		});
-//		return result.getData().isEmpty() ? null : result;
-//	}
 	@SuppressWarnings("unchecked")
 	@Override
 	public List<Map<String, Object>> searchProcess(Pageable pageable) {
@@ -174,7 +163,8 @@ public class ProcessServiceImpl implements ProcessService {
 	public Map<String, List<UserTaskReportDTO>> getUserTasksReport(String processInstanceId) {
 		if (!TextUtility.isValidUUID(processInstanceId)) return null;
 		var report = bpmsClientService.getUserTasksReport(List.of(processInstanceId));
-		report.values().forEach(taskList -> taskList.forEach(task -> oaUserDAO.findById(Long.valueOf(task.getAssignee())).ifPresent(user -> task.setAssignee(user.getFullName()))));
+		report.values().forEach(taskList -> taskList.forEach(task -> oaUserDAO.findById(Long.valueOf(task.getAssignee()))
+				.ifPresent(user -> task.setAssignee(user.getFullName()))));
 		return report;
 	}
 

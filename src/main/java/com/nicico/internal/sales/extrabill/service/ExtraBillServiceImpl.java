@@ -24,6 +24,7 @@ import com.nicico.internal.sales.lc.enums.LcCancellationReason;
 import com.nicico.internal.sales.lc.service.CreditHelper;
 import com.nicico.internal.sales.nosa.NosaCodeService;
 import com.nicico.internal.sales.notification.service.NotificationService;
+import com.nicico.internal.sales.pms.service.PMExtraBillService;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
@@ -90,18 +91,15 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 	private final NosaCodeService nosaCodeService;
 	private final ExtraBillStepDetector extraBillStepDetector;
 	private final ProcessHistoryService processHistoryService;
+	private final PMExtraBillService pmExtraBillService;
 
 
 	@Value("${schedule.nosa.enabled}")
 	private boolean isSchedule;
 
-
-	// ==================== PROFORMA CREATION ====================
-
-	// ==================== BANK BILL CRUD ====================
-
 	@Override
 	public SearchDTO.SearchRs<ProformaBankBillDto.Info> search(SearchDTO.SearchRq request) {
+		extraBillRepository.deleteCanceledExtraBills();
 		return SearchUtil.search(extraBillRepository, request, mapper::toDTO);
 	}
 
@@ -125,7 +123,7 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 	}
 
 	private ExtraBankBillModel prepareExtraBankBill(ProformaBankBillRequest request) {
-		validateProformaBankBillRequest(request);
+//		validateProformaBankBillRequest(request);
 		var issuerBank = issuingBankRepository.findById(request.getIssuerBankId()).orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_BANK_NOT_FOUND));
 		var agentBank = baseBankRepository.findById(request.getAgentBankId()).orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_AGENT_BANK_NOT_FOUND));
 
@@ -164,8 +162,7 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 		log.debug("Saving extra bill for detailId: {}", request.getProformaDetailId());
 
 		// Validate mandatory fields
-		validateProformaBankBillRequest(request);
-
+		//validateProformaBankBillRequest(request);
 
 		var model = prepareExtraBankBill(request);
 		extraBillRepository.saveAndFlush(model);
@@ -176,8 +173,7 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 
 	@Override
 	public List<ProformaBankBillDto.Info> getByMasterId(Long proformaMasterId) {
-
-		extraBillStepDetector.updateAllAcknowledgments();
+//		extraBillStepDetector.updateAllAcknowledgments();
 
 		return extraBillRepository.findAllByProformaMasterId(proformaMasterId).stream()
 				.map(mapper::toDTO)
@@ -186,6 +182,9 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 	// ==================== PRIVATE HELPER METHODS ====================
 
 	private void validateProformaBankBillRequest(ProformaBankBillRequest request) {
+
+
+
 		ProformaDetailModel detail = proformaDetailRepository.findById(request.getProformaDetailId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_PROFORMA_DETAIL_NOT_FOUND));
 
@@ -259,9 +258,6 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 		sendExtraBillBrokerReckoningEmail(emailRequest, emailContent);
 	}
 
-	/**
-	 * علامت گذاری تمام برات های مرتبط با یک قرارداد به عنوان تسویه شده
-	 */
 	private void markAllBillsAsReckoning(Long proformaMasterId) {
 		List<ExtraBankBillModel> billItems = extraBillRepository.findAllByProformaMasterId(proformaMasterId);
 

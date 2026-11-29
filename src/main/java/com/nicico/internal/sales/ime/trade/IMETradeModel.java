@@ -23,7 +23,8 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Data
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
-		        SELECT *
+
+    SELECT *
 		FROM (
 		    SELECT q.*,
 		           ROW_NUMBER() OVER (PARTITION BY q.ID ORDER BY q.ID) rn
@@ -53,11 +54,10 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		            GROUP BY CONTRACT_NO, CONTRACT_DETAIL_NO
 		        ) trade_settlement
 		        ON trade.CONTRACT_NO = trade_settlement.CONTRACT_NO
-		        AND trade.CONTRACT_DETAIL_NO = trade_settlement.CONTRACT_DETAIL_NO
-		
 		    ) q
 		)
 		WHERE rn = 1
+
 		""")
 public class IMETradeModel implements Serializable {
 	@Serial

@@ -13,6 +13,7 @@ import com.nicico.internal.sales.remittance.enums.RemittanceSourceType;
 import com.nicico.internal.sales.remittance.service.RemittanceDataProvider;
 import com.nicico.internal.sales.remittance.service.RemittanceService;
 import com.nicico.internal.sales.remittance.service.RemittanceTaxService;
+import com.nicico.internal.sales.util.date.DateUtility;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 
@@ -92,19 +94,20 @@ public class RemittanceController {
 
 	@PostMapping("/delivery-deadline")
 	public ResponseEntity<Date> calculateDeliveryDeadlineProforma(@RequestBody RemittanceCreateDto createDto) {
-		if (createDto.getSourceType() == RemittanceSourceType.TRADE) {
-			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineTrade(createDto));
-		} else {
-			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadlineProforma(createDto));
-		}
 
+			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadline(createDto));
+
+	}
+
+	@PostMapping("/validity-date")
+	public ResponseEntity<?> calculateValidityDate() {
+		return ResponseEntity.ok(DateUtility.toDate(LocalDate.now().plusDays(30)));
 	}
 
 	@GetMapping(value = "/export/{remittanceId}")
 	public ResponseEntity<byte[]> exportRemittanceDoc(@PathVariable Long remittanceId) {
 		return ResponseEntity.ok(fmsDocumentService.getOrCreateRemittancePdf(remittanceId).getContent());
 	}
-
 
 	@GetMapping("/get-by-contract-number/{contractNo}")
 	public ResponseEntity<List<RemittanceMasterDto.Info>> getByContractNo(@PathVariable Long contractNo) {

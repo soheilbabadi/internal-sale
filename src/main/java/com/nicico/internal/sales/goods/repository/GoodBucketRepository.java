@@ -16,10 +16,13 @@ public interface GoodBucketRepository extends JpaRepository<GoodsBucketModel, Lo
 
 	List<GoodsBucketModel> findAllByGoodIdOrderByIdDesc(Long goodId);
 
-	@Query("SELECT g FROM GoodsBucketModel g " +
-			"WHERE g.goodId = :goodId " +
-			"AND TRUNC(g.startDate) <= TRUNC(:date) " +
-			"AND (g.expireDate IS NULL OR TRUNC(g.expireDate) >= TRUNC(:date)) " +
-			"ORDER BY g.id DESC")
+	@Query(value = """
+			SELECT g.*
+			         FROM T_INS_GOODS_BUCKET g
+			         WHERE g.N_GOOD_ID = :goodId
+			         AND TRUNC(g.D_START_DATE) <= TRUNC(:date)
+			         AND (g.D_EXPIRE_DATE IS NULL OR TRUNC(g.D_EXPIRE_DATE) >= TRUNC(:date))
+			         ORDER BY g.ID DESC
+			""", nativeQuery = true)
 	List<GoodsBucketModel> findActiveByGoodIdAndDate(@Param("goodId") Long goodId, @Param("date") Date date);
 }

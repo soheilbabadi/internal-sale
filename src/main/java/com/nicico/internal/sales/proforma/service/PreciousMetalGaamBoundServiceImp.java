@@ -205,6 +205,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)
@@ -246,6 +247,8 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 				ProformaReversalStatus.NORMAL,
 				BigDecimal.ZERO,
 				BigDecimal.ZERO
+				,
+				params.goodsBucketModel()
 		);
 		goodItems.forEach(goodItem -> goodItem.setProformaDetailModel(detailModel));
 		calculateAndSetExtraAmount(detailModel, detailTotals.finalAmount(), params.saleConditionModel());
@@ -293,6 +296,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 			detailModel.setFinalPrice(finalPrice);
 			detailModel.setExtraBillOfPercent(extraPercent);
 			detailModel.setExtraBillOfExchangeAmount(extraAmount);
+			detailModel.setDisputedDaysFee(BigDecimal.valueOf(3.58));
 		}
 	}
 
@@ -301,7 +305,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 				.goodId(calc.goodId())
 				.goodName(calc.goodName())
 				.unitId(calc.unitId())
-				.quantity(calc.quantity())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
 				.creditQuantity(calc.creditQuantity())
 				.unitPriceCredit(calc.unitPriceCredit())
 				.unitPriceCash(calc.unitPriceCash())

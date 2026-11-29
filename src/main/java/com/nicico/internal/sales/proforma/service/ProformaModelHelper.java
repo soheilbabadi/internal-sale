@@ -92,17 +92,17 @@ public final class ProformaModelHelper {
 				.distinct()
 				.collect(Collectors.toCollection(ArrayList::new));
 	}
-
 	public static Totals calculateTotals(List<ProformaDetailModel> detailModels) {
 		if (detailModels == null || detailModels.isEmpty()) {
-			return new Totals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+			return new Totals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 		}
 		return new Totals(
-				sum(detailModels, ProformaGoodItemModel::getCashAmount),
+				sum(detailModels, ProformaGoodItemModel::getCashAmount).setScale(0, RoundingMode.HALF_UP),
 				sum(detailModels, ProformaGoodItemModel::getQuantity),
-				sum(detailModels, ProformaGoodItemModel::getCreditAmount),
-				sum(detailModels, ProformaGoodItemModel::getVatAmount),
-				sum(detailModels, ProformaGoodItemModel::getFinalAmount)
+				sum(detailModels, ProformaGoodItemModel::getCreditAmount).setScale(0, RoundingMode.HALF_UP),
+				sum(detailModels, ProformaGoodItemModel::getVatAmount).setScale(0, RoundingMode.HALF_UP),
+				sum(detailModels, ProformaGoodItemModel::getFinalAmount).setScale(0, RoundingMode.HALF_UP),
+				sumDetailField(detailModels, ProformaDetailModel::getCreditPart).setScale(0, RoundingMode.HALF_UP)
 		);
 	}
 
@@ -111,7 +111,7 @@ public final class ProformaModelHelper {
 			java.util.function.Predicate<ProformaDetailModel> filter) {
 
 		if (detailModels == null || detailModels.isEmpty()) {
-			return new Totals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+			return new Totals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 		}
 		List<ProformaDetailModel> filtered = detailModels.stream()
 				.filter(filter)
@@ -122,16 +122,30 @@ public final class ProformaModelHelper {
 	public static DetailTotals calculateDetailTotals(List<ProformaGoodItemModel> goodItems) {
 		if (goodItems == null || goodItems.isEmpty()) {
 			return new DetailTotals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-					BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+					BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 		}
 		return new DetailTotals(
-				sumItems(goodItems, ProformaGoodItemModel::getTotalAmount),
-				sumItems(goodItems, ProformaGoodItemModel::getVatAmount),
-				sumItems(goodItems, ProformaGoodItemModel::getFinalAmount),
-				sumItems(goodItems, ProformaGoodItemModel::getCashAmount),
-				sumItems(goodItems, ProformaGoodItemModel::getCreditAmount),
-				sumItems(goodItems, ProformaGoodItemModel::getQuantity)
+				sumItems(goodItems, ProformaGoodItemModel::getTotalAmount).setScale(0, RoundingMode.HALF_UP),
+				sumItems(goodItems, ProformaGoodItemModel::getVatAmount).setScale(0, RoundingMode.HALF_UP),
+				sumItems(goodItems, ProformaGoodItemModel::getFinalAmount).setScale(0, RoundingMode.HALF_UP),
+				sumItems(goodItems, ProformaGoodItemModel::getCashAmount).setScale(0, RoundingMode.HALF_UP),
+				sumItems(goodItems, ProformaGoodItemModel::getCreditAmount).setScale(0, RoundingMode.HALF_UP),
+				sumItems(goodItems, ProformaGoodItemModel::getQuantity),
+				sumItems(goodItems, ProformaGoodItemModel::getCreditAmount)
+						.add(sumItems(goodItems, ProformaGoodItemModel::getVatCreditAmount))
+						.setScale(0, RoundingMode.HALF_UP)
 		);
+	}
+ 	/**
+	 * تعیین مقدار N_QUANTITY آیتم بر اساس N_NET_QUANTITY:
+	 * اگر N_NET_QUANTITY بزرگتر از صفر باشد از آن استفاده می شود،
+	 * در غیر این صورت (نال یا صفر) N_QUANTITY اولیه باقی می ماند.
+	 */
+	public static BigDecimal resolveItemQuantity(BigDecimal quantity, BigDecimal netQuantity) {
+		if (netQuantity != null && netQuantity.compareTo(ZERO) > 0) {
+			return netQuantity;
+		}
+		return quantity;
 	}
 
 	public static CashGoodItemCalculation calculateCashGoodItem(
@@ -208,7 +222,15 @@ public final class ProformaModelHelper {
 	}
 
 	public static PreciousGoodItemCalculation calculatePreciousGoodItem(
-			IMETradeModel tradeModel, GoodsBucketModel goodsBucketModel, BigDecimal vat, double netWeight, double totalWeight, boolean cashPercentTotal, Long goodId, String goodName, String lotNumber) {
+			IMETradeModel tradeModel,
+			GoodsBucketModel goodsBucketModel,
+			BigDecimal vat,
+			double netWeight,
+			double totalWeight,
+			boolean cashPercentTotal,
+			Long goodId,
+			String goodName,
+			String lotNumber) {
 
 		double vatRate = vat.doubleValue() / 100;
 		long unitPrice = Math.round(tradeModel.getUnitPrice());
@@ -217,8 +239,6 @@ public final class ProformaModelHelper {
 		double creditPercentage;
 		double cashQuantity;
 		double creditQuantity;
-		long cashAmount;
-		long vatCashAmount;
 
 		if (cashPercentTotal) {
 			cashPercentage = 100.0;
@@ -231,16 +251,20 @@ public final class ProformaModelHelper {
 			cashQuantity = netWeight * (cashPercentage / 100.0);
 			creditQuantity = netWeight - cashQuantity;
 		}
-		cashAmount = Math.round(cashQuantity * unitPrice);
-		vatCashAmount = Math.round(vatRate * cashAmount);
 
-		long creditAmount = Math.round(creditQuantity * unitPrice);
+		// کمیسیون باید قبل از محاسبهٔ مبلغ اعتباری اعمال شود
+		//double additionalValue = (goodsBucketModel.getCommission() + 100) / 100.0;
+		long unitPriceCredit = unitPrice;
+
+		long cashAmount = Math.round(cashQuantity * unitPrice);
+		long vatCashAmount = Math.round(vatRate * cashAmount);
+
+		long creditAmount = Math.round(creditQuantity * unitPriceCredit);
 		long vatCreditAmount = Math.round(vatRate * creditAmount);
+
 		long vatAmount = vatCreditAmount + vatCashAmount;
 		long totalAmount = cashAmount + creditAmount;
 		long finalAmount = totalAmount + vatAmount;
-		double additionalValue = (goodsBucketModel.getCommission() + 100) / 100.0;
-		long unitPriceCredit = (long) Math.ceil(unitPrice * additionalValue);
 
 		return new PreciousGoodItemCalculation(
 				goodId,
@@ -449,11 +473,16 @@ public final class ProformaModelHelper {
 			String contractDate,
 			ProformaReversalStatus reversalStatus,
 			BigDecimal extraBillOfPercent,
-			BigDecimal extraBillOfExchangeAmount) {
+			BigDecimal extraBillOfExchangeAmount, GoodsBucketModel goodsBucketModel) {
 
 		long gaamcount = 0L;
+		BigDecimal disputedDaysFee = BigDecimal.ZERO;
 		if (proformaIssueType == ProformaIssueType.GAM_BONDS) {
 			gaamcount = detailTotals.finalAmount().divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).longValue();
+			disputedDaysFee = saleConditionModel.getDisputedDaysFee();
+		}
+		if (proformaIssueType == ProformaIssueType.EXTRA_BILL_OF_EXCHANGE) {
+			disputedDaysFee = saleConditionModel.getDisputedDaysFee();
 		}
 		return ProformaDetailModel.builder()
 				.proformaGoodItemModels(goodItems)
@@ -469,7 +498,10 @@ public final class ProformaModelHelper {
 				.totalAmount(detailTotals.totalAmount())
 				.finalPrice(detailTotals.finalAmount())
 				.vatAmount(detailTotals.vatAmount())
+				.creditPart(detailTotals.creditPart())
 				.saleType(SaleType.EXWORKS)
+				.saleConditionId(saleConditionModel.getId())
+				.goodsBucketId(goodsBucketModel.getId())
 				.settlementType(SettlementType.UNKNOWN.name())
 				.proformaIssueType(proformaIssueType)
 				.orderDate(orderDate)
@@ -478,6 +510,7 @@ public final class ProformaModelHelper {
 				.extraBillOfPercent(extraBillOfPercent != null ? extraBillOfPercent : BigDecimal.ZERO)
 				.extraBillOfExchangeAmount(extraBillOfExchangeAmount != null ? extraBillOfExchangeAmount : BigDecimal.ZERO)
 				.gamCertificateCount(gaamcount)
+				.disputedDaysFee(disputedDaysFee)
 				.build();
 	}
 	// ==================== CONVERSION METHODS ====================
@@ -629,46 +662,40 @@ public final class ProformaModelHelper {
 	}
 
 	// ==================== MASTER VALIDATION ====================
-
-	/**
-	 * جمع آوری مقادیر از لیست ProformaDetailModel ها و گرد کردن با RoundingMode.HALF_UP
-	 * اگر اعشار 0.5 یا بیشتر باشد، بالا گرد می شود
-	 * اگر اعشار 0.4 یا کمتر باشد، پایین گرد می شود
-	 */
 	private static BigDecimal sum(List<ProformaDetailModel> detailModels,
 	                              Function<ProformaGoodItemModel, BigDecimal> extractor) {
 		if (detailModels == null || detailModels.isEmpty()) {
 			return BigDecimal.ZERO;
 		}
-		BigDecimal result = detailModels.stream()
+		return detailModels.stream()
 				.filter(detail -> detail.getProformaGoodItemModels() != null)
 				.flatMap(detail -> detail.getProformaGoodItemModels().stream())
 				.map(extractor)
 				.filter(Objects::nonNull)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
-
-		// گرد کردن با HALF_UP به عدد صحیح (0 رقم اعشار)
-		return result.setScale(0, RoundingMode.HALF_UP);
 	}
 
-	/**
-	 * جمع آوری مقادیر از لیست ProformaGoodItemModel ها و گرد کردن با RoundingMode.HALF_UP
-	 * اگر اعشار 0.5 یا بیشتر باشد، بالا گرد می شود
-	 * اگر اعشار 0.4 یا کمتر باشد، پایین گرد می شود
-	 */
 	private static BigDecimal sumItems(List<ProformaGoodItemModel> goodItems,
 	                                   Function<ProformaGoodItemModel, BigDecimal> extractor) {
 		if (goodItems == null || goodItems.isEmpty()) {
 			return BigDecimal.ZERO;
 		}
-		BigDecimal result = goodItems.stream()
+		return goodItems.stream()
 				.map(extractor)
 				.filter(Objects::nonNull)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
-
-		return result.setScale(0, RoundingMode.HALF_UP);
 	}
-
+	// مبلغ سهم اعتباری Master = جمع ستون N_CREDIT_PART مربوط به Detail های آن
+	private static BigDecimal sumDetailField(List<ProformaDetailModel> detailModels,
+	                                         Function<ProformaDetailModel, BigDecimal> extractor) {
+		if (detailModels == null || detailModels.isEmpty()) {
+			return BigDecimal.ZERO;
+		}
+		return detailModels.stream()
+				.map(extractor)
+				.filter(Objects::nonNull)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
 	// ==================== SAVE METHODS ====================
 
 	/**
@@ -720,7 +747,8 @@ public final class ProformaModelHelper {
 	                     BigDecimal totalQuantity,
 	                     BigDecimal totalCreditAmount,
 	                     BigDecimal totalVatAmount,
-	                     BigDecimal totalFinalAmount) {
+	                     BigDecimal totalFinalAmount,
+	                     BigDecimal totalCreditPart) {
 	}
 
 	public record DetailTotals(BigDecimal totalAmount,
@@ -728,7 +756,8 @@ public final class ProformaModelHelper {
 	                           BigDecimal finalAmount,
 	                           BigDecimal cashAmount,
 	                           BigDecimal creditAmount,
-	                           BigDecimal quantity) {
+	                           BigDecimal quantity,
+	                           BigDecimal creditPart) {
 	}
 
 	public record CashGoodItemCalculation(

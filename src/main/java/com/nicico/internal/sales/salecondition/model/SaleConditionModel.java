@@ -58,4 +58,8 @@ public class SaleConditionModel extends BaseClassModel {
 	@Column(name = "N_EXTRA_GAM_CERTIFICATE_PERCENT", precision = 10, scale = 2, columnDefinition = "NUMBER(10,2) DEFAULT 0")
 	@Builder.Default
 	private BigDecimal extraGamCertificatePercent = BigDecimal.ZERO;
+
+	@Column(name = "N_DISPUTED_DAYS_FEE", precision = 10, scale = 2)
+	@Builder.Default
+	private BigDecimal disputedDaysFee=BigDecimal.ZERO;
 }

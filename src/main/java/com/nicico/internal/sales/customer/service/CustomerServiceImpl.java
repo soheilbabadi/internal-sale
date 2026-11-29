@@ -32,6 +32,8 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class CustomerServiceImpl implements CustomerService {
+	private static final String MSG_CUSTOMER_NOT_FOUND = "اطلاعات مشتری پیدا نشد";
+	private static final String MSG_NATIONAL_CODE_REQUIRED = "شناسه یا کد ملی مشتری نمی تواند خالی باشد";
 	private final CustomerRepository customerRepository;
 	private final CustomerMapper customerMapper;
 	private final TradeExtractService tradeExtractService;
@@ -53,7 +55,7 @@ public class CustomerServiceImpl implements CustomerService {
 
 		var model = customerRepository.findById(id)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						"اطلاعات مشتری پیدا نشد"));
+						MSG_CUSTOMER_NOT_FOUND));
 		BeanUtils.copyProperties(request, model, "id");
 		model.setLastModifiedDate(new Date());
 		model.setLastModifiedBy(SecurityUtil.getUsername());
@@ -115,10 +117,10 @@ public class CustomerServiceImpl implements CustomerService {
 	public String saveAccDetailCode(Long id) {
 		var model = customerRepository.findById(id)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						"اطلاعات مشتری پیدا نشد"));
+						MSG_CUSTOMER_NOT_FOUND));
 
 		if (StringUtils.isBlank(model.getNationalCode())) {
-			throw new InternalSaleCustomException.ValidationException("شناسه یا کد ملی مشتری نمی تواند خالی باشد");
+			throw new InternalSaleCustomException.ValidationException(MSG_NATIONAL_CODE_REQUIRED);
 		}
 
 		String normalizedNationalCode = NationalCodeValidator.normalize(model.getNationalCode());

@@ -1,13 +1,16 @@
 package com.nicico.internal.sales.pms.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.common.properties.PMSProperties;
 import com.nicico.internal.sales.common.properties.RabbitConfigPMSProperties;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.export.dto.ExportNotificationConfigDto;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
+import com.nicico.internal.sales.export.service.ExportNotificationConfigService;
 import com.nicico.internal.sales.export.service.FmsDocumentService;
 import com.nicico.internal.sales.goods.model.PmsMappingModel;
 import com.nicico.internal.sales.goods.repository.PmsMappingRepository;
@@ -37,6 +40,8 @@ import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
+import com.nicico.internal.sales.remittance.dto.RemittanceMasterDto;
+import com.nicico.internal.sales.remittance.mapper.RemittanceMasterMapper;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
 import com.nicico.internal.sales.util.date.DateUtility;
@@ -46,7 +51,6 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
@@ -73,6 +77,12 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private static final String PDF_EXTENSION = ".pdf";
 	private static final String FILE_NAME_PREFIX_REMITTANCE = "remittance_";
 	private static final String MERGE_PARAM = "merge";
+	private static final String MSG_LOGISTICS_REGISTRATION_FAILED = "امکان ثبت در سیستم لجستیک وجود ندارد";
+	private static final String ERR_PMS_GROUP_CODE_NOT_FOUND = "کد گروه حواله PMS یافت نشد برای: ";
+	private static final String ERR_GOODS_NAME_NULL = "نام کالا (goodsName) نمی‌تواند خالی باشد";
+	private static final String ERR_ISSUE_DATE_NULL = "تاریخ صدور (issueDate) PMS نمی‌تواند خالی باشد";
+	private static final String ERR_AMOUNT_NULL = "مبلغ (amount) PMS نمی‌تواند خالی باشد";
+	private static final String MSG_CUSTOMER_NOT_FOUND_BY_ID = "مشتری با شناسه %s وجود ندارد";
 	private static final String FILES_PARAM = "files";
 	private static final String TRUE = "true";
 	private static final String CONFIG_NOT_FOUND_MESSAGE = "تنظیمات پیکربندی وجود ندارد";
@@ -99,6 +109,9 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
 	private final PmsRemittanceRepository pmsRemittanceRepository;
 	private final FmsDocumentService fmsDocumentService;
+	private final RemittanceMasterMapper remittanceMasterMapper;
+	private final ExportNotificationConfigService exportNotificationConfigService;
+
 	@Value("${nicico.pdf-api}")
 	private String pdfConvertorUrl;
 	@Value("${nicico.bcc-address}")
@@ -107,8 +120,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private String lcBccAddress;
 
 	@Override
-	@Transactional(readOnly = true)
-	public void create(Long remittanceId, String username, boolean resend) throws IOException {
+	public void create(Long remittanceId, String username, boolean resend)  {
 
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.SALES_SLIP)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
@@ -308,23 +320,23 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				errors.add(MessageFormat.format("no customer found in pms for customerEconomicCode {0}  customerNationalCode {1}", customerEconomicCode, customerNationalCode));
 			}
 		} catch (Exception exception) {
-			throw new InternalSaleCustomException.ValidationException("امکان ثبت در سیستم لجستیک وجود ندارد", List.of(exception.getMessage()));
+			throw new InternalSaleCustomException.ValidationException(MSG_LOGISTICS_REGISTRATION_FAILED, List.of(exception.getMessage()));
 		}
 		if (goodsName == null) {
-			errors.add("goodsName can not be null");
+			errors.add(ERR_GOODS_NAME_NULL);
 		}
 		Long pmsGoodsId = goodsService.findPmsIdByGoodName(goodsName);
 		if (pmsMappingRepository.findById(pmsGoodsId).isEmpty()) {
 			errors.add(MessageFormat.format("please add pms goods unit id in T_INS_PMS_IME_MAPPING for goods {0} with goods id {1}", goodsName, pmsGoodsId));
 		}
 		if (issueDate == null) {
-			errors.add("pms issueDate can not be null");
+			errors.add(ERR_ISSUE_DATE_NULL);
 		}
 		if (amount == null) {
-			errors.add("pms amount can not be null");
+			errors.add(ERR_AMOUNT_NULL);
 		}
 		if (!errors.isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException("امکان ثبت در سیستم لجستیک وجود ندارد", errors);
+			throw new InternalSaleCustomException.ValidationException(MSG_LOGISTICS_REGISTRATION_FAILED, errors);
 		}
 
 	}
@@ -347,7 +359,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				return 1;
 			}
 			default ->
-					throw new InternalSaleCustomException.ResourceNotFoundException("no pms remittance group code found for  " + proformaIssueType.getValue());
+					throw new InternalSaleCustomException.ResourceNotFoundException(ERR_PMS_GROUP_CODE_NOT_FOUND + proformaIssueType.getValue());
 
 		}
 	}
@@ -453,4 +465,18 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				masterModel.getContractDate());
 	}
 
+	@Override
+	public List<RemittanceMasterDto.Info> fixRemittanceWithoutPmsId()   {
+		ExportNotificationConfigDto.Info info= exportNotificationConfigService.getSalesSlipConfig();
+		if (!info.getSendPms())  return null;
+		List<RemittanceMasterModel> all = remittanceMasterRepository.findAllWithNullPms();
+		String username = SecurityUtil.getUsername();
+		for (RemittanceMasterModel model : all) {
+			Long proformaMasterId = model.getProformaMasterId();
+			create(proformaMasterId, username, false);
+		}
+		return all.stream()
+				.map(remittanceMasterMapper::toDTO)
+				.toList();
+	}
 }

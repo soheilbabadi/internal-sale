@@ -31,7 +31,7 @@ public class BillingServiceImpl {
 	private static final String EMPTY_STRING = "";
 	private static final String DEFAULT_PLACEHOLDER = "-";
 	private static final String MSG_BILLING_NOT_FOUND = "صورتحساب وجود ندارد";
-	private static final String MSG_PROFORMA_LC_ISSUE_NOT_FOUND = "Proforma LC Issue not found for the given ID";
+	private static final String MSG_PROFORMA_LC_ISSUE_NOT_FOUND = "اعتبار اسنادی مربوط به پیش فاکتور برای شناسه داده شده یافت نشد";
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 	private final RemittanceMasterRepository remittanceMasterRepository;
 	private final VatRepository vatRepository;

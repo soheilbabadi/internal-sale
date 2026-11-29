@@ -29,10 +29,10 @@ public class RemittanceMasterDto implements Serializable {
 	@Schema(description = "شماره حواله", name = "remittanceNumber", example = "RM123456789")
 	private String remittanceNumber;
 
-	@Schema(description = "تاریخ حواله", name = "remittanceDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ حواله", name = "remittanceDate", example = "2027-10-01T00:00:00Z")
 	private Date remittanceDate;
 
-	@Schema(description = "تاریخ اعتبار", name = "validityDate", example = "2023-12-31T00:00:00Z")
+	@Schema(description = "تاریخ اعتبار", name = "validityDate", example = "2027-12-31T00:00:00Z")
 	private Date validityDate;
 
 	@Schema(description = "شناسه مشتری", name = "customerId", example = "12345")
@@ -71,7 +71,7 @@ public class RemittanceMasterDto implements Serializable {
 	@Schema(description = "شماره لات", name = "lotNumber", example = "7630")
 	private String lotNumber;
 
-	@Schema(description = "تاریخ قرارداد", name = "contractDate", example = "2023-09-15T00:00:00Z")
+	@Schema(description = "تاریخ قرارداد", name = "contractDate", example = "2027-09-15T00:00:00Z")
 	private Date contractDate;
 
 	@Schema(description = "تاریخ قرارداد", name = "contractDateJalali", example = "1404/01/01")
@@ -100,9 +100,9 @@ public class RemittanceMasterDto implements Serializable {
 	private BigDecimal remittanceUnitPriceCredit;
 	@Schema(description = "مابه تفاوت مالیات ارزش افزوده", name = "taxAmount", example = "4800.00")
 	private BigDecimal taxAmount;
-	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2027-10-01T00:00:00Z")
 	private Date lcExpiryDate;
-	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2027-10-01T00:00:00Z")
 	private Date settlementDueDate;
 	@Schema(name = "شناسه بانک")
 	private Long tradingBankId;
@@ -143,7 +143,7 @@ public class RemittanceMasterDto implements Serializable {
 	@Schema(description = "شماره پیش فاکتور", name = "proformaNo", example = "10440000")
 	private String proformaNo;
 
-	@Schema(description = "تاریخ صدور پیش فاکتور", name = "proformaDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ صدور پیش فاکتور", name = "proformaDate", example = "2027-10-01T00:00:00Z")
 	private Date proformaDate;
 
 	@Schema(description = "نوع صدور پیش فاکتور", name = "proformaIssueType", example = "INTERNAL")
@@ -194,6 +194,9 @@ public class RemittanceMasterDto implements Serializable {
 
 	@Schema(description = "نماد کالا در بورس", name = "imeCommoditySymbol", example = "OIL")
 	private String imeCommoditySymbol;
+
+	@Schema(description = "آخرین مهلت تحویل", name = "deliveryDeadline", example = "2027-10-01T00:00:00Z")
+	private Date deliveryDeadline;
 
 	@EqualsAndHashCode(callSuper = true)
 	@AllArgsConstructor

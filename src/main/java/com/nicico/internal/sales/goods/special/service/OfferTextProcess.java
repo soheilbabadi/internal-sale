@@ -7,11 +7,13 @@ public interface OfferTextProcess {
 
 	String getBasketNumber(String text);
 
-	String hasSelenium(String text);
+	String hasSelenium(String offerText);
 
-	String extractLotNumber(String text);
+	String extractLotNumber(String offerText);
 
-	boolean containsMetalPercentage(String text);
+	String findDescriptionByTradId(long tradeId);
+
+	boolean containsMetalPercentage(String offerText);
 
 	double getCommission(String text);
 }

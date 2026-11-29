@@ -44,4 +44,6 @@ public interface ProformaContractService {
 	String getCleanName(GoodsModel goodsModel);
 
 	ProformaResponseDto getDetailById(long id);
+
+	String processGoodName(Long tradeId);
 }

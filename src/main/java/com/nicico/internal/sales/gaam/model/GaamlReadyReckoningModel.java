@@ -207,7 +207,8 @@ public class GaamlReadyReckoningModel implements Serializable {
 	@Column(name = "C_BROKER_NATIONAL_CODE")
 	private String brokerNationalCode;
 
-	@Column(name = "N_TOTAL_QUANTITY")
+	@Schema(description = "مقدار کل")
+	@Column(name = "N_TOTAL_QUANTITY", precision = 10, scale = 3)
 	private BigDecimal totalQuantity;
 
 	@Column(name = "C_OFFER_DESCRIPTION")

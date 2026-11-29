@@ -2,6 +2,10 @@ package com.nicico.internal.sales.export.service;
 
 import com.nicico.copper.common.util.date.DateUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
+import com.nicico.internal.sales.gaam.repository.GaamRepository;
+import com.nicico.internal.sales.goods.model.GoodsModel;
+import com.nicico.internal.sales.goods.repository.GoodsRepository;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.notification.dto.MultipartInputStreamFileResource;
 import com.nicico.internal.sales.proforma.dto.DocumentReplacement;
@@ -53,7 +57,9 @@ public class ExportDocServiceImpl implements ExportDocService {
 	private static final String DECIMAL_FORMAT_PATTERN = "#,###.#####";
 	private static final String EMPTY_STRING = "";
 	private static final String DEFAULT_PLACEHOLDER = "-";
-
+	private static final String MSG_PROFORMA_CANCELED_EXPORT = "پیش فاکتور با شناسه %s ابطال شده است و نمی‌توان آن را صادر کرد.";
+	private static final String MSG_PDF_EMPTY_RESPONSE = "پاسخ خالی از سرویس تبدیل PDF دریافت شد";
+	private static final String MSG_GOOD_NOT_FOUND = "کالای مورد نظر وجود ندارد";
 	private final DateUtil dateUtil;
 	private final ProformaDetailRepository proformaDetailRepository;
 	private final ExecutorService executorService = Executors.newCachedThreadPool();
@@ -63,6 +69,10 @@ public class ExportDocServiceImpl implements ExportDocService {
 	private final RemittanceMasterRepository remittanceMasterRepository;
 	private final LcRepository lcRepository;
 	private final ProformaMasterRepository proformaMasterRepository;
+	private final ExtraBillRepository extraBillRepository;
+	private final GaamRepository gaamRepository;
+	private final GoodsRepository goodsRepository;
+
 
 	@Value("${nicico.static-files.internal-sale-pre-invoice}")
 	private String preInvoiceFileAddress;
@@ -72,13 +82,22 @@ public class ExportDocServiceImpl implements ExportDocService {
 	private String preInvoiceCashFileAddress;
 	@Value("${nicico.static-files.internal-sale-pre-invoice-cash-signed}")
 	private String preInvoiceCashFileAddressSigned;
+
 	@Value("${nicico.static-files.internal-sale-remittance}")
 	private String remittanceFile;
+
 	@Value("${nicico.static-files.internal-sale-remittance-signed}")
 	private String remittanceFileSigned;
+@Value("${nicico.static-files.internal-sale-remittance-acid-signed}")
+	private String remittanceAcidFileSigned;
+
+	@Value("${nicico.static-files.internal-sale-remittance-lc-signed}")
+	private String remittanceFileLcSigned;
 
 	@Value("${nicico.static-files.internal-sale-gaam-sign-zero}")
 	private String gaamSignZeroFile;
+
+
 	@Value("${nicico.static-files.internal-sale-gaam-sign}")
 	private String gaamSignFile;
 
@@ -87,6 +106,8 @@ public class ExportDocServiceImpl implements ExportDocService {
 
 	@Value("${nicico.static-files.internal-sale-extra-bill-signed}")
 	private String extraBillFileSigned;
+
+
 	@Value("${nicico.pdf-api}")
 	private String pdfConvertorUrl;
 
@@ -96,7 +117,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 		ProformaDetailModel proforma = findProformaDetail(detailId);
 		if (proforma.getProformaReversalStatus() == ProformaReversalStatus.CANCELED) {
 			log.warn("Proforma with ID {} is canceled, returning empty byte array", detailId);
-			throw new InternalSaleCustomException.ValidationException("پیش فاکتور با شناسه " + detailId + " ابطال شده است و نمی‌توان آن را صادر کرد.");
+			throw new InternalSaleCustomException.ValidationException(String.format(MSG_PROFORMA_CANCELED_EXPORT, detailId));
 		}
 
 		String filePath = determineTemplatePath(proforma);
@@ -145,13 +166,14 @@ public class ExportDocServiceImpl implements ExportDocService {
 			case LETTER_OF_CREDIT_OPENING -> isApproved ? preInvoiceFileAddressSigned : preInvoiceFileAddress;
 			case EXTRA_BILL_OF_EXCHANGE -> isZeroExtraBillPercent ? extraBillFileSignedZero : extraBillFileSigned;
 			case GAM_BONDS -> isZeroExtraBillPercent ? gaamSignZeroFile : gaamSignFile;
+			case CASH -> isApproved ? preInvoiceCashFileAddressSigned : preInvoiceCashFileAddress;
 			case CASH_DEPOSIT_RECEIPT -> {
 				log.warn("تعیین مسیر تمپلیت پیش فاکتور {}: issueType={} نیاز به خروجی فایل ندارد",
 						detailModel.getId(), issueType);
 				throw new InternalSaleCustomException.ValidationException(
 						"برای نوع صدور " + issueType + " خروجی فایل صادر نمی‌شود");
 			}
-			case BANK_GUARANTEE, CASH -> {
+			case BANK_GUARANTEE -> {
 				log.warn("تعیین مسیر تمپلیت پیش فاکتور {}: issueType={} هنوز پیاده‌سازی نشده است",
 						detailModel.getId(), issueType);
 				throw new InternalSaleCustomException.ValidationException(
@@ -195,7 +217,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 		ProformaMasterModel masterModel = proformaMasterRepository.findById(detailModel.getProformaMasterId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(PROFORMA_NOT_FOUND_MESSAGE));
 		if (detailModel.getProformaReversalStatus() == ProformaReversalStatus.CANCELED) {
-			throw new InternalSaleCustomException.ValidationException("پیش فاکتور با شناسه " + proformaDetailId + " ابطال شده است و نمی‌توان آن را صادر کرد.");
+			throw new InternalSaleCustomException.ValidationException(String.format(MSG_PROFORMA_CANCELED_EXPORT, proformaDetailId));
 		}
 		List<DocumentReplacement> replacements = new ArrayList<>();
 		addBasicReplacements(replacements, detailModel, masterModel);
@@ -213,6 +235,8 @@ public class ExportDocServiceImpl implements ExportDocService {
 			ProformaMasterModel masterModel) {
 
 		try {
+			GoodsModel goodsModel = goodsRepository.findById(masterModel.getGoodId()).get();
+
 			BigDecimal quantity = detailModel.getProformaGoodItemModels().get(0).getCreditQuantity(); // not rounded
 			BigDecimal unitPrice = detailModel.getProformaGoodItemModels().get(0).getUnitPriceCredit();
 
@@ -244,7 +268,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 					new DocumentReplacement("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode()),
 					new DocumentReplacement("BUYER_REGISTER_CODE", masterModel.getNationalCode()),
 					new DocumentReplacement("CONTRACT_NO", contractNo),
-					new DocumentReplacement("PRODUCT_NAME", detailModel.getProformaGoodItemModels().get(0).getGoodName()),
+					new DocumentReplacement("PRODUCT_NAME", goodsModel.getDescription()),
 					new DocumentReplacement("VALUE", formatter.format(quantity)),
 					new DocumentReplacement("UNIT_PRICE", formatter.format(ceilToInteger(unitPrice))),
 					new DocumentReplacement("VALIDITY_DAYS", detailModel.getDeadlineDays().toString()),
@@ -262,7 +286,8 @@ public class ExportDocServiceImpl implements ExportDocService {
 					new DocumentReplacement("N_EXTRA_BILL_OF_PERCENT", formatter.format(ceilToInteger(extraPercent))),
 					new DocumentReplacement("N_EXTRA_BILL_OF_AMOUNT", formatter.format(ceilToInteger(finalAmountWithExtra))),
 					new DocumentReplacement("N_GAM_CERTIFICATE_COUNT", formatter.format(finalAmountWithExtra.divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).intValue())),
-					new DocumentReplacement("N_SHIPPING_DEAD", detailModel.getShippingDeadline().toString())
+					new DocumentReplacement("N_SHIPPING_DEAD", detailModel.getShippingDeadline().toString()),
+					new DocumentReplacement("N_DISPUTED_DAYS_FEE", "3.58")
 			));
 
 		} catch (Exception exception) {
@@ -272,22 +297,42 @@ public class ExportDocServiceImpl implements ExportDocService {
 	}
 
 	private void addRemittanceBasicReplacements(List<DocumentReplacement> replacements, RemittanceMasterModel masterModel) {
-		String lcDate = DateUtility.getJalaliDate(masterModel.getLcExpiryDate());
-		lcDate = lcDate.contains("1348") ? DEFAULT_PLACEHOLDER : lcDate;
+		String lcDate = DEFAULT_PLACEHOLDER;
+		String dueDate = DEFAULT_PLACEHOLDER;
+		String IssueSource = masterModel.getIssueSourceType().getValue();
+		String lcNo = masterModel.getLcNo();
+		var good = goodsRepository.findById(masterModel.getGoodId())
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_GOOD_NOT_FOUND));
+
+		if (masterModel.getIssueSourceType() == IssueSourceType.LETTER_OF_CREDIT_OPENING) {
+			var lc = lcRepository.findById(masterModel.getLcId()).get();
+			lcDate = DateUtility.getJalaliDate(lc.getLcDate());
+
+		}
+
+		if (masterModel.getIssueSourceType() == IssueSourceType.EXTRA_BILL_OF_EXCHANGE) {
+			var lc = extraBillRepository.findById(masterModel.getLcId()).get();
+			lcDate = DateUtility.getJalaliDate(lc.getIssueDate());
+			dueDate = DateUtility.getJalaliDate(lc.getDueDate());
+
+		}
+
+		if (masterModel.getIssueSourceType() == IssueSourceType.GAM_BONDS) {
+			var lc = gaamRepository.findById(masterModel.getLcId()).get();
+			lcDate = DateUtility.getJalaliDate(lc.getIssueDate());
+			dueDate = DateUtility.getJalaliDate(lc.getDueDate());
+
+		}
+
+
 		String proformaDate = DateUtility.getJalaliDate(masterModel.getProformaDate());
 		proformaDate = proformaDate.contains("1348") ? DEFAULT_PLACEHOLDER : proformaDate;
 		String description = masterModel.getDescription() != null ? masterModel.getDescription() : DEFAULT_PLACEHOLDER;
 		String remittanceIssueDate = DateUtility.getJalaliDate(masterModel.getRemittanceDate());
 		remittanceIssueDate = remittanceIssueDate.contains("1348") ? DEFAULT_PLACEHOLDER : remittanceIssueDate;
-		String tradingBankNme = DEFAULT_PLACEHOLDER;
+		String tradingBankName = DEFAULT_PLACEHOLDER;
 		String issuerBank = DEFAULT_PLACEHOLDER;
-		if (!masterModel.getLcNo().equals(DEFAULT_PLACEHOLDER)) {
-			var lc = lcRepository.findById(masterModel.getLcId()).orElse(null);
-			if (lc != null) {
-				tradingBankNme = lc.getTradingBankTitle() + " - " + lc.getIssuerBankBranchName();
-				issuerBank = lc.getIssuerBankName() + " - " + lc.getIssuerBankBranchName();
-			}
-		}
+
 		String remittanceN = DEFAULT_PLACEHOLDER;
 		if (!(masterModel.getPmsId() == null)) {
 			remittanceN = masterModel.getPmsId();
@@ -295,42 +340,65 @@ public class ExportDocServiceImpl implements ExportDocService {
 
 		BigDecimal remittanceUnitPriceCredit;
 		BigDecimal remittanceQuantityCredit;
-		BigDecimal formattedRemittanceQuantityCash = BigDecimal.ZERO;
+		BigDecimal remittanceQuantityCash = masterModel.getRemittanceQuantityCash();
 		String formattedRemittanceUnitPriceCredit = DEFAULT_PLACEHOLDER;
 		String formattedRemittanceQuantityCredit = DEFAULT_PLACEHOLDER;
 		String remittanceUnitPriceCreditWord = DEFAULT_PLACEHOLDER;
 		String remittanceQuantityCreditWord = DEFAULT_PLACEHOLDER;
-
-		if (masterModel.getIssueSourceType() != IssueSourceType.CASH) {
-			remittanceUnitPriceCredit = masterModel.getRemittanceUnitPriceCredit();
-			remittanceQuantityCredit = masterModel.getRemittanceQuantityCredit();
-
-			remittanceUnitPriceCredit = remittanceUnitPriceCredit.setScale(2, RoundingMode.CEILING);
-
-			formattedRemittanceUnitPriceCredit = formatter.format(ceilToInteger(remittanceUnitPriceCredit));
-			formattedRemittanceQuantityCredit = formatter.format(remittanceQuantityCredit);
-			formattedRemittanceQuantityCash = masterModel.getRemittanceQuantityCash();
-			remittanceUnitPriceCreditWord = numberToString(ceilToInteger(remittanceUnitPriceCredit));
-			remittanceQuantityCreditWord = numberToString(remittanceQuantityCredit);
-		}
-
 		BigDecimal cashPercentage = masterModel.getCashPercentage().setScale(2, RoundingMode.CEILING);
 		BigDecimal creditPercentage = masterModel.getCreditPercentage().setScale(2, RoundingMode.CEILING);
+		String proformaNo = DEFAULT_PLACEHOLDER;
+
+		if (masterModel.getIssueSourceType() == IssueSourceType.CASH || masterModel.getIssueSourceType() == IssueSourceType.CASH_DEPOSIT_RECEIPT) {
+			remittanceQuantityCash = masterModel.getTotalQuantity();
+			remittanceUnitPriceCreditWord = numberToString(ceilToInteger(masterModel.getRemittanceUnitPriceCash()));
+			formattedRemittanceQuantityCredit = DEFAULT_PLACEHOLDER;
+			remittanceQuantityCredit = BigDecimal.ZERO;
+			remittanceQuantityCreditWord = DEFAULT_PLACEHOLDER;
+			remittanceUnitPriceCredit = masterModel.getRemittanceUnitPriceCash();
+			formattedRemittanceUnitPriceCredit = DEFAULT_PLACEHOLDER;
+			remittanceQuantityCreditWord = numberToString(remittanceQuantityCredit);
+			cashPercentage = BigDecimal.valueOf(100);
+			creditPercentage = BigDecimal.ZERO;
+			formattedRemittanceUnitPriceCredit = DEFAULT_PLACEHOLDER;
+			remittanceUnitPriceCreditWord = DEFAULT_PLACEHOLDER;
+			proformaDate = DEFAULT_PLACEHOLDER;
+			dueDate = DEFAULT_PLACEHOLDER;
+			lcDate = DEFAULT_PLACEHOLDER;
+			lcNo = DEFAULT_PLACEHOLDER;
+			issuerBank = DEFAULT_PLACEHOLDER;
+
+		} else {
+			remittanceUnitPriceCredit = masterModel.getRemittanceUnitPriceCredit();
+			remittanceQuantityCredit = masterModel.getRemittanceQuantityCredit();
+			remittanceUnitPriceCredit = remittanceUnitPriceCredit.setScale(2, RoundingMode.CEILING);
+			formattedRemittanceUnitPriceCredit = formatter.format(ceilToInteger(remittanceUnitPriceCredit));
+			formattedRemittanceQuantityCredit = formatter.format(remittanceQuantityCredit);
+			remittanceQuantityCash = masterModel.getRemittanceQuantityCash();
+			remittanceUnitPriceCreditWord = numberToString(ceilToInteger(remittanceUnitPriceCredit));
+			remittanceQuantityCreditWord = numberToString(remittanceQuantityCredit);
+			proformaNo = masterModel.getProformaNo();
+			issuerBank = masterModel.getIssuerBankName() + " " + masterModel.getIssuerBankBranchName();
+			tradingBankName = masterModel.getTradingBankTitle() + " " + masterModel.getTradingBankBranchTitle();
+
+		}
+
+
 		BigDecimal remittanceUnitPriceCash = masterModel.getRemittanceUnitPriceCash().setScale(2, RoundingMode.CEILING);
 
 		replacements.addAll(List.of(
 				new DocumentReplacement("C_REMITTANCE_DATE", remittanceIssueDate)
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH_W", numberToString(formattedRemittanceQuantityCash))
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_W", this.numberToString(masterModel.getRemittanceQuantity()))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH_W", numberToString(remittanceQuantityCash))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_W", this.numberToString(masterModel.getTotalQuantity()))
 				, new DocumentReplacement("C_CASH_UNITPRICE_W", numberToString(ceilToInteger(remittanceUnitPriceCash)))
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH", formatter.format(formattedRemittanceQuantityCash))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH", formatter.format(remittanceQuantityCash))
 				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CREDIT_W", remittanceQuantityCreditWord)
 				, new DocumentReplacement("N_REMITTANCE_UNIT_PRICE_CREDIT_W", remittanceUnitPriceCreditWord)
 				, new DocumentReplacement("N_REMITTANCE_UNIT_PRICE_CREDIT", formattedRemittanceUnitPriceCredit)
 				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CREDIT", formattedRemittanceQuantityCredit)
 				, new DocumentReplacement("C_REMITTANCE_NO", remittanceN)
 				, new DocumentReplacement("C_VALIDITY_DATE", DateUtility.getJalaliDate(masterModel.getValidityDate()))
-				, new DocumentReplacement("C_ISSUE_SOURCE_TYPE", masterModel.getIssueSourceType().getValue())
+				, new DocumentReplacement("C_ISSUE_SOURCE_TYPE", IssueSource)
 				, new DocumentReplacement("BUYER_NAME", masterModel.getCustomerName())
 				, new DocumentReplacement("BUYER_REGISTER_CODE", masterModel.getNationalCode())
 				, new DocumentReplacement("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode())
@@ -344,17 +412,20 @@ public class ExportDocServiceImpl implements ExportDocService {
 				, new DocumentReplacement("N_CASH_PERCENTAGE", formatter.format(ceilToInteger(cashPercentage)))
 				, new DocumentReplacement("N_CREDIT_PERCENTAGE", formatter.format(ceilToInteger(creditPercentage)))
 				, new DocumentReplacement("C_BUYER_BROKER_NAME", masterModel.getBuyerBrokerName())
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY", formatter.format(masterModel.getRemittanceQuantity()))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY", formatter.format(masterModel.getTotalQuantity()))
 				, new DocumentReplacement("UNIT_PRICE", formatter.format(ceilToInteger(remittanceUnitPriceCash)))
 				, new DocumentReplacement("C_ISSUER_BANK_NAME", issuerBank)
-				, new DocumentReplacement("C_TRADER_BANK_NAME", tradingBankNme)
-				, new DocumentReplacement("C_LC_NO", masterModel.getLcNo())
-				, new DocumentReplacement("C_PROFORMA_NO", masterModel.getProformaNo())
+				, new DocumentReplacement("C_TRADER_BANK_NAME", tradingBankName)
+				, new DocumentReplacement("C_LC_NO", lcNo)
+				, new DocumentReplacement("C_PROFORMA_NO", proformaNo)
 				, new DocumentReplacement("C_LC_ISSUE_DATE", lcDate)
 				, new DocumentReplacement("C_PROFORMA_DATE", proformaDate)
 				, new DocumentReplacement("C_REMITTANCE_DATE", remittanceIssueDate)
 				, new DocumentReplacement("C_DESCRIPTION", description)
 				, new DocumentReplacement("C_ISSUER_NAME", masterModel.getIssuerName())
+				, new DocumentReplacement("C_DUE_DATE", dueDate)
+				, new DocumentReplacement("C_ISSUE_PLACE", masterModel.getIssuePlace())
+
 		));
 	}
 
@@ -453,15 +524,12 @@ public class ExportDocServiceImpl implements ExportDocService {
 		RemittanceMasterModel masterModel = remittanceMasterRepository.findById(remittanceId)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
 						"حواله پیدا نشد"));
-
-//		String templatePath;
-//		if (masterModel.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED) {
-//			templatePath = remittanceFileSigned;
-//		} else {
-//			templatePath = remittanceFile;
-//		}
 		String templatePath = remittanceFileSigned;
+		if (masterModel.getIssueSourceType() == IssueSourceType.LETTER_OF_CREDIT_OPENING)
+			templatePath = remittanceFileLcSigned;
 
+		if(masterModel.getGoodName().contains("سولفوریک") && masterModel.getIssueSourceType() == IssueSourceType.CASH)
+			templatePath = remittanceAcidFileSigned;
 
 		try (FileInputStream fileInputStream = new FileInputStream(templatePath)) {
 			List<DocumentReplacement> replacements = createRemittanceDocumentReplacements(masterModel);
@@ -529,7 +597,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			byte[] response = restTemplate.exchange(request, byte[].class).getBody();
 			log.info("mergePdfs received response, {} bytes", response == null ? 0 : response.length);
 			if (response == null || response.length == 0) {
-				throw new InternalSaleCustomException.FileContentException("PDF empty response from converter");
+				throw new InternalSaleCustomException.FileContentException(MSG_PDF_EMPTY_RESPONSE);
 			}
 			return response;
 		} catch (Exception ex) {

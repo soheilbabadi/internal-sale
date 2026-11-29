@@ -124,6 +124,13 @@ public class ProcessGeneralController {
 		);
 	}
 
+	@GetMapping("/approve-task/{taskId}")
+	public ResponseEntity<?> approveTask(@PathVariable String taskId) {
+		processService.approveTask(taskId);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
+
+
 	@GetMapping("/reject-task/{taskId}")
 	public ResponseEntity<?> rejectTask(@PathVariable String taskId) {
 		processService.rejectTask(taskId);

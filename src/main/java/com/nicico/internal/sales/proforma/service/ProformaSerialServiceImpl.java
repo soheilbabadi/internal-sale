@@ -14,12 +14,14 @@ import java.util.stream.IntStream;
 @Service
 @RequiredArgsConstructor
 public class ProformaSerialServiceImpl implements ProformaSerialService {
+	private static final String MSG_MIN_COUNT_REQUIRED = "تعداد شماره های درخواستی حداقل یک باشد";
+
 	private final ProformaDetailRepository proformaDetailRepository;
 
 	@Override
 	public List<String> getProformaSerial(int proformaCount) {
 		if (proformaCount <= 0) {
-			throw new InternalSaleCustomException.ValidationException("تعداد شماره های درخواستی حداقل یک باشد");
+			throw new InternalSaleCustomException.ValidationException(MSG_MIN_COUNT_REQUIRED);
 		}
 		final int jalaliYear = DateUtility.getCurrentJalaliYear();
 		final String yearPrefix = String.valueOf(jalaliYear);

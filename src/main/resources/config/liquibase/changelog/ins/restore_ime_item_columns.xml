@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. بازگردانی ستون‌های عیار، اوزان و محل بارگیری به جدول T_INS_IME_OFFERING_ITEM -->
+    <changeSet id="20261116-30-restore-assay-columns-to-ime-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_AU_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="C_BARREL_RANGE" type="VARCHAR2(100)"/>
+            <column name="N_BARREL_COUNT" type="NUMBER(10,0)"/>
+            <column name="N_GROSS_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_NET_DRY_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_MOISTURE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_KG" type="NUMBER(19,3)"/>
+            <column name="N_AG_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AG_KG" type="NUMBER(19,3)"/>
+            <column name="N_SE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_SE_KG" type="NUMBER(19,3)"/>
+            <column name="N_CU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_MO_PCT" type="NUMBER(10,4)"/>
+            <column name="F_LOADING_PLACE_ID" type="NUMBER(19,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. بازگردانی ستون‌ها به جدول ممیزی T_INS_IME_OFFERING_ITEM_AUD -->
+    <changeSet id="20261116-31-restore-assay-columns-to-ime-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_AU_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="C_BARREL_RANGE" type="VARCHAR2(100)"/>
+            <column name="N_BARREL_COUNT" type="NUMBER(10,0)"/>
+            <column name="N_GROSS_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_NET_DRY_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_MOISTURE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_KG" type="NUMBER(19,3)"/>
+            <column name="N_AG_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AG_KG" type="NUMBER(19,3)"/>
+            <column name="N_SE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_SE_KG" type="NUMBER(19,3)"/>
+            <column name="N_CU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_MO_PCT" type="NUMBER(10,4)"/>
+            <column name="F_LOADING_PLACE_ID" type="NUMBER(19,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 3. برداشتن قید NOT NULL از ستون F_QC_ANALYSIS_ITEM_ID (اختیاری شدن مجدد) -->
+    <changeSet id="20261116-32-drop-not-null-from-qc-item-id" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="F_QC_ANALYSIS_ITEM_ID"/>
+            <!-- بررسی وجود قید NOT NULL روی ستون -->
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*)
+                FROM USER_TAB_COLUMNS
+                WHERE TABLE_NAME = 'T_INS_IME_OFFERING_ITEM'
+                  AND COLUMN_NAME = 'F_QC_ANALYSIS_ITEM_ID'
+                  AND NULLABLE = 'N'
+            </sqlCheck>
+        </preConditions>
+        <dropNotNullConstraint tableName="T_INS_IME_OFFERING_ITEM"
+                               columnName="F_QC_ANALYSIS_ITEM_ID"
+                               columnDataType="NUMBER(19,0)"/>
+    </changeSet>
+
+</databaseChangeLog>

@@ -40,11 +40,11 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "C_REMITTANCE_NO")
 	private String remittanceNumber;
 
-	@Schema(description = "تاریخ حواله", name = "remittanceDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ حواله", name = "remittanceDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_REMITTANCE_DATE")
 	private Date remittanceDate;
 
-	@Schema(description = "تاریخ اعتبار", name = "validityDate", example = "2023-12-31T00:00:00Z")
+	@Schema(description = "تاریخ اعتبار", name = "validityDate", example = "2027-12-31T00:00:00Z")
 	@Column(name = "D_VALIDITY_DATE")
 	private Date validityDate;
 
@@ -57,7 +57,7 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	private String customerName;
 
 	@Schema(description = "کد اقتصادی", name = "economicCode", example = "1234567890")
-	@Column(name = "C_ECONOMIC_CODE", length = 50)
+	@Column(name = "C_ECONOMIC_CODE")
 	private String economicCode;
 
 	@Schema(description = "شناسه ملی", name = "nationalCode", example = "0012345678")
@@ -65,11 +65,11 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	private String nationalCode;
 
 	@Schema(description = "آدرس مقصد", name = "targetAddress", example = "تهران، خیابان نمونه، پلاک ۱۲۳")
-	@Column(name = "C_TARGET_ADDRESS", length = 500)
+	@Column(name = "C_TARGET_ADDRESS")
 	private String targetAddress;
 
 	@Schema(description = "شناسه محل بارگیری", name = "loadingPortId", example = "67890")
-	@Column(name = "N_LOADING_PORT_ID", length = 50)
+	@Column(name = "N_LOADING_PORT_ID")
 	private Long loadingPortId;
 
 	@Column(name = "C_LOADING_PORT")
@@ -79,7 +79,7 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	private Long goodId;
 	@Column(name = "C_GOOD_NAME", length = 200)
 	private String goodName;
-	@Column(name = "C_PACKING_NAME", length = 100)
+	@Column(name = "C_PACKING_NAME")
 	private String packingName;
 	@Column(name = "N_PACKING_ID")
 	private Integer packingId;
@@ -91,7 +91,7 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "C_CONTRACT_DATE", length = 20)
 	private String contractDateJalali;
 
-	@Column(name = "C_CONTRACT_NO", length = 50)
+	@Column(name = "C_CONTRACT_NO")
 	private String contractNo;
 	@Column(name = "C_SELLER_BROKER_NAME", length = 200)
 	private String sellerBrokerName;
@@ -114,15 +114,15 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "N_TAX_AMOUNT")
 	private BigDecimal taxAmount;
 
-	@Column(name = "C_REMITTANCE_FILE_ID", length = 100)
+	@Column(name = "C_REMITTANCE_FILE_ID")
 	private String remittanceFileId;
 
-	@Column(name = "C_PROCESS_ID", length = 50)
+	@Column(name = "C_PROCESS_ID")
 	@Schema(description = "کد فرایند", name = "processId", example = "5e2b7f8c9d4a6b1e3f7c8d9a0b1e2c3d")
 	private String processId;
 
 	@Enumerated(EnumType.STRING)
-	@Column(name = "C_WORKFLOW_APPROVE_STATUS", length = 100)
+	@Column(name = "C_WORKFLOW_APPROVE_STATUS")
 	private WorkflowApproveStatus workflowApproveStatus;
 
 	@Column(name = "N_PROFORMA_MASTER_ID")
@@ -131,16 +131,16 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "N_PROFORMA_DETAIL_ID")
 	private Long proformaDetailId;
 
-	@Column(name = "N_ISSUE_PLACE_ID", length = 50)
+	@Column(name = "N_ISSUE_PLACE_ID")
 	private Long issuePlaceId;
-	@Column(name = "C_ISSUE_PLACE", length = 50)
+	@Column(name = "C_ISSUE_PLACE")
 	private String issuePlace;
 
 	@Enumerated(EnumType.STRING)
-	@Column(name = "C_ISSUE_SOURCE_TYPE", length = 50)
+	@Column(name = "C_ISSUE_SOURCE_TYPE")
 	private IssueSourceType issueSourceType;
 
-	@Column(name = "C_ISSUER_NAME", length = 100)
+	@Column(name = "C_ISSUER_NAME")
 	private String issuerName;
 
 	@Column(name = "N_ISSUER_ID")
@@ -149,7 +149,7 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "IS_PROCESS_FINAL")
 	private boolean isProcessFinal;
 
-	@Column(name = "C_PAYMENT_CODE", length = 100)
+	@Column(name = "C_PAYMENT_CODE")
 	private String paymentCode;
 
 	@Column(name = "N_TRADE_ID")
@@ -158,24 +158,24 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "IS_DELAY_PENALTY")
 	private boolean isDelayPenalty;
 
-	@Column(name = "C_PMS_ID", length = 50)
+	@Column(name = "C_PMS_ID")
 	private String pmsId;
 
 	@Schema(name = "settlementType", description = "شناسه نوع تسویه")
-	@Column(name = "C_SETTLEMENT_TYPE", length = 100)
+	@Column(name = "C_SETTLEMENT_TYPE")
 	private String settlementType;
 
 	@Schema(name = "settlementTypeDesc", description = "نوع تسویه")
-	@Column(name = "C_SETTLEMENT_TYPE_DESC", length = 100)
+	@Column(name = "C_SETTLEMENT_TYPE_DESC")
 	private String settlementTypeDesc;
 
 	@Column(name = "N_BROKER_ID")
 	private Long brokerId;
 
-	@Column(name = "C_BROKER_NAME", length = 100)
+	@Column(name = "C_BROKER_NAME")
 	private String brokerName;
 
-	@Column(name = "C_BROKER_NATIONAL_CODE", length = 100)
+	@Column(name = "C_BROKER_NATIONAL_CODE")
 	private String brokerNationalCode;
 
 	@Schema(description = "مقدار کل")
@@ -189,12 +189,12 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "C_OFFER_DESCRIPTION", length = 4000)
 	private String offerDescription;
 
-	@Column(name = "C_IME_COMMODITY_SYMBOL", length = 100)
+	@Column(name = "C_IME_COMMODITY_SYMBOL")
 	private String imeCommoditySymbol;
 
 
 	@Schema(name = "proformaNo", description = "شماره پیش فاکتور")
-	@Column(name = "C_PROFORMA_NO", length = 50)
+	@Column(name = "C_PROFORMA_NO")
 	private String proformaNo;
 
 	@Column(name = "D_PROFORMA_DATE")
@@ -204,11 +204,11 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	@Column(name = "C_PROFORMA_ISSUE_TYPE")
 	private ProformaIssueType proformaIssueType;
 
-	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_LC_EXPIRY_DATE")
 	private Date lcExpiryDate;
 
-	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_SETTLEMENT_DUE_DATE")
 	private Date settlementDueDate = new Date();
 
@@ -217,11 +217,11 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	private Long tradingBankId;
 
 	@Schema(name = "نام بانک")
-	@Column(name = "C_TRADING_BANK_TITLE", length = 100)
+	@Column(name = "C_TRADING_BANK_TITLE")
 	private String tradingBankTitle;
 
 	@Schema(name = "عنوان شعبه")
-	@Column(name = "C_TRADING_BRANCH_TITLE", length = 100)
+	@Column(name = "C_TRADING_BRANCH_TITLE")
 	private String tradingBankBranchTitle;
 
 	@Column(name = "N_ISSUER_BANK_ID")

@@ -62,6 +62,10 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 
 	private final ProcessVariableProvider processVariableProvider;
 
+
+
+
+
 	@Override
 	@Transactional
 	public String create(PerfomaCreateRequest requestDto) {
@@ -113,11 +117,13 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 
 		var tradeExtract = proformaContractService.getTradeModel(requestDto.getTradeId());
 		int jalaliYear = DateUtility.getJalaliYear(requestDto.getOrderDate());
-		SaleConditionModel saleConditionModel = getSalesCondition(tradeExtract.getPaymentCode());
+
 		IMETradeModel tradeModel = proformaContractService.getTradeModel(tradeExtract.getPaymentCode());
 		GoodsModel goodsModel = proformaContractService.getGoodsModel(tradeExtract.getPaymentCode());
 
 		GoodsBucketModel goodsBucketModel = proformaContractService.getGoodBucketModel(tradeExtract.getPaymentCode());
+		SaleConditionModel saleConditionModel = getSalesCondition(tradeExtract.getPaymentCode());
+
 		CustomerModel customerModel = proformaContractService.getCustomerModel(tradeExtract.getBuyerNationalCode());
 
 		PerformaDetailGenerator params = new PerformaDetailGenerator(
@@ -181,6 +187,7 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
@@ -233,7 +240,8 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 					params.tradeModel().getContractDate(),
 					ProformaReversalStatus.NORMAL,
 					saleConditionModel.getExtraBillOfExchangePercent(),
-					BigDecimal.ZERO
+					BigDecimal.ZERO,
+					params.goodsBucketModel()
 			);
 
 			calculateAndSetExtraAmount(detailModel, detailTotals.totalAmount(), saleConditionModel.getExtraBillOfExchangePercent());
@@ -273,7 +281,7 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 				.goodName(calc.goodName())
 				.unitId(calc.unitId())
 				.vatPercent(calc.vatPercent())
-				.quantity(calc.quantity())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
 				.creditQuantity(calc.creditQuantity())
 				.unitPriceCredit(calc.unitPriceCredit())
 				.unitPriceCash(calc.unitPriceCash())
@@ -302,7 +310,7 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		}
 		BigDecimal extraPercentRatio = extraPercent.divide(HUNDRED, 10, RoundingMode.HALF_UP);
 		BigDecimal finalPrice = totalPrice.multiply(BigDecimal.ONE.add(extraPercentRatio)).setScale(2, RoundingMode.HALF_UP);
-		BigDecimal extraAmount = finalPrice.multiply(extraPercentRatio).setScale(2, RoundingMode.HALF_UP);
+		BigDecimal extraAmount = finalPrice.subtract(totalPrice).setScale(2, RoundingMode.HALF_UP);
 
 		return ExtraBillCalculationContext.builder()
 				.totalPrice(totalPrice)
@@ -320,6 +328,7 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		detailModel.setExtraBillOfPercent(context.getExtraBillPercent());
 		detailModel.setFinalPrice(context.getFinalPrice());
 		detailModel.setGamCertificateCount(0L);
+		detailModel.setDisputedDaysFee(BigDecimal.valueOf(3.58));
 		detailModel.setProformaIssueType(ProformaIssueType.EXTRA_BILL_OF_EXCHANGE);
 		return context;
 	}
@@ -350,23 +359,49 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 
 		ProformaMasterModel masterModel = proformaMasterRepository.findFirstByContractNoOrderByIdDesc(contractNo)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERR_PROFORMA_NOT_FOUND.formatted(contractNo)));
-		proformaContractService.getDetailById(masterModel.getId());
+		BigDecimal normalizedExtraPercent = newExtraBillPercent != null ? newExtraBillPercent : BigDecimal.ZERO;
 
 		List<ProformaDetailModel> details = proformaDetailRepository.findAllByProformaMasterId(masterModel.getId());
 
 		BigDecimal totalFinal = BigDecimal.ZERO;
-		for (ProformaDetailModel detail : details) {
-			BigDecimal totalPrice = detail.getTotalAmount() != null && detail.getTotalAmount().compareTo(BigDecimal.ZERO) > 0
-					? detail.getTotalAmount()
-					: (detail.getProformaGoodItemModels() != null
-					? ProformaModelHelper.calculateDetailTotals(detail.getProformaGoodItemModels()).totalAmount()
-					: BigDecimal.ZERO);
+		BigDecimal totalCashAmount = BigDecimal.ZERO;
+		BigDecimal totalCreditAmount = BigDecimal.ZERO;
+		BigDecimal totalCreditPart = BigDecimal.ZERO;
+		BigDecimal totalVatAmount = BigDecimal.ZERO;
+		BigDecimal totalQuantity = BigDecimal.ZERO;
 
-			calculateAndSetExtraAmount(detail, totalPrice, newExtraBillPercent);
+		for (ProformaDetailModel detail : details) {
+			List<ProformaGoodItemModel> goodItems = proformaGoodItemRepository.findAllByProformaDetailModel(detail);
+			DetailTotals detailTotals = ProformaModelHelper.calculateDetailTotals(goodItems);
+
+			goodItems.forEach(goodItem -> {
+				BigDecimal updatedFinalAmount = calculateExtraBillContext(
+						goodItem.getTotalAmount(),
+						normalizedExtraPercent
+				).getFinalPrice();
+				goodItem.setFinalAmount(updatedFinalAmount);
+			});
+			proformaGoodItemRepository.saveAll(goodItems);
+
+			detail.setTotalAmount(detailTotals.totalAmount());
+			detail.setVatAmount(detailTotals.vatAmount());
+			detail.setCreditPart(detailTotals.creditPart());
+			calculateAndSetExtraAmount(detail, detailTotals.totalAmount(), normalizedExtraPercent);
 			proformaDetailRepository.save(detail);
+
+			totalCashAmount = totalCashAmount.add(detailTotals.cashAmount());
+			totalCreditAmount = totalCreditAmount.add(detailTotals.creditAmount());
+			totalCreditPart = totalCreditPart.add(detailTotals.creditPart());
+			totalVatAmount = totalVatAmount.add(detailTotals.vatAmount());
+			totalQuantity = totalQuantity.add(detailTotals.quantity());
 			totalFinal = totalFinal.add(detail.getFinalPrice());
 		}
 
+		masterModel.setTotalCashAmount(totalCashAmount);
+		masterModel.setTotalCreditAmount(totalCreditAmount);
+		masterModel.setCreditPart(totalCreditPart);
+		masterModel.setTotalVatAmount(totalVatAmount);
+		masterModel.setTotalQuantity(totalQuantity);
 		masterModel.setTotalFinalAmount(totalFinal);
 		proformaMasterRepository.save(masterModel);
 

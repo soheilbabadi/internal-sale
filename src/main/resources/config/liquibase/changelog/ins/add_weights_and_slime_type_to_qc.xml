@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. افزودن ستون وزن بشکه به T_INS_QC_ANALYSIS_ITEM -->
+    <changeSet id="20261115-01-add-barrel-weight-to-qc-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_ITEM" columnName="N_BARREL_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM">
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. افزودن ستون N_BARREL_WEIGHT به جدول ممیزی T_INS_QC_ANALYSIS_ITEM_AUD -->
+    <changeSet id="20261115-02-add-barrel-weight-to-qc-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD" columnName="N_BARREL_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM_AUD">
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 3. افزودن فیلد نوع کنسانتره لجن آندی به مستر و جدول ممیزی آن -->
+    <changeSet id="20261115-03-add-anode-slime-type-to-qc-master" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="C_ANODE_SLIME_TYPE"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER">
+            <column name="C_ANODE_SLIME_TYPE" type="VARCHAR2(50)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261115-04-add-anode-slime-type-to-qc-master-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD" columnName="C_ANODE_SLIME_TYPE"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER_AUD">
+            <column name="C_ANODE_SLIME_TYPE" type="VARCHAR2(50)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

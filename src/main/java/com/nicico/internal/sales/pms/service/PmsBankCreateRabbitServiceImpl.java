@@ -29,7 +29,6 @@ public class PmsBankCreateRabbitServiceImpl implements PmsBankCreateRabbitServic
 		log.info("send to rabbit for Creating bank in pms {}", bank);
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.BANK)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 		if (bank.getBaseBankId() != null && issuingBankWithPmsIdRepository
 				.findFirstByPmsBaseBankIdAndBranchCodeAndPmsLcBankIdNotNull(bank.getBaseBankId(), bank.getBranchCode())
@@ -50,7 +49,6 @@ public class PmsBankCreateRabbitServiceImpl implements PmsBankCreateRabbitServic
 	public void createBank(IssuingBankWithPmsIdView bank) {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.BANK)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 
 		if (bank.getPmsLcBankId() != null) {
@@ -75,7 +73,6 @@ public class PmsBankCreateRabbitServiceImpl implements PmsBankCreateRabbitServic
 	public void createBank(Long issueBankId) {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.BANK)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 
 		createBank(issuingBankWithPmsIdRepository

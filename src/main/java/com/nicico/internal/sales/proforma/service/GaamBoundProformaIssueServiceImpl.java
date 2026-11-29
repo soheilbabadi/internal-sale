@@ -41,6 +41,8 @@ import static com.nicico.internal.sales.proforma.service.ProformaModelHelper.*;
 @RequiredArgsConstructor
 public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssueService {
 	private static final String ERR_PROFORMA_ACCESS_DENIED = "شما اجازه شروع فرایند صدور پیش فاکتور را ندارید";
+	private static final String ERR_CONTRACT_NO_REQUIRED = "شماره قرارداد الزامی است";
+	private static final String ERR_PROFORMA_NOT_FOUND = "پیش فاکتور برای شماره قرارداد %s یافت نشد";
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 	private static final String DEFAULT_PLACEHOLDER = "-";
 
@@ -161,6 +163,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
@@ -206,8 +209,9 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 					requestDto.getOrderDate(),
 					params.tradeModel().getContractDate(),
 					ProformaReversalStatus.NORMAL,
-					saleConditionModel.getExtraBillOfExchangePercent(),
-					BigDecimal.ZERO // مقدار موقت، بعداً محاسبه می شود
+					saleConditionModel.getExtraGamCertificatePercent(),
+					BigDecimal.ZERO ,
+					params.goodsBucketModel()
 			);
 			calculateAndSetExtraAmount(detailModel, detailTotals.totalAmount(), saleConditionModel);
 			goodItem.forEach(item -> item.setProformaDetailModel(detailModel));
@@ -241,7 +245,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 				.goodName(calc.goodName())
 				.unitId(calc.unitId())
 				.vatPercent(calc.vatPercent())
-				.quantity(calc.quantity())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
 				.creditQuantity(calc.creditQuantity())
 				.unitPriceCredit(calc.unitPriceCredit())
 				.unitPriceCash(calc.unitPriceCash())
@@ -264,16 +268,31 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 			ProformaDetailModel detailModel,
 			BigDecimal totalPrice,
 			SaleConditionModel saleConditionModel) {
-		BigDecimal extraPercent = saleConditionModel.getExtraGamCertificatePercent() != null ? saleConditionModel.getExtraGamCertificatePercent() : BigDecimal.ZERO;
-		BigDecimal factor = BigDecimal.ONE.add(extraPercent.divide(HUNDRED, 10, RoundingMode.HALF_UP));
-		BigDecimal finalPrice = totalPrice.multiply(factor).setScale(2, RoundingMode.HALF_UP);
-		BigDecimal extraAmount = finalPrice.multiply(extraPercent).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+		BigDecimal extraPercent = saleConditionModel.getExtraGamCertificatePercent() != null
+				? saleConditionModel.getExtraGamCertificatePercent()
+				: BigDecimal.ZERO;
+		calculateAndSetExtraAmount(detailModel, totalPrice, extraPercent);
+	}
+
+	private void calculateAndSetExtraAmount(
+			ProformaDetailModel detailModel,
+			BigDecimal totalPrice,
+			BigDecimal extraPercent) {
+		BigDecimal normalizedTotalPrice = totalPrice != null ? totalPrice : BigDecimal.ZERO;
+		BigDecimal normalizedExtraPercent = extraPercent != null ? extraPercent : BigDecimal.ZERO;
+		BigDecimal factor = BigDecimal.ONE.add(normalizedExtraPercent.divide(HUNDRED, 10, RoundingMode.HALF_UP));
+		BigDecimal finalPrice = normalizedTotalPrice.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+		BigDecimal extraAmount = finalPrice.subtract(normalizedTotalPrice).setScale(2, RoundingMode.HALF_UP);
 		detailModel.setExtraBillOfExchangeAmount(extraAmount);
-		detailModel.setExtraBillOfPercent(extraPercent);
+		detailModel.setExtraBillOfPercent(normalizedExtraPercent);
 		detailModel.setFinalPrice(finalPrice);
+		detailModel.setDisputedDaysFee(BigDecimal.valueOf(3.58));
 		Long gamCount = finalPrice.divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).longValue();
 		detailModel.setGamCertificateCount(gamCount);
 	}
+
+
+
 
 	private void startWorkflowProcess(ProformaMasterModel model) {
 		var input = processVariableProvider.buildProformaVariablesInput(model);

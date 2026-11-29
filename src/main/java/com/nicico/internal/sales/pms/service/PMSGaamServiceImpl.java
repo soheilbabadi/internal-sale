@@ -7,8 +7,12 @@ import com.nicico.internal.sales.bank.repository.IssuingBankRepository;
 import com.nicico.internal.sales.common.properties.PMSProperties;
 import com.nicico.internal.sales.common.properties.RabbitConfigPMSProperties;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.export.dto.ExportNotificationConfigDto;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
+import com.nicico.internal.sales.export.service.ExportNotificationConfigService;
+import com.nicico.internal.sales.gaam.dto.GaamDto;
+import com.nicico.internal.sales.gaam.mapper.GaamMapper;
 import com.nicico.internal.sales.gaam.model.GaamModel;
 import com.nicico.internal.sales.gaam.repository.GaamRepository;
 import com.nicico.internal.sales.goods.service.GoodsService;
@@ -40,6 +44,13 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class PMSGaamServiceImpl implements PMSGaamService {
 	private static final String CONFIG_NOT_FOUND_MESSAGE = "تنظیمات پیکربندی وجود ندارد";
+	private static final String MSG_GAAM_MASTER_NOT_FOUND = "گزارش گام برای شناسه مستر یافت نشد: ";
+	private static final String MSG_PROFORMA_GOOD_NOT_FOUND = "کالای پیش‌فاکتور یافت نشد برای شناسه مستر: ";
+	private static final String MSG_CONTRACT_NO_MISSING = "شماره قرارداد وجود ندارد";
+	private static final String MSG_ISSUING_BANK_UNDEFINED = "بانک صادرکننده تعیین نشده است";
+	private static final String MSG_ISSUING_BANK_NOT_FOUND = "بانک صادرکننده با شناسه %s یافت نشد";
+	private static final String MSG_BANK_NOT_FOUND = "بانک عامل یا صادرکننده یافت نشد";
+	private static final String MSG_CUSTOMER_NOT_FOUND = "مشتری با شناسه %s وجود ندارد";
 
 	private final GaamRepository gaamRepository;
 	private final GoodsService goodsService;
@@ -53,6 +64,9 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 	private final RabbitConfigPMSProperties rabbitConfigPMSProperties;
 	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
 	private final ProformaGoodItemRepository proformaGoodItemRepository;
+	private final GaamMapper gaamMapper;
+	private final ExportNotificationConfigService exportNotificationConfigService;
+
 
 	private static BigDecimal getAmount(ProformaGoodItemModel goodItem) {
 		if (Objects.nonNull(goodItem.getNetQuantity()) && goodItem.getNetQuantity().longValue() > 0) {
@@ -69,7 +83,7 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 	public void createPMSGaam(Long proformaMasterId, String username, boolean resend) {
 		List<GaamModel> gaamList = gaamRepository.findByMasterId(proformaMasterId);
 		if (gaamList.isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException("GAAM of Master ID not found " + proformaMasterId);
+			throw new InternalSaleCustomException.ValidationException(MSG_GAAM_MASTER_NOT_FOUND + proformaMasterId);
 		}
 
 		gaamList.forEach(gaam -> {
@@ -103,7 +117,6 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 	public void sendGaamModelToPMS(GaamModel model, String username) {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.LETTER_OF_CREDIT)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 
 		PMSLcDTO.Create o = buildPmsGaamCreateDto(model, username);
@@ -179,10 +192,25 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 		}
 	}
 
+	@Override
+	public List<GaamDto.Info> fixGaamWithoutPmsId() {
+		ExportNotificationConfigDto.Info info= exportNotificationConfigService.getLetterOfCreditConfig();
+		if (!info.getSendPms())  return null;
+		List<GaamModel> ExtraBankBillModels = gaamRepository.findAllWithNullPms();
+		String username = SecurityUtil.getUsername();
+		for (GaamModel lc : ExtraBankBillModels) {
+			Long proformaMasterId = lc.getProformaMasterId();
+			createPMSGaam(proformaMasterId, username, false);
+		}
+		return ExtraBankBillModels.stream()
+				.map(gaamMapper::toDTO)
+				.toList();
+	}
+
 	private PMSLcDTO.Create buildPmsGaamCreateDto(GaamModel model, String username) {
 		ProformaGoodItemModel proformaGoodItemModel = proformaGoodItemRepository.findLatestActiveItemWithProformaMasterId(model.getProformaMasterId());
 		if (proformaGoodItemModel == null) {
-			throw new InternalSaleCustomException.ValidationException("کالای پیش‌فاکتور یافت نشد برای شناسه مستر: " + model.getProformaMasterId());
+			throw new InternalSaleCustomException.ValidationException(MSG_PROFORMA_GOOD_NOT_FOUND + model.getProformaMasterId());
 		}
 
 		String issuingBankLcId = extractIssuingPMSBankId(model.getIssuerBankId());
@@ -222,18 +250,18 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 			String nationalCode = goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode();
 			String economicCode = goodItem.getProformaDetailModel().getProformaMasterModel().getEconomicCode();
 			return pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(economicCode, nationalCode)
-					.orElseThrow(() -> new InternalSaleCustomException.ValidationException("مشتری با شناسه " + goodItem.getProformaDetailModel()
-							.getProformaMasterModel().getNationalCode() + " وجود ندارد")).getId();
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(String.format(MSG_CUSTOMER_NOT_FOUND,
+						goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode()))).getId();
 		}
-		throw new InternalSaleCustomException.ValidationException("شماره قرارداد وجود ندارد");
+		throw new InternalSaleCustomException.ValidationException(MSG_CONTRACT_NO_MISSING);
 	}
 
 	private String extractIssuingPMSBankId(Long issuerBankId) {
 		if (issuerBankId == null) {
-			throw new InternalSaleCustomException.ValidationException("بانک صادرکننده تعیین نشده است");
+			throw new InternalSaleCustomException.ValidationException(MSG_ISSUING_BANK_UNDEFINED);
 		}
 		IssuingBankModel issuingBankModel = issuingBankRepository.findById(issuerBankId)
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException("بانک صادرکننده با شناسه " + issuerBankId + " یافت نشد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(String.format(MSG_ISSUING_BANK_NOT_FOUND, issuerBankId)));
 		return extractIssuingPMSBankLcId(issuingBankModel);
 	}
 
@@ -258,15 +286,16 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 		if (fallbackIssuerBankId != null) {
 			return extractIssuingPMSBankId(fallbackIssuerBankId);
 		}
-		throw new InternalSaleCustomException.ValidationException("بانک عامل یا صادرکننده یافت نشد");
+		throw new InternalSaleCustomException.ValidationException(MSG_BANK_NOT_FOUND);
 	}
 
 	private String extractIssuingPMSBankLcId(IssuingBankModel issuingBankModel) {
+		log.info(issuingBankModel.toString());
 		PMSBankLcModel lcBank = bankLcRepository
 				.findFirstByBankAndFixedBranchCode(
 						issuingBankModel.getBaseBankModel().getBankTitle(),
 						issuingBankModel.getFixedBranchCode()).orElseThrow(() -> new InternalSaleCustomException.ValidationException
-						(String.format("No issue Bank found in PMS for %s %s %s", issuingBankModel.getId(),
+						(String.format("No  Bank found in PMS for %s %s %s", issuingBankModel.getId(),
 								issuingBankModel.getBaseBankModel().getBankTitle(),
 								issuingBankModel.getBranchCode())));
 		return lcBank.getId();

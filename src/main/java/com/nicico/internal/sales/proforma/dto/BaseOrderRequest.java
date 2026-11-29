@@ -4,6 +4,7 @@ import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import javax.validation.constraints.NotNull;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -20,6 +21,9 @@ public abstract class BaseOrderRequest implements Serializable {
 	@Schema(description = "وزن کل پیش فاکتور", name = "totalWeight", example = "330000")
 	private BigDecimal totalWeight;
 	private List<BigDecimal> parts;
+
+	@NotNull(message = "نوع پیش فاکتور مشخص نشده است")
+	@Schema(description = "نوع صدور پیش فاکتور", name = "proformaIssueType", example = "CASH")
 	private ProformaIssueType proformaIssueType;
 	private Integer deadlineDays;
 	private Date orderDate;

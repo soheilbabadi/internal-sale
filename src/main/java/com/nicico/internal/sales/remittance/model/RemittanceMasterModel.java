@@ -32,11 +32,11 @@ public class RemittanceMasterModel extends BaseClassModel {
 	@Column(name = "C_REMITTANCE_NO")
 	private String remittanceNumber;
 
-	@Schema(description = "تاریخ حواله", name = "remittanceDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ حواله", name = "remittanceDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_REMITTANCE_DATE")
 	private Date remittanceDate;
 
-	@Schema(description = "تاریخ اعتبار", name = "validityDate", example = "2023-12-31T00:00:00Z")
+	@Schema(description = "تاریخ اعتبار", name = "validityDate", example = "2027-12-31T00:00:00Z")
 	@Column(name = "D_VALIDITY_DATE")
 	private Date validityDate;
 
@@ -93,11 +93,11 @@ public class RemittanceMasterModel extends BaseClassModel {
 	private BigDecimal cashPercentage;
 	@Column(name = "N_CREDIT_PERCENTAGE")
 	private BigDecimal creditPercentage;
-	@Column(name = "N_REMITTANCE_QUANTITY")
+	@Column(name = "N_REMITTANCE_QUANTITY", precision = 10, scale = 3)
 	private BigDecimal remittanceQuantity;
-	@Column(name = "N_REMITTANCE_QUANTITY_CASH")
+	@Column(name = "N_REMITTANCE_QUANTITY_CASH", precision = 10, scale = 3)
 	private BigDecimal remittanceQuantityCash;
-	@Column(name = "N_REMITTANCE_QUANTITY_CREDIT")
+	@Column(name = "N_REMITTANCE_QUANTITY_CREDIT", precision = 10, scale = 3)
 	private BigDecimal remittanceQuantityCredit;
 	@Column(name = "N_REMITTANCE_UNIT_PRICE_CASH")
 	private BigDecimal remittanceUnitPriceCash;
@@ -123,9 +123,9 @@ public class RemittanceMasterModel extends BaseClassModel {
 	@Column(name = "N_PROFORMA_DETAIL_ID")
 	private Long proformaDetailId;
 
-	@Column(name = "N_ISSUE_PLACE_ID", length = 50)
+	@Column(name = "N_ISSUE_PLACE_ID")
 	private Long issuePlaceId;
-	@Column(name = "C_ISSUE_PLACE", length = 50)
+	@Column(name = "C_ISSUE_PLACE")
 	private String issuePlace;
 
 	@Enumerated(EnumType.STRING)
@@ -171,7 +171,7 @@ public class RemittanceMasterModel extends BaseClassModel {
 	private String brokerNationalCode;
 
 	@Schema(description = "مقدار کل")
-	@Column(name = "N_TOTAL_QUANTITY")
+	@Column(name = "N_TOTAL_QUANTITY", precision = 10, scale = 3)
 	private BigDecimal totalQuantity;
 
 	@Schema(description = "قیمت نهایی")
@@ -196,11 +196,11 @@ public class RemittanceMasterModel extends BaseClassModel {
 	@Column(name = "C_PROFORMA_ISSUE_TYPE")
 	private ProformaIssueType proformaIssueType;
 
-	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_LC_EXPIRY_DATE")
 	private Date lcExpiryDate;
 
-	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2027-10-01T00:00:00Z")
 	@Column(name = "D_SETTLEMENT_DUE_DATE")
 	private Date settlementDueDate = new Date();
 
@@ -238,6 +238,12 @@ public class RemittanceMasterModel extends BaseClassModel {
 	@Schema(description = "شماره اعتبار اسنادی", name = "lcNo", example = "LC123456789")
 	@Column(name = "C_LC_NO")
 	private String lcNo;
+
+	@Schema(description = "آخرین مهلت تحویل", name = "deliveryDeadline", example = "2027-10-01T00:00:00Z")
+	@Column(name = "D_DELIVERY_DEADLINE")
+	@Temporal(TemporalType.TIMESTAMP)
+	private Date deliveryDeadline;
+
 
 
 	@OneToMany(mappedBy = "remittanceMasterModel", cascade = CascadeType.PERSIST, fetch = FetchType.EAGER, targetEntity = RemittanceGoodItemModel.class)

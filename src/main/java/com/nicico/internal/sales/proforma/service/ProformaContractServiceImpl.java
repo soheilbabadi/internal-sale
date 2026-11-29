@@ -301,6 +301,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 				.depositSlipWithTax(BigDecimal.ZERO)
 				.depositSlipWithoutTax(BigDecimal.ZERO)
 				.depositSlipType(null)
+				.creditPart(BigDecimal.ZERO)
 				.build();
 	}
 
@@ -339,7 +340,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
 				.proformaIssueType(requestDto.getProformaIssueType())
 				.goodId(goodsModel.getId())
-				.goodName(goodsModel.getDescription())
+				.goodName(processGoodName(tradeExtract.getId()))
 				.isProcessFinal(false)
 				.isReversalProcessFinal(false)
 				.contractDate(tradeModel.getContractDate())
@@ -374,12 +375,15 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 					.creditExpirePeriod(params.saleConditionModel().getCreditExpirePeriod())
 					.shippingDeadline(params.saleConditionModel().getShippingDeadline())
 					.paymentDeferral(params.saleConditionModel().getPaymentDeferral())
+					.saleConditionId(params.saleConditionModel().getId())
+					.goodsBucketId(params.goodsBucketModel().getId())
 					.deadlineDays(requestDto.getDeadlineDays())
 					.performaNo(serial.get(i))
 					.performaDate(new Date())
 					.totalAmount(detailTotals.totalAmount())
 					.finalPrice(detailTotals.finalAmount())
 					.vatAmount(detailTotals.vatAmount())
+					.creditPart(detailTotals.creditPart())
 					.saleType(SaleType.EXWORKS)
 					.settlementType(SETTLEMENT_TYPE_DEFAULT)
 					.proformaIssueType(requestDto.getProformaIssueType())
@@ -400,9 +404,9 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 
 	private ProformaGoodItemModel generateProformaGoodItem(PerformaDetailGenerator params, int rank) {
 		TradeExtractModel tradeExtract = findTradeExtract(params.requestDto().getTradeId());
-		String description = offerTextProcess.findDescriptionByPaymentCode(tradeExtract.getPaymentCode());
+		String description = offerTextProcess.findDescriptionByTradId(tradeExtract.getId());
 		String lot = offerTextProcess.extractLotNumber(description);
-		String cleanName = getCleanGoodName(params.good(), description);
+		String cleanName = processGoodName(tradeExtract.getId());
 
 		Long quantity = params.requestDto().getParts().get(rank).longValue();
 
@@ -427,7 +431,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 				.goodName(calc.goodName())
 				.unitId(calc.unitId())
 				.vatPercent(calc.vatPercent())
-				.quantity(calc.quantity())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
 				.creditQuantity(calc.creditQuantity())
 				.unitPriceCredit(calc.unitPriceCredit())
 				.unitPriceCash(calc.unitPriceCash())
@@ -477,6 +481,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 				.totalAmount(detailModel.getTotalAmount())
 				.finalPrice(detailModel.getFinalPrice())
 				.vatAmount(detailModel.getVatAmount())
+				.creditPart(detailModel.getCreditPart())
 				.saleType(detailModel.getSaleType())
 				.settlementType(SETTLEMENT_TYPE_DEFAULT)
 				.deadlineDays(detailModel.getDeadlineDays())
@@ -549,6 +554,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		masterModel.setTotalCashAmount(totals.totalCashAmount());
 		masterModel.setTotalQuantity(totals.totalQuantity());
 		masterModel.setTotalCreditAmount(totals.totalCreditAmount());
+		masterModel.setCreditPart(totals.totalCreditPart());
 		masterModel.setTotalVatAmount(totals.totalVatAmount());
 		masterModel.setTotalFinalAmount(totals.totalFinalAmount());
 	}
@@ -679,5 +685,28 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		proformaProcessService.refreshStatus();
 		ProformaMasterModel master = findMasterModel(id);
 		return buildProformaResponseFromMaster(master, proformaMasterMapper);
+	}
+
+	@Override
+	public String processGoodName(Long tradeId) {
+		String description = offerTextProcess.findDescriptionByTradId(tradeId);
+		IMETradeModel imeTradeModel = imeTradeRepository.findFirstByIdOrderByIdDesc(tradeId).get();
+		GoodsModel goodsModel = goodsRepository.findByImeCommoditySymbol(imeTradeModel.getCommoditySymbol()).get();
+		String hasSelenium = offerTextProcess.hasSelenium(description);
+		if (description.contains("سولفور مولیبدن سونگون")) {
+			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "سولفور مولیبدن سونگون");
+			return "سولفور مولیبدن سونگون";
+		}
+
+		if (description.contains("سولفور مولیبدن سرچشمه")) {
+			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "سولفور مولیبدن سرچشمه");
+			return "سولفور مولیبدن";
+		}
+		if (goodsModel.getName().contains("گران")) {
+			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "کنسانتره فلزات گرانبها " + hasSelenium);
+			return "کنسانتره فلزات گرانبها " + hasSelenium;
+		}
+		log.info("processGoodName - tradeId: {} returned: {}", tradeId, goodsModel.getDescription());
+		return goodsModel.getDescription();
 	}
 }

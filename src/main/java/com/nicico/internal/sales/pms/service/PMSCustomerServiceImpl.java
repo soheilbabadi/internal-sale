@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PMSCustomerServiceImpl implements PMSCustomerService {
+	private static final String MSG_ECONOMIC_CODE_NOT_REGISTERED = "کد اقتصادی مشتری ثبت نشده است";
+
 	private final PMSCustomerRepository customerRepository;
 	private final PMSCustomerMapper customerMapper;
 
@@ -33,7 +35,7 @@ public class PMSCustomerServiceImpl implements PMSCustomerService {
 	@Override
 	public PMSCustomerModel findByEconomicCodeOrRegisterNumber(String economicCode, String registerNumber) {
 		if (registerNumber == null || economicCode == null) {
-			throw new InternalSaleCustomException.ValidationException("کد اقتصادی مشتری ثبت نشده است");
+			throw new InternalSaleCustomException.ValidationException(MSG_ECONOMIC_CODE_NOT_REGISTERED);
 		}
 		log.info("economicCode" + economicCode);
 		log.info("registerNumber" + registerNumber);

@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 
 import javax.validation.constraints.NotBlank;
@@ -53,8 +54,10 @@ public class PMSLcDTO {
 	@SuperBuilder(builderMethodName = "lBuilder", buildMethodName = "lBuild")
 	public static class Create extends PMSLcDTO {
 		@NotBlank
+		@ToString.Exclude
 		private String user;
 		@NotBlank
+		@ToString.Exclude
 		private String pass;
 		@NotNull(message = "نام کاربري خالی مجاز نیست")
 		private String username;

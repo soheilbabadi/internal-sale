@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. افزودن ستون BLOB متادیتای محاسبات به T_INS_QC_ANALYSIS_ITEM -->
+    <changeSet id="20261116-10-add-calculation-metadata-blob-to-qc-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_ITEM" columnName="B_CALCULATION_METADATA"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM">
+            <column name="B_CALCULATION_METADATA" type="BLOB"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261116-11-add-calculation-metadata-blob-to-qc-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD" columnName="B_CALCULATION_METADATA"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM_AUD">
+            <column name="B_CALCULATION_METADATA" type="BLOB"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. افزودن ستون BLOB متادیتای محاسبات به T_INS_IME_OFFERING_ITEM -->
+    <changeSet id="20261116-12-add-calculation-metadata-blob-to-ime-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="B_CALCULATION_METADATA"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="B_CALCULATION_METADATA" type="BLOB"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261116-13-add-calculation-metadata-blob-to-ime-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="B_CALCULATION_METADATA"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="B_CALCULATION_METADATA" type="BLOB"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

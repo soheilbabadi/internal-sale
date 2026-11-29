@@ -15,7 +15,7 @@ public interface PMSLcService {
 
 	void sendLcModelToPMS(LcModel model, String username);
 
-	List<LcDto.Info> findRemittanceLcWithoutPmsId();
+	List<LcDto.Info> fixLcWithoutPmsId();
 
 	void savePmsId(Long lcId, String pmsLcId);
 }

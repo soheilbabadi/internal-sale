@@ -258,6 +258,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)
@@ -310,6 +311,8 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 				ProformaReversalStatus.NORMAL,
 				params.saleConditionModel().getExtraBillOfExchangePercent(),
 				BigDecimal.ZERO // مقدار موقت، بعداً محاسبه می شود
+				,
+				params.goodsBucketModel()
 		);
 
 		// 4. محاسبه مبلغ اضافی و مبلغ نهایی
@@ -366,7 +369,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 				.goodId(calc.goodId())
 				.goodName(calc.goodName())
 				.unitId(calc.unitId())
-				.quantity(calc.quantity())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
 				.creditQuantity(calc.creditQuantity())
 				.unitPriceCredit(calc.unitPriceCredit())
 				.unitPriceCash(calc.unitPriceCash())
@@ -428,6 +431,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 				issueType == ProformaIssueType.EXTRA_BILL_OF_EXCHANGE ? finalPrice : extraAmount
 		);
 		detailModel.setExtraBillOfPercent(extraPercent);
+		detailModel.setDisputedDaysFee(BigDecimal.valueOf(3.58));
 		detailModel.setFinalPrice(finalPrice);
 
 		// محاسبه تعداد اوراق گام (فقط برای نوع GAM_BONDS)

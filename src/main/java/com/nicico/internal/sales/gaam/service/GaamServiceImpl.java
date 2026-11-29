@@ -96,7 +96,6 @@ public class GaamServiceImpl implements GaamService {
 	private final CreditHelper creditHelper;
 	private final NosaCodeService nosaCodeService;
 	private final AccountingDetailService accountingDetailService;
-
 	private final ProcessHistoryService processHistoryService;
 
 
@@ -109,6 +108,7 @@ public class GaamServiceImpl implements GaamService {
 	// ==================== BANK BILL CRUD ====================
 	@Override
 	public SearchDTO.SearchRs<GaamDto.Info> search(SearchDTO.SearchRq request) {
+		gaamRepository.deleteCanceled();
 		return SearchUtil.search(gaamRepository, request, gaamMapper::toDTO);
 	}
 
@@ -217,6 +217,8 @@ public class GaamServiceImpl implements GaamService {
 	 * Validates the ProformaBankBillRequest for mandatory fields
 	 */
 	private void ValidateGaamRequest(GaamRequest request) {
+
+
 
 		// ── null / blank checks first ──────────────────────────────────────────
 		if (request.getProformaDetailId() == null) {

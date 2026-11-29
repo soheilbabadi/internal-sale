@@ -25,9 +25,9 @@ public class GoodBucketDto implements Serializable {
 	private Long imeCommodityId;
 	@Schema(name = "goodName", description = "نام کالا", example = "کالا 1")
 	private String goodName;
-	@Schema(name = "startDate", description = "تاریخ شروع", example = "2023-01-01")
+	@Schema(name = "startDate", description = "تاریخ شروع", example = "2027-01-01")
 	private Date startDate;
-	@Schema(name = "expireDate", description = "تاریخ انقضا", example = "2023-12-31")
+	@Schema(name = "expireDate", description = "تاریخ انقضا", example = "2027-12-31")
 	private Date expireDate;
 	@Schema(name = "packagingSize", description = "ظرفیت بسته بندی هر واحد", example = "500")
 	private BigDecimal packagingSize;

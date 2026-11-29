@@ -19,4 +19,14 @@ public class OfferTextRepositoryImp implements OfferTextRepository {
 			return "";
 		}
 	}
+
+	@Override
+	public String getDescriptionByTradeId(long tradeId) {
+		String sql = "SELECT tio.DESCRIPTION FROM TBL_IME_TRADE tit INNER JOIN tbl_ime_ps_offers tio ON tit.OFFER_CODE = tio.ID WHERE tit.id = ? FETCH FIRST 1 ROWS ONLY";
+		try {
+			return jdbcTemplate.queryForObject(sql, String.class,tradeId);
+		} catch (EmptyResultDataAccessException e) {
+			return "";
+		}
+	}
 }

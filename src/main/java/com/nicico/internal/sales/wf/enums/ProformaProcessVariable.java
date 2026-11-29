@@ -4,7 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum ProformaProcessVariable {
-	Proforma("ثبت پیش فاکتور ها بر اساس شماره قرار داد"), bossProforma("بررسی پیش فاکتور توسط مدیر فروش و بازاریابی");
+	Proforma("ثبت پیش فاکتور ها بر اساس شماره قرار داد"),
+	bossProforma("بررسی پیش فاکتور توسط مدیر فروش و بازاریابی");
 	private final String value;
 
 	ProformaProcessVariable(String value) {

@@ -96,7 +96,7 @@ public class RemittanceProformaDataProviderDto implements Serializable {
 	private ProformaIssueType proformaIssueType;
 	@Schema(description = "شماره پیش فاکتور", name = "proformaNo", example = "PF123456")
 	private String proformaNo;
-	@Schema(description = "تاریخ پیش فاکتور", name = "proformaDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ پیش فاکتور", name = "proformaDate", example = "2027-10-01T00:00:00Z")
 	private Date proformaDate;
 	@Schema(name = "contractTypeCode", description = "کد نوع قرارداد")
 	private String contractTypeCode;
@@ -106,9 +106,9 @@ public class RemittanceProformaDataProviderDto implements Serializable {
 	private String settlementDate;
 	@Schema(name = "deliveryDate", description = "تاریخ تحویل")
 	private String deliveryDate;
-	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ انقضای اعتبار اسنادی", name = "lcExpiryDate", example = "2027-10-01T00:00:00Z")
 	private Date lcExpiryDate;
-	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ سررسید پرداخت وجه اعتبار اسنادی", name = "settlementDueDate", example = "2027-10-01T00:00:00Z")
 	private Date settlementDueDate;
 	@Schema(name = "شناسه بانک گشایش اعتبار اسنادی")
 	private Long issuerBankId;
@@ -128,7 +128,7 @@ public class RemittanceProformaDataProviderDto implements Serializable {
 	private Long lcId;
 	@Schema(description = "شماره اعتبار اسنادی", name = "lcNo", example = "LC123456789")
 	private String lcNo;
-	@Schema(description = "تاریخ گشایش اعتبار اسنادی", name = "lcDate", example = "2023-10-01T00:00:00Z")
+	@Schema(description = "تاریخ گشایش اعتبار اسنادی", name = "lcDate", example = "2027-10-01T00:00:00Z")
 	private Date lcDate;
 	@Schema(description = "وضعیت جریمه تاخیر تسویه", name = "isDelayPenalty", example = "1")
 	private boolean isDelayPenalty;

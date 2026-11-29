@@ -2,6 +2,7 @@ package com.nicico.internal.sales.pms.controller;
 
 import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.pms.service.PMSProformaService;
+import com.nicico.internal.sales.proforma.dto.ProformaDetailDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -39,5 +41,12 @@ public class PMSPreFactorController {
 
 		pmsPreFactorService.createPreFactorFromProformaMasterId(proformaMasterId, SecurityUtil.getUsername(), resend);
 		return ResponseEntity.accepted().build();
+	}
+
+	@GetMapping("/fix-null-pms")
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_PROFORMA')")
+	@Operation(summary = "ارسال مجدد پیش فاکتورهای بدون شناسه PMS", description = "پیش فاکتورهای تایید شده‌ای که شناسه PMS ندارند را مجدداً به PMS ارسال می کند")
+	public ResponseEntity<List<ProformaDetailDto.Info>> fixProformaDetailWithoutPmsId() {
+		return ResponseEntity.ok(pmsPreFactorService.fixProformaDetailWithoutPmsId());
 	}
 }

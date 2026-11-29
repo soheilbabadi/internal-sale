@@ -51,6 +51,12 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 	private static final String ERR_PROFORMA_NOT_FOUND = "پیش فاکتور پیدا نشد";
 	private static final String ERR_AUTH_TOKEN_NOT_FOUND = "توکن احراز هویت یافت نشد";
 	private static final String ERR_INVALID_AUTH_HEADER = "فرمت توکن احراز هویت نامعتبر است";
+	private static final String MSG_PROFORMA_CANCELED_EXPORT = "پیش فاکتور با شناسه %s ابطال شده است و نمی‌توان آن را صادر کرد.";
+	private static final String MSG_REMITTANCE_CANCELED_EXPORT = "حواله با شناسه %s ابطال شده است و نمی‌توان آن را صادر کرد.";
+	private static final String ERR_PDF_GENERATION_FAILED = "خطا در تولید فایل PDF حواله برای شناسه: ";
+	private static final String MSG_REMITTANCE_INFO_NOT_FOUND = "اطلاعات حواله وجود ندارد";
+	private static final String MSG_FILE_LIST_EMPTY = "لیست فایلها خالی است";
+	private static final String MSG_PROFORMA_FILE_LOAD_ERROR = "خطا در بارگذاری فایل پیش فاکتور";
 
 	private final FmsFileService fmsFileService;
 	private final ProformaDetailRepository proformaDetailRepository;
@@ -74,7 +80,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 //			return new FmsFile(UUID.randomUUID().toString(), detailId + ".pdf", PDF_CONTENT_TYPE, exportDocService.exportProformaPdf(detailId));
 //		}
 		if (masterModel.getWorkflowApproveStatus() == WorkflowApproveStatus.CANCELED || detailModel.getProformaReversalStatus() == ProformaReversalStatus.CANCELED) {
-			throw new InternalSaleCustomException.ValidationException("پیش فاکتور با شناسه " + detailModel.getPerformaNo() + " ابطال شده است و نمی‌توان آن را صادر کرد.");
+			throw new InternalSaleCustomException.ValidationException(String.format(MSG_PROFORMA_CANCELED_EXPORT, detailModel.getPerformaNo()));
 
 		}
 
@@ -131,7 +137,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 		try {
 			byte[] pdfContent = exportDocService.exportRemittancePdf(masterId);
 			if (pdfContent == null || pdfContent.length == 0) {
-				throw new IllegalStateException("Failed to generate Remittance PDF for ID: " + masterId);
+				throw new IllegalStateException(ERR_PDF_GENERATION_FAILED + masterId);
 			}
 			String fileName = "remittance_" + masterId + ".pdf";
 			FmsFile fmsFile = uploadRemittanceToFmsAndGetFile(masterId, fileName, pdfContent);
@@ -147,14 +153,14 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 	public FmsFile getOrCreateRemittancePdf(Long masterId) {
 		FmsCredentials credentials = FmsCredentials.oauth(getCurrentUserToken());
 		var masterModel = remittanceMasterRepository.findById(masterId)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("اطلاعات حواله وجود ندارد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_REMITTANCE_INFO_NOT_FOUND));
 
 //		if (masterModel.getWorkflowApproveStatus() == WorkflowApproveStatus.IN_PROGRESS) {
 //			// TODO(confirm) نام فایل بر اساس الگوی موجود در همین کلاس (remittance_{id}.pdf) اصلاح شد؛ قبلاً masterModel + ".pdf" بود که فراخوانی toString روی موجودیت، باعث StackOverflowError می‌شد
 //			return new FmsFile(UUID.randomUUID().toString(), "remittance_" + masterId + ".pdf", PDF_CONTENT_TYPE, exportDocService.exportRemittancePdf(masterId));
 //		}
 		if (masterModel.getWorkflowApproveStatus() == WorkflowApproveStatus.CANCELED) {
-			throw new InternalSaleCustomException.ValidationException("حواله با شناسه " + masterModel.getId() + " ابطال شده است و نمی‌توان آن را صادر کرد.");
+			throw new InternalSaleCustomException.ValidationException(String.format(MSG_REMITTANCE_CANCELED_EXPORT, masterModel.getId()));
 
 		}
 
@@ -166,7 +172,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 
 		byte[] pdfContent = exportDocService.exportRemittancePdf(masterId);
 		if (pdfContent == null || pdfContent.length == 0) {
-			throw new IllegalStateException("Failed to generate Remittance PDF for ID: " + masterId);
+			throw new IllegalStateException(ERR_PDF_GENERATION_FAILED + masterId);
 		}
 		String fileName = "remittance_" + masterId + ".pdf";
 		String uuid = uploadRemittanceToFms(masterId, fileName, pdfContent, credentials);
@@ -182,9 +188,13 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 
 	@Override
 	public boolean testConnection() {
-		FmsCredentials credentials = FmsCredentials.oauth(getCurrentUserToken());
-		fmsFileService.searchInGroup(fmsGroupId, Map.of("health-check", "true"), true, 0, 1, credentials);
-		return true;
+		try {
+			FmsCredentials credentials = FmsCredentials.oauth(getCurrentUserToken());
+			fmsFileService.searchInGroup(fmsGroupId, Map.of("health-check", "true"), true, 0, 1, credentials);
+			return true;
+		} catch (Exception exception) {
+			return false;
+		}
 	}
 
 	/**
@@ -258,7 +268,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 				.toList();
 
 		if (documents.isEmpty()) {
-			throw new InternalSaleCustomException.FileContentException("لیست فایلها خالی است");
+			throw new InternalSaleCustomException.FileContentException(MSG_FILE_LIST_EMPTY);
 		}
 
 		return exportDocService.convertDocListToPdf(documents);
@@ -268,7 +278,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 		try {
 			return new XWPFDocument(new ByteArrayInputStream(docBytes));
 		} catch (IOException ex) {
-			throw new InternalSaleCustomException.FileContentException("خطا در بارگذاری فایل پیش فاکتور");
+			throw new InternalSaleCustomException.FileContentException(MSG_PROFORMA_FILE_LOAD_ERROR);
 		}
 	}
 

@@ -20,6 +20,8 @@ public interface ProcessService {
 
 	void rejectTask(String taskId);
 
+	void approveTask(String taskId);
+
 	GridDTO searchTaskInbox(TaskSearchDto taskSearchDto, int page, int size);
 
 	List<Map<String, Object>> searchProcess(Pageable pageable);

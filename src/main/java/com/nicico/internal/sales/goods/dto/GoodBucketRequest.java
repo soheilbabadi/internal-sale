@@ -24,7 +24,7 @@ public class GoodBucketRequest implements Serializable {
 	@Positive(message = "شناسه کالا باید بزرگتر از صفر باشد.")
 	private Long goodId;
 
-	@Schema(name = "startDate", description = "تاریخ شروع", example = "2023-01-01")
+	@Schema(name = "startDate", description = "تاریخ شروع", example = "2027-01-01")
 	@NotNull(message = "تاریخ شروع الزامی است.")
 	private Date startDate;
 

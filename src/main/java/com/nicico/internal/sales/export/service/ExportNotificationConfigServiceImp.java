@@ -21,42 +21,84 @@ public class ExportNotificationConfigServiceImp implements ExportNotificationCon
 
 	private static final String CONFIG_NOT_FOUND_MESSAGE = "تنظیمات پیکربندی وجود ندارد";
 	private final ExportConfigMapper mapper;
-	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
+	private final ExportNotificationConfigRepository configRepository;
 
 	@Override
 	public SearchDTO.SearchRs<ExportNotificationConfigDto.Info> search(SearchDTO.SearchRq request) {
-		return SearchUtil.search(exportNotificationConfigRepository, request, mapper::toDTO);
+		return SearchUtil.search(configRepository, request, mapper::toDTO);
 	}
 
 	@Override
 	public ExportNotificationConfigDto.Info getById(long id) {
-		var exportConfig = exportNotificationConfigRepository.findById(id)
+		var exportConfig = configRepository.findById(id)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
 		return mapper.toDTO(exportConfig);
 	}
 
 	@Override
 	public ExportNotificationConfigDto.Info getByEntityType(EntityTypeEnum entityTypeEnum) {
+		return switch (entityTypeEnum) {
+			case PROFORMA -> getProformaConfig();
+			case LETTER_OF_CREDIT -> getLetterOfCreditConfig();
+			case SALES_SLIP -> getSalesSlipConfig();
+			case CUSTOMER -> getCustomerConfig();
+			case BANK -> getBankConfig();
+			case GOODS -> getGoodsConfig();
+		};
+	}
+
+	@Override
+	public ExportNotificationConfigDto.Info getProformaConfig() {
 		initializeDefaultConfigurations();
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(entityTypeEnum)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
-		return mapper.toDTO(exportConfig);
+		return toInfo(configRepository.findProformaConfig());
+	}
+
+	@Override
+	public ExportNotificationConfigDto.Info getLetterOfCreditConfig() {
+		initializeDefaultConfigurations();
+		return toInfo(configRepository.findLetterOfCreditConfig());
+	}
+
+	@Override
+	public ExportNotificationConfigDto.Info getSalesSlipConfig() {
+		initializeDefaultConfigurations();
+		return toInfo(configRepository.findSalesSlipConfig());
+	}
+
+	@Override
+	public ExportNotificationConfigDto.Info getCustomerConfig() {
+		initializeDefaultConfigurations();
+		return toInfo(configRepository.findCustomerConfig());
+	}
+
+	@Override
+	public ExportNotificationConfigDto.Info getBankConfig() {
+		initializeDefaultConfigurations();
+		return toInfo(configRepository.findBankConfig());
+	}
+
+	@Override
+	public ExportNotificationConfigDto.Info getGoodsConfig() {
+		initializeDefaultConfigurations();
+		return toInfo(configRepository.findGoodsConfig());
+	}
+
+	private ExportNotificationConfigDto.Info toInfo(Optional<ExportNotificationConfigModel> exportConfig) {
+		return mapper.toDTO(exportConfig
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE)));
 	}
 
 	@Override
 	public ExportNotificationConfigDto.Info save(ExportNotificationConfigDto.Create request) {
-
 		request.setId((long) request.getEntityType().getPersianName().hashCode());
-
-		exportNotificationConfigRepository.findById(request.getId())
-				.ifPresent(exportNotificationConfig -> {
-					exportNotificationConfigRepository.deleteById(request.getId());
-					exportNotificationConfigRepository.flush();
+		configRepository.findById(request.getId())
+				.ifPresent(configModel -> {
+					configRepository.deleteById(request.getId());
+					configRepository.flush();
 				});
 
 		var exportConfig = mapper.fromDTO(request);
-		exportNotificationConfigRepository.save(exportConfig);
+		configRepository.save(exportConfig);
 		return mapper.toDTO(exportConfig);
 	}
 
@@ -65,16 +107,15 @@ public class ExportNotificationConfigServiceImp implements ExportNotificationCon
 		try {
 			EntityTypeEnum[] allEntityTypes = EntityTypeEnum.values();
 			for (EntityTypeEnum entityType : allEntityTypes) {
-				Optional<ExportNotificationConfigModel> existingConfig = exportNotificationConfigRepository.findByEntityType(entityType);
-
+				Optional<ExportNotificationConfigModel> existingConfig = configRepository.findByEntityType(entityType);
 				if (existingConfig.isEmpty()) {
 					ExportNotificationConfigModel newConfig = new ExportNotificationConfigModel();
 					newConfig.setId((long) entityType.getPersianName().hashCode());
 					newConfig.setEntityType(entityType);
-					newConfig.setSendEmail(true);
-					newConfig.setSendSms(true);
-					newConfig.setSendPms(true);
-					exportNotificationConfigRepository.saveAndFlush(newConfig);
+					newConfig.setSendEmail(false);
+					newConfig.setSendSms(false);
+					newConfig.setSendPms(false);
+					configRepository.save(newConfig);
 				}
 			}
 		} catch (Exception exception) {

@@ -17,8 +17,5 @@ public interface ProcessUserAccessRepository extends JpaRepository<ProcessUserAc
 	Optional<ProcessUserAccessModel> findByProcessIdAndUserIdAndProcessVariable(String processId, Long userId, String processVariable);
 
 	void deleteAllByProcessTitle(String processTitle);
-
-	boolean existsByProcessIdAndProcessVariableAndUserId(String processId, String processVariable, Long userId);
-
-	boolean existsByProcessTitleAndUserId(String processTitle, Long userId);
+	boolean existsByProcessTitleAndProcessVariableAndUserId(String processTitle,String processVariable, Long userId);
 }

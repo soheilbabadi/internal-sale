@@ -1,5 +1,6 @@
 package com.nicico.internal.sales.goods.dto;
 
+import com.nicico.internal.sales.goods.enums.GoodsCategory;
 import io.swagger.annotations.ApiModel;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -35,6 +36,12 @@ public class GoodsDTO {
 
 	@Schema(description = "توضیحات", name = "description", example = "کالای عرضه شده در بورس کالا")
 	private String description;
+
+	@Schema(description = "دسته‌بندی کالا", name = "category", example = "SULFUR_MOLYBDENUM")
+	private GoodsCategory category;
+
+	@Schema(description = "آیا شامل قیمت‌گذاری می‌شود یا خیر", name = "isPricingIncluded", example = "true")
+	private Boolean isPricingIncluded = Boolean.FALSE;
 
 	@EqualsAndHashCode(callSuper = true)
 	@Data

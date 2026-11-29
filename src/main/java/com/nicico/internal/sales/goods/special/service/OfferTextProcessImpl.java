@@ -1,6 +1,7 @@
 package com.nicico.internal.sales.goods.special.service;
 
 import com.nicico.internal.sales.goods.special.repository.OfferTextRepository;
+import com.nicico.internal.sales.util.TextUtility;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -65,10 +66,14 @@ public class OfferTextProcessImpl implements OfferTextProcess {
 	public String findDescriptionByPaymentCode(String paymentCode) {
 		return offerTextRepository.getDescriptionByPaymentCode(paymentCode);
 	}
+	@Override
+	public String findDescriptionByTradId(long tradeId) {
+		return TextUtility.normalizeArabicToPersian(offerTextRepository.getDescriptionByTradeId(tradeId));
+	}
 
 	@Override
-	public boolean containsMetalPercentage(String text) {
-		return METAL_PERCENTAGE_PATTERN.matcher(normalize(text)).find();
+	public boolean containsMetalPercentage(String offerText) {
+		return METAL_PERCENTAGE_PATTERN.matcher(normalize(offerText)).find();
 	}
 
 	@Override
@@ -98,8 +103,8 @@ public class OfferTextProcessImpl implements OfferTextProcess {
 	}
 
 	@Override
-	public String hasSelenium(String text) {
-		String normalized = normalize(text);
+	public String hasSelenium(String offerText) {
+		String normalized = normalize(offerText);
 
 		if (WITHOUT_SELENIUM_PATTERN.matcher(normalized).find()) return WITHOUT_SELENIUM;
 		if (SELENIUM_PERCENT_PATTERN.matcher(normalized).find()) return WITH_SELENIUM;
@@ -107,14 +112,10 @@ public class OfferTextProcessImpl implements OfferTextProcess {
 		return WITHOUT_SELENIUM;
 	}
 
-	/**
-	 * Extracts lot number enclosed in # delimiters.
-	 * Supported formats: #1234#, #42345-5345#, #L-3213#, #شماره بشکه 9768-9757#
-	 * Also handles a misplaced lot number such as "M-01# #".
-	 */
+
 	@Override
-	public String extractLotNumber(String text) {
-		String cleaned = keepLotChars(normalize(text));
+	public String extractLotNumber(String offerText) {
+		String cleaned = keepLotChars(normalize(offerText));
 		cleaned = fixLotDelimiters(cleaned);
 
 		Matcher matcher = LOT_NUMBER_PATTERN.matcher(cleaned);

@@ -30,6 +30,9 @@ public enum LcCancellationReason {
 	LATE_SHIPMENT("تاخیر در حمل نسبت به تاریخ مجاز"),
 	MUTUAL_CANCELLATION("ابطال اعتبار اسنادی با توافق طرفین"),
 	OTHER("سایر دلایل");
+
+	private static final String MSG_INVALID_INPUT = "دلیل ابطال اعتبار اسنادی نامعتبر است: ";
+
 	private final String value;
 
 	LcCancellationReason(String value) {
@@ -48,6 +51,6 @@ public enum LcCancellationReason {
 			}
 		}
 
-		throw new InternalSaleCustomException.ValidationException("Invalid LcCancellationReason: " + input);
+		throw new InternalSaleCustomException.ValidationException(MSG_INVALID_INPUT + input);
 	}
 }

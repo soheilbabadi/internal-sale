@@ -20,6 +20,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PMSPreFactorCacheService {
+	private static final String MSG_ECONOMIC_CODE_REQUIRED = "کد اقتصادی نمی تواند خالی باشد";
 	private final ProformaGoodItemRepository performaGoodItemRepository;
 	private final CustomerRepository customerRepository;
 	private final PMSCustomerRepository pmsCustomerRepository;
@@ -51,7 +52,7 @@ public class PMSPreFactorCacheService {
 	@Cacheable(value = "pmsCustomers", key = "#economicCode")
 	public void getPmsCustomerByEconomicCode(String economicCode) {
 		if (economicCode == null) {
-			throw new InternalSaleCustomException.ValidationException("کد اقتصادی نمی تواند خالی باشد");
+			throw new InternalSaleCustomException.ValidationException(MSG_ECONOMIC_CODE_REQUIRED);
 		}
 		log.info("Loading PMS customer from DB - EconomicCode: {}", economicCode);
 		pmsCustomerRepository

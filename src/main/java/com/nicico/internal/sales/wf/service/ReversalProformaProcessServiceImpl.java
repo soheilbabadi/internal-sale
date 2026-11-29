@@ -4,6 +4,7 @@ import com.nicico.bpmsclient.model.flowable.process.ProcessInstance;
 import com.nicico.bpmsclient.model.flowable.process.StartProcessWithDataDTO;
 import com.nicico.bpmsclient.model.request.ReviewTaskRequest;
 import com.nicico.bpmsclient.service.BpmsClientService;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
@@ -15,6 +16,8 @@ import com.nicico.internal.sales.proforma.service.ProformaValidationService;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
 import com.nicico.internal.sales.wf.enums.ProcessTitleEnum;
+import com.nicico.internal.sales.wf.enums.ReversalProcessVariable;
+import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import com.nicico.internal.sales.wf.repository.WorkflowRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,11 +28,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class ReversalProformaProcessServiceImpl implements ReversalProformaProcessService {
+	private static final String MSG_BPMS_CONNECTION_ERROR = "خطا در اتصال به کارتابل";
+	private static final String MSG_REVERSAL_START_NO_ACCESS = "شما اجازه شروع فرایند ابطال پیش فاکتور را ندارید";
+	private static final String MSG_CONTRACT_NOT_FOUND = "قراردادی با ای مشخصات یافت نشد";
+	private static final String MSG_REVERSAL_PROCESS_MISSING = "فرایند برگشت پیش فاکتور وجود ندارد";
+	private static final String MSG_NO_PROFORMA_FOR_CONTRACT = "برای این قرارداد هیچ پیش فاکتوری ثبت نشده است";
 	public static final String REVERSAL_PROCESS_ID_DEFAULT = "-";
 	private final BpmsClientService bpmsClientService;
 	private final ProcessVariableProvider processVariableProvider;
@@ -37,23 +44,24 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final WorkflowRepository workflowRepository;
 	private final ProformaDetailRepository proformaDetailRepository;
+	private final ProcessUserAccessRepository processUserAccessRepository;
 
 	@Override
 	public ProcessInstance startReversal(Long masterId) {
 
 		refreshOne(masterId);
 		if (!canStartProcess()) {
-			throw new InternalSaleCustomException.ValidationException("شما اجازه شروع فرایند ابطال پیش فاکتور را ندارید");
+			throw new InternalSaleCustomException.ValidationException(MSG_REVERSAL_START_NO_ACCESS);
 		}
 		var masterModel = proformaMasterRepository.findById(masterId)
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException("قراردادی با ای مشخصات یافت نشد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_CONTRACT_NOT_FOUND));
 
 		var workflow = workflowRepository.findByProcessTitleIgnoreCase(ProcessTitleEnum.REVERSAL.getValue())
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException("فرایند برگشت پیش فاکتور وجود ندارد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_REVERSAL_PROCESS_MISSING));
 
 		proformaValidationService.validateReversal(masterId);
 		if (masterModel.getProformaDetailModelLists().isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException("برای این قرارداد هیچ پیش فاکتوری ثبت نشده است");
+			throw new InternalSaleCustomException.ValidationException(MSG_NO_PROFORMA_FOR_CONTRACT);
 		}
 
 		Optional<ProformaDetailModel> emptyDetail = masterModel.getProformaDetailModelLists()
@@ -90,7 +98,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 			startProcessDto.setProcessDefinitionKey(workflow.getDefinitionKey());
 			return bpmsClientService.startProcessWithData(startProcessDto);
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+			throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		}
 	}
 
@@ -121,7 +129,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 						});
 			}
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+			throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		} finally {
 			refreshStatus();
 		}
@@ -215,12 +223,7 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 
 	@Override
 	public boolean canStartProcess() {
-//		var list = processUserAccessRepository.findAllByProcessTitle(PROCESS_TITLE_REVERSAL)
-//				.stream()
-//				.filter(access -> Objects.equals(access.getUserId(), SecurityUtil.getUserId())
-//						&& ReversalProcessVariable.salesExpert.name().equalsIgnoreCase(access.getProcessVariable()))
-//				.toList();
-//		return !list.isEmpty();
-		return true;
+		var workflow = processVariableProvider.getReversalWorkflowByTitle();
+		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ReversalProcessVariable.salesExpert.name(), SecurityUtil.getUserId());
 	}
 }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. افزودن ستون‌های وزن خالص مرطوب و پرچم قابل فروش بودن به T_INS_QC_ANALYSIS_ITEM -->
+    <changeSet id="20261122-05-add-category-specific-fields-to-qc-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM"/>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM">
+            <column name="N_NET_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="B_IS_SELLABLE" type="NUMBER(1,0)" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. افزودن ستون‌های متناظر به جدول ممیزی T_INS_QC_ANALYSIS_ITEM_AUD -->
+    <changeSet id="20261122-06-add-category-specific-fields-to-qc-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD"/>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM_AUD">
+            <column name="N_NET_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="B_IS_SELLABLE" type="NUMBER(1,0)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

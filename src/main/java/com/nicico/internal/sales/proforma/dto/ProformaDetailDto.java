@@ -37,6 +37,8 @@ public class ProformaDetailDto implements Serializable {
 	@Schema(description = "تاریخ گشایش اعتبار")
 	private BigDecimal vatAmount;
 	private BigDecimal totalAmount;
+	@Schema(description = "مبلغ کل اعتباری", name = "creditPart", example = "1000000")
+	private BigDecimal creditPart;
 	@Schema(description = "مهلت بارگیری پس از مهلت مجاز بورس کالا-روز")
 	private Integer storageDeadline;
 	@Schema(description = "هزینه انبارداری روزشمار-درصد")
@@ -68,6 +70,9 @@ public class ProformaDetailDto implements Serializable {
 
 	@Schema(description = "فایل نهایی پیش فاکتور")
 	private String proformaFileId;
+
+	@Schema(description = "کارمزد روزهای مورد اختلاف ")
+	private BigDecimal disputedDaysFee;
 
 //	@Schema(description = "مقدار فیش واریزی با مالیات")
 //	private BigDecimal depositSlipWithTax = BigDecimal.ZERO;

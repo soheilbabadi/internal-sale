@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -27,4 +28,6 @@ public interface ProformaGoodItemRepository extends JpaRepository<ProformaGoodIt
 			FETCH FIRST 1 ROW ONLY
 			""", nativeQuery = true)
 	ProformaGoodItemModel findLatestActiveItemWithProformaMasterId(Long proformaMasterId);
+	List<ProformaGoodItemModel> findAllByProformaDetailIdIn(Collection<Long> proformaDetailIds);
+
 }

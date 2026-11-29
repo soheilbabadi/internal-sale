@@ -1,9 +1,9 @@
 package com.nicico.internal.sales.wf.service;
 
-import com.nicico.bpmsclient.model.flowable.process.ProcessInsHistoryDTO;
 import com.nicico.bpmsclient.model.flowable.process.ProcessInstance;
 import com.nicico.bpmsclient.model.flowable.process.StartProcessWithDataDTO;
 import com.nicico.bpmsclient.service.BpmsClientService;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
 import com.nicico.internal.sales.lc.model.LcModel;
@@ -19,6 +19,8 @@ import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.wf.detection.LcStepDetector;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
+import com.nicico.internal.sales.wf.enums.LcProcessVariable;
+import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -47,6 +49,7 @@ public class LcProcessServiceImpl implements LcProcessService {
 	private final ProformaDetailRepository proformaDetailRepository;
 	private final ProformaGoodItemRepository proformaGoodItemRepository;
 	private final LcStepDetector lcStepDetector;
+	private final ProcessUserAccessRepository processUserAccessRepository;
 
 	@Override
 	public ProcessInstance startLcProcess(Long masterId) {
@@ -135,66 +138,14 @@ public class LcProcessServiceImpl implements LcProcessService {
 
 	@Override
 	public void refreshStatus() {
-		try {
-			List<LcModel> lcList = lcRepository.findAllByWorkflowApproveStatusIn(List.of(WorkflowApproveStatus.IN_PROGRESS));
-			for (LcModel lc : lcList) {
 
-				if (lc.getPmsLcId() != null) {
-					saveLcRetryOnOptimisticLock(lc.getId(), model -> {
-						model.setWorkflowApproveStatus(WorkflowApproveStatus.ACCEPTED);
-						model.setAcknowledgment(Acknowledgment.FINISHED);
-					});
-					continue;
-				}
-				ProcessInsHistoryDTO status = bpmsClientService.getProcessInstanceHistory(lc.getProcessId());
-				Acknowledgment defaultAcknowledgment = lcStepDetector.detectStep(lc);
-				if (status == null) continue;
-
-				WorkflowApproveStatus targetStatus;
-				Acknowledgment targetAcknowledgment;
-				switch (status.getStatus()) {
-					case ACTIVE:
-						targetStatus = WorkflowApproveStatus.IN_PROGRESS;
-						targetAcknowledgment = defaultAcknowledgment;
-						break;
-
-					case CANCELED:
-						targetStatus = WorkflowApproveStatus.CANCELED;
-						targetAcknowledgment = Acknowledgment.CANCELED;
-						break;
-
-					case FINISHED:
-						boolean accepted = processVariableProvider.isProcessAcceptedFinally(lc.getProcessId());
-						if (accepted) {
-							targetStatus = WorkflowApproveStatus.ACCEPTED;
-							targetAcknowledgment = Acknowledgment.FINISHED;
-						} else {
-							targetStatus = WorkflowApproveStatus.CANCELED;
-							targetAcknowledgment = Acknowledgment.CANCELED;
-						}
-						break;
-
-					default:
-						continue;
-				}
-				final WorkflowApproveStatus finalTargetStatus = targetStatus;
-				final Acknowledgment finalTargetAcknowledgment = targetAcknowledgment;
-				saveLcRetryOnOptimisticLock(lc.getId(), model -> {
-					model.setWorkflowApproveStatus(finalTargetStatus);
-					model.setAcknowledgment(finalTargetAcknowledgment);
-				});
-			}
-
-
-		} catch (Exception ex) {
-			log.error("Error refreshing LC status", ex);
-		}
+		lcStepDetector.updateAllAcknowledgments();
 	}
 
 	@Override
 	public boolean canStartProcess() {
-		//return hasAccessForVariable(LcProcessVariable.CreditBridge);
-		return true;
+		var workflow = processVariableProvider.getLcWorkflowByTitle();
+		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), LcProcessVariable.CreditBridge.name(), SecurityUtil.getUserId());
 	}
 
 	private void saveLcRetryOnOptimisticLock(Long lcId, Consumer<LcModel> stateMutator) {

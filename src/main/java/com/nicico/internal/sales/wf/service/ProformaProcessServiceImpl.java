@@ -39,7 +39,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.MessageFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -53,6 +56,7 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 	private static final String MSG_EMAIL_PROFORMA_ERROR = "خطا در ارسال ایمیل پیش فاکتور";
 	private static final String MSG_EMAIL_PROFORMA_SUBJECT = "پیش فاکتور قرارداد شماره";
 	private static final String MSG_EMAIL_PROFORMA_CONTENT = "با سلام پیش فاکتور شرکت {0} شماره قرارداد {1} مورخ {2} به پیوست ارسال میگردد.با تشکر";
+	private static final String MSG_REVERSAL_START_NO_ACCESS = "شما اجازه شروع فرایند ابطال پیش فاکتور را ندارید";
 	private static final String MSG_LOG_EMAIL_PROFORMA_SUCCESS = "ایمیل پیش فاکتور با موفقیت برای شناسه {0} ارسال شد. وضعیت: {1}";
 	private static final String MSG_LOG_ERROR_UNEXPECTED = "خطای غیرمنتظره در ارسال ایمیل برای شناسه {0}: {1}";
 	private static final String MSG_ACCESS_DENIED_START_PROCESS = "شما اجازه شروع فرایند پیش فاکتور را ندارید";
@@ -79,12 +83,17 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 
 	@Override
 	public ProcessInstance startProcessWithData(StartProcessWithDataDTO startProcessDto) {
+		if (!canStartProcess()) {
+			throw new InternalSaleCustomException.ValidationException(MSG_REVERSAL_START_NO_ACCESS);
+		}
 		return bpmsClientService.startProcessWithData(startProcessDto);
 	}
 
 	@Override
 	public ProcessInstance startProformaProcess(ProformaVariablesInput input) {
-		assertCanStartProcess();
+		if (!canStartProcess()) {
+			throw new InternalSaleCustomException.ValidationException(MSG_REVERSAL_START_NO_ACCESS);
+		}
 		Map<String, Object> variables = processVariableProvider.createProformaRequestVariables(input);
 		StartProcessWithDataDTO dataDTO = buildStartProcessDTO(variables);
 		return bpmsClientService.startProcessWithData(dataDTO);
@@ -92,7 +101,6 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 
 	@Override
 	public ProcessInstance startProformaProcess(Long proformaMasterId) {
-		assertCanStartProcess();
 		try {
 			ProformaMasterModel masterModel = proformaMasterRepository.findById(proformaMasterId)
 					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_PROFORMA_NOT_FOUND));
@@ -230,21 +238,10 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 	@Override
 	public boolean canStartProcess() {
 		var workflow = processVariableProvider.getProformaWorkflowByTitle();
-		return processUserAccessRepository.findAllByProcessTitle(workflow.getProcessTitle())
-				.stream()
-				.anyMatch(access -> Objects.equals(access.getUserId(), SecurityUtil.getUserId())
-						&& ProformaProcessVariable.Proforma.name().equalsIgnoreCase(access.getProcessVariable()));
+		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ProformaProcessVariable.Proforma.name(), SecurityUtil.getUserId());
+
 	}
 
-	// -------------------------------------------------------------------------
-	// Private helpers — process management
-	// -------------------------------------------------------------------------
-
-	private void assertCanStartProcess() {
-		if (!canStartProcess()) {
-			throw new InternalSaleCustomException.AccessDeniedException(MSG_ACCESS_DENIED_START_PROCESS);
-		}
-	}
 
 	private boolean isProcessAlive(String processId) {
 		if (processId == null || PROCESS_ID_PLACEHOLDER.equals(processId)) return false;
@@ -271,26 +268,10 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 		return dataDTO;
 	}
 
-//	@Override
-//	public ProformaVariablesInput buildProformaVariablesInput(ProformaMasterModel model) {
-//		ProformaVariablesInput input = new ProformaVariablesInput();
-//		var detailList = model.getProformaDetailModelLists();
-//		input.setProformaMasterId(model.getId());
-//		input.setContractDate(detailList.get(0).getContractDate());
-//		input.setGoodId(model.getGoodId());
-//		input.setGoodName(model.getGoodName());
-//		input.setCustomerName(model.getCustomerName());
-//		input.setContractNo(String.valueOf(model.getContractNo()));
-//		input.setCommission(model.getCommissionPercentage());
-//		input.setIssueSource(model.getProformaIssueType());
-//
-//		return input;
-//	}
 
 	private void sendEmailWithProformaAttachment(Long proformaMasterId) {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.PROFORMA)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 
 		if (!exportConfig.getSendEmail()) return;
 
@@ -320,11 +301,6 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 				.toList();
 	}
 
-	/**
-	 * Exports each active proforma detail as its own signed .docx (via
-	 * {@link ExportDocService#exportProformaDoc(Long)}), then merges
-	 * them all into a single PDF via {@link ExportDocService#convertDocListToPdf(List)}.
-	 */
 	private byte[] buildSignedProformaPdf(List<Long> detailIds) {
 		List<XWPFDocument> documents = detailIds.stream()
 				.map(exportDocService::exportProformaDoc)

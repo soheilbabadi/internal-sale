@@ -49,6 +49,8 @@ public class ProformaMasterDTO implements Serializable {
 	private BigDecimal totalCashAmount;
 	@Schema(description = "جمع کل مبلغ اعتباری", name = "totalCreditAmount", example = "1000000")
 	private BigDecimal totalCreditAmount;
+	@Schema(description = "جمع کل سهم اعتباری", name = "creditPart", example = "1000000")
+	private BigDecimal creditPart;
 	@Schema(description = "تعداد کل", name = "totalQuantity", example = "1000000")
 	private BigDecimal totalQuantity;
 	@Schema(description = "کد مشتری", name = "customerId", example = "1")

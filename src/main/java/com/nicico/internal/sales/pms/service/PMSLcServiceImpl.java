@@ -7,8 +7,10 @@ import com.nicico.internal.sales.bank.repository.IssuingBankRepository;
 import com.nicico.internal.sales.common.properties.PMSProperties;
 import com.nicico.internal.sales.common.properties.RabbitConfigPMSProperties;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.export.dto.ExportNotificationConfigDto;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
+import com.nicico.internal.sales.export.service.ExportNotificationConfigService;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.lc.dto.LcDto;
 import com.nicico.internal.sales.lc.dto.LcMapper;
@@ -43,6 +45,8 @@ import java.util.Optional;
 @Slf4j
 public class PMSLcServiceImpl implements PMSLcService {
 	private static final String CONFIG_NOT_FOUND_MESSAGE = "تنظیمات پیکربندی وجود ندارد";
+	private static final String MSG_CONTRACT_NO_MISSING = "شماره قرارداد وجود ندارد";
+	private static final String MSG_CUSTOMER_NOT_FOUND_BY_ID = "مشتری با شناسه %s وجود ندارد";
 	private static final int OPTIMISTIC_LOCK_RETRY_COUNT = 3;
 	private final LcRepository lcRepository;
 	private final LcMapper lcMapper;
@@ -57,6 +61,7 @@ public class PMSLcServiceImpl implements PMSLcService {
 	private final RabbitConfigPMSProperties rabbitConfigPMSProperties;
 	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
 	private final ProformaGoodItemRepository proformaGoodItemRepository;
+	private final ExportNotificationConfigService exportNotificationConfigService;
 
 
 	private static BigDecimal getAmount(ProformaGoodItemModel goodItem) {
@@ -110,7 +115,6 @@ public class PMSLcServiceImpl implements PMSLcService {
 	public void sendLcModelToPMS(LcModel model, String username) {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.LETTER_OF_CREDIT)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 
 
@@ -215,8 +219,12 @@ public class PMSLcServiceImpl implements PMSLcService {
 	}
 
 	@Override
-	public List<LcDto.Info> findRemittanceLcWithoutPmsId() {
-		List<LcModel> lcModels = lcRepository.findRemittanceLcWithoutPmsId();
+	public List<LcDto.Info> fixLcWithoutPmsId() {
+
+		ExportNotificationConfigDto.Info info= exportNotificationConfigService.getLetterOfCreditConfig();
+		if (!info.getSendPms())  return null;
+
+		List<LcModel> lcModels = lcRepository.findAllWithNullPms();
 		String username = SecurityUtil.getUsername();
 		for (LcModel lc : lcModels) {
 			Long proformaMasterId = lc.getProformaMasterId();
@@ -264,10 +272,10 @@ public class PMSLcServiceImpl implements PMSLcService {
 			String nationalCode = goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode();
 			String economicCode = goodItem.getProformaDetailModel().getProformaMasterModel().getEconomicCode();
 			return pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(economicCode, nationalCode)
-					.orElseThrow(() -> new InternalSaleCustomException.ValidationException("مشتری با شناسه " + goodItem.getProformaDetailModel()
-							.getProformaMasterModel().getNationalCode() + " وجود ندارد")).getId();
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(String.format(MSG_CUSTOMER_NOT_FOUND_BY_ID,
+						goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode()))).getId();
 		}
-		throw new InternalSaleCustomException.ValidationException("شماره قرارداد وجود ندارد");
+		throw new InternalSaleCustomException.ValidationException(MSG_CONTRACT_NO_MISSING);
 	}
 
 //	private static String normalizePersian(String text) {

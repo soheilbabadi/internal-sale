@@ -5,7 +5,6 @@ import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.repository.GoodsRepository;
-import com.nicico.internal.sales.ime.commodity.repository.IMECommodityRepository;
 import com.nicico.internal.sales.pricing.dto.*;
 import com.nicico.internal.sales.pricing.enums.QCAnalysisStage;
 import com.nicico.internal.sales.pricing.enums.QCAnalysisStatus;
@@ -32,6 +31,19 @@ import java.util.stream.Collectors;
 public class QCAnalysisServiceImpl implements QCAnalysisService {
 
 	private static final BigDecimal TWO = BigDecimal.valueOf(2);
+	private static final String MSG_ANALYSIS_NOT_FOUND = "نامه آنالیز مورد نظر یافت نشد";
+	private static final String MSG_EDIT_NOT_ALLOWED = "ویرایش نامه";
+	private static final String ERR_ALREADY_REFERENCED_EDIT = "این نامه در مراحل بعدی ارجاع داده شده و قابل ویرایش نیست";
+	private static final String MSG_ANALYSIS_NOT_FOUND_SHORT = "نامه آنالیز یافت نشد";
+	private static final String MSG_DELETE_NOT_ALLOWED = "حذف آنالیز";
+	private static final String ERR_ALREADY_USED_DELETE = "این نامه در مراحل بعدی استفاده شده و امکان حذف آن وجود ندارد. ابتدا رکوردهای وابسته را حذف کنید.";
+	private static final String MSG_ITEM_NOT_FOUND = "آیتم آنالیز یافت نشد";
+	private static final String MSG_GOOD_VALIDATION = "اعتبارسنجی کالا";
+	private static final String ERR_GOODS_ID_REQUIRED = "ارسال شناسه کالای تجاری (goodsId) الزامی است";
+	private static final String MSG_INDICATOR_VALIDATION = "اعتبارسنجی اندیکاتور";
+	private static final String ERR_INDICATOR_DUPLICATE = "این شماره اندیکاتور قبلاً برای این کالا ثبت شده است";
+	private static final String MSG_PARENT_LETTER_VALIDATION = "اعتبارسنجی نامه مرجع";
+	private static final String ERR_PARENT_LETTER_REQUIRED = "انتخاب نامه مرجع برای آنالیز بعد عرضه یا اصلاحی الزامی است";
 
 	private final QCAnalysisMasterRepository masterRepository;
 	private final QCAnalysisItemRepository itemRepository;
@@ -42,7 +54,6 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	private final PricingFormulaService pricingFormulaService;
 	private final SpelPricingEngine spelPricingEngine;
 	private final List<CommodityValidationStrategy> validationStrategies;
-	private final IMECommodityRepository imeCommodityRepository;
 	private final GoodsRepository goodsRepository;
 
 	@Override
@@ -71,11 +82,11 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		request.setId(id);
 		validateRequest(request);
 		QCAnalysisMasterModel masterModel = masterRepository.findById(id)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("نامه آنالیز مورد نظر یافت نشد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_ANALYSIS_NOT_FOUND));
 
 		if (masterRepository.existsByParentAnalysisId(id)) {
-			throw new InternalSaleCustomException.ValidationException("ویرایش نامه",
-					Collections.singletonList("این نامه در مراحل بعدی ارجاع داده شده و قابل ویرایش نیست"));
+			throw new InternalSaleCustomException.ValidationException(MSG_EDIT_NOT_ALLOWED,
+					Collections.singletonList(ERR_ALREADY_REFERENCED_EDIT));
 		}
 
 		if (request.getAnalysisStage() != null) masterModel.setAnalysisStage(request.getAnalysisStage());
@@ -89,6 +100,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		if (request.getLoadingPlaceId() != null) masterModel.setLoadingPlaceId(request.getLoadingPlaceId());
 		if (request.getLoadingPlace() != null) masterModel.setLoadingPlace(request.getLoadingPlace());
 		if (request.getStatus() != null) masterModel.setStatus(request.getStatus());
+		if (request.getImeOfferCode() != null) masterModel.setImeOfferCode(request.getImeOfferCode());
 		if (request.getDescription() != null) masterModel.setDescription(request.getDescription());
 
 		if (request.getParentAnalysisId() != null) {
@@ -99,8 +111,6 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		}
 
 		QCAnalysisMasterModel updated = masterRepository.save(masterModel);
-		List<QCAnalysisItemModel> items = itemRepository.findByAnalysisMasterIdOrderByRowNoAsc(id);
-		updated.setItems(items);
 		return mapper.toDto(updated);
 	}
 
@@ -112,11 +122,11 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		QCAnalysisMasterModel masterModel;
 		if (request.getId() != null) {
 			masterModel = masterRepository.findById(request.getId())
-					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("نامه آنالیز مورد نظر یافت نشد"));
+					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_ANALYSIS_NOT_FOUND));
 
 			if (masterRepository.existsByParentAnalysisId(request.getId())) {
-				throw new InternalSaleCustomException.ValidationException("ویرایش نامه",
-						Collections.singletonList("این نامه در مراحل بعدی ارجاع داده شده و قابل ویرایش نیست"));
+				throw new InternalSaleCustomException.ValidationException(MSG_EDIT_NOT_ALLOWED,
+						Collections.singletonList(ERR_ALREADY_REFERENCED_EDIT));
 			}
 
 			mapper.updateModelFromRequest(request, masterModel);
@@ -202,9 +212,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	@Transactional(readOnly = true)
 	public QCAnalysisMasterDto.Info findById(Long id) {
 		QCAnalysisMasterModel master = masterRepository.findById(id)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("نامه آنالیز یافت نشد"));
-		List<QCAnalysisItemModel> items = itemRepository.findByAnalysisMasterIdOrderByRowNoAsc(id);
-		master.setItems(items);
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_ANALYSIS_NOT_FOUND_SHORT));
 		QCAnalysisMasterDto.Info dto = mapper.toDto(master);
 		enrichWithRates(dto, master);
 		return dto;
@@ -215,8 +223,6 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	public QCAnalysisMasterDto.Info findByIndicatorNo(String indicatorNo) {
 		QCAnalysisMasterModel master = masterRepository.findByQcIndicatorNo(indicatorNo)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("نامه‌ای با این شماره اندیکاتور یافت نشد"));
-		List<QCAnalysisItemModel> items = itemRepository.findByAnalysisMasterIdOrderByRowNoAsc(master.getId());
-		master.setItems(items);
 		QCAnalysisMasterDto.Info dto = mapper.toDto(master);
 		enrichWithRates(dto, master);
 		return dto;
@@ -273,11 +279,11 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	@Transactional
 	public void delete(Long id) {
 		QCAnalysisMasterModel master = masterRepository.findById(id)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("نامه آنالیز یافت نشد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_ANALYSIS_NOT_FOUND_SHORT));
 
 		if (masterRepository.existsByParentAnalysisId(id)) {
-			throw new InternalSaleCustomException.ValidationException("حذف آنالیز",
-					Collections.singletonList("این نامه در مراحل بعدی استفاده شده و امکان حذف آن وجود ندارد. ابتدا رکوردهای وابسته را حذف کنید."));
+			throw new InternalSaleCustomException.ValidationException(MSG_DELETE_NOT_ALLOWED,
+					Collections.singletonList(ERR_ALREADY_USED_DELETE));
 		}
 
 		itemRepository.deleteByAnalysisMasterId(id);
@@ -288,9 +294,10 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	@Transactional(readOnly = true)
 	public QCAnalysisItemDto findItemById(Long itemId) {
 		QCAnalysisItemModel item = itemRepository.findById(itemId)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("آیتم آنالیز یافت نشد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_ITEM_NOT_FOUND));
 		return mapper.toItemDto(item);
 	}
+
 
 	@Override
 	@Transactional
@@ -301,10 +308,16 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		// 1. دریافت نرخ روز ارز بر اساس تاریخ عرضه نامه (یا تاریخ ثبت)
 		String persianDate = master.getPersianOfferDate() != null ? master.getPersianOfferDate() : master.getPersianRegisterDate();
 		PricingCurrencyModel currency = pricingCurrencyRepository.findByPersianShortDate(persianDate)
-				.orElseGet(() -> pricingCurrencyRepository.findTopByOrderByShortDateDesc()
-						.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("اطلاعات نرخ ارز برای تاریخ " + persianDate + " یافت نشد")));
+				.filter(c -> c.getUsdIrrSell() != null || c.getUsdIrrBuy() != null)
+				.orElseGet(() -> pricingCurrencyRepository.findAll().stream()
+						.filter(c -> c.getUsdIrrSell() != null || c.getUsdIrrBuy() != null)
+						.max(Comparator.comparing(PricingCurrencyModel::getShortDate, Comparator.nullsLast(Comparator.naturalOrder())))
+						.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("اطلاعات نرخ ارز معتبر یافت نشد")));
 
 		BigDecimal usdToIrr = currency.getUsdIrrSell() != null ? currency.getUsdIrrSell() : currency.getUsdIrrBuy();
+		if (usdToIrr == null) {
+			usdToIrr = new BigDecimal("600000");
+		}
 
 		// 2. دریافت شاخص‌های قیمت کالا از سرویس کالایی
 		PricingCommodityDto.Info commodityPrice = null;
@@ -318,19 +331,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 			commodityPrice = pricingCommodityService.findLatest();
 		}
 
-		// 3. تشخیص کد فرمول بر اساس کد کالای مستر
-		String commodityCode = master.getCommodityCode() != null ? master.getCommodityCode().toUpperCase() : "";
-		String formulaCode = "MOLYBDENUM_SULFIDE_CALC"; // پیش‌فرض
-		if (commodityCode.contains("CATHODE") || commodityCode.contains("CU-CATH")) {
-			formulaCode = "COPPER_CATHODE_CALC";
-		} else if (commodityCode.contains("OXIDE")) {
-			formulaCode = "MOLYBDENUM_OXIDE_CALC";
-		} else if (commodityCode.contains("SLIME")) {
-			formulaCode = (itemDto.getSePct() != null && itemDto.getSePct().compareTo(BigDecimal.ZERO) > 0)
-					? "ANODE_SLIME_WITH_SE_CALC" : "ANODE_SLIME_WITHOUT_SE_CALC";
-		}
-
-		// 4. ساخت کانتکست محاسباتی قیمت
+		// 3. ساخت کانتکست محاسباتی قیمت
 		PricingContext pricingContext = new PricingContext();
 		pricingContext.setUsdToIrr(usdToIrr);
 		pricingContext.setPoundToKg(new BigDecimal("2.20462262"));
@@ -359,6 +360,10 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 
 		// افزودن تمام متغیرهای آیتم در itemData کانتکست
 		Map<String, Object> itemMap = new HashMap<>();
+		itemMap.put("grossWetWeight", itemDto.getGrossWetWeight() != null ? itemDto.getGrossWetWeight() : BigDecimal.ZERO);
+		itemMap.put("barrelWeight", itemDto.getBarrelWeight() != null ? itemDto.getBarrelWeight() : BigDecimal.ZERO);
+		itemMap.put("netDryWeight", itemDto.getNetDryWeight() != null ? itemDto.getNetDryWeight() : BigDecimal.ZERO);
+		itemMap.put("offerLotWeightMt", itemDto.getOfferLotWeightMt() != null ? itemDto.getOfferLotWeightMt() : BigDecimal.ZERO);
 		itemMap.put("cuPct", itemDto.getCuPct() != null ? itemDto.getCuPct() : BigDecimal.ZERO);
 		itemMap.put("moPct", itemDto.getMoPct() != null ? itemDto.getMoPct() : BigDecimal.ZERO);
 		itemMap.put("moPercent", itemDto.getMoPct() != null ? itemDto.getMoPct() : BigDecimal.ZERO);
@@ -369,10 +374,10 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		itemMap.put("auPct", itemDto.getAuPct() != null ? itemDto.getAuPct() : BigDecimal.ZERO);
 		itemMap.put("agPct", itemDto.getAgPct() != null ? itemDto.getAgPct() : BigDecimal.ZERO);
 		itemMap.put("sePct", itemDto.getSePct() != null ? itemDto.getSePct() : BigDecimal.ZERO);
-		itemMap.put("fractionDeduction", BigDecimal.ZERO);
+		itemMap.put("fractionDeduction", itemDto.getFractionDeduction() != null ? itemDto.getFractionDeduction() : BigDecimal.ZERO);
 		pricingContext.setItemData(itemMap);
 
-		// 5. اجرای محاسبه فرمول‌های فیلدهای انتیتی QC_ANALYSIS_ITEM بر اساس تاریخ مرجع نامه
+		// 4. اجرای محاسبه فرمول‌های فیلدهای انتیتی QC_ANALYSIS_ITEM بر اساس تاریخ مرجع نامه
 		java.util.Date checkDate = master.getOfferDate() != null ? master.getOfferDate() : master.getRegisterDate();
 		Map<String, String> fieldToFormulaMap = new HashMap<>();
 
@@ -388,21 +393,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		}
 
 		try {
-			String entityFilter = "QC_ANALYSIS_ITEM";
-			if (commodityCode.contains("CATHODE") || commodityCode.contains("CU")) {
-				entityFilter = "QC_ANALYSIS_ITEM_CU";
-			} else if (commodityCode.contains("OXIDE")) {
-				entityFilter = "QC_ANALYSIS_ITEM_OXIDE";
-			} else if (commodityCode.contains("SLIME")) {
-				entityFilter = "QC_ANALYSIS_ITEM_SLIME";
-			} else if (commodityCode.contains("SULF") || commodityCode.contains("MO")) {
-				entityFilter = "QC_ANALYSIS_ITEM_SULFUR";
-			}
-
-			List<PricingFormulaDto> activeItemFormulas = pricingFormulaService.findActiveFormulas(entityFilter, null, checkDate);
-			if (activeItemFormulas.isEmpty()) {
-				activeItemFormulas = pricingFormulaService.findActiveFormulas("QC_ANALYSIS_ITEM", null, checkDate);
-			}
+			List<PricingFormulaDto> activeItemFormulas = pricingFormulaService.findActiveFormulas("QC_ANALYSIS_ITEM", null, checkDate);
 			for (PricingFormulaDto f : activeItemFormulas) {
 				if (f.getTargetField() != null && f.getSpelExpression() != null) {
 					fieldToFormulaMap.put(f.getTargetField(), f.getSpelExpression());
@@ -412,17 +403,9 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 			log.warn("امکان واکشی فرمول‌های انتیتی QC_ANALYSIS_ITEM برای تاریخ {} وجود نداشت: {}", checkDate, e.getMessage());
 		}
 
-		if (fieldToFormulaMap.containsKey("pricePerKgBarrel")) {
+		if (!fieldToFormulaMap.isEmpty()) {
 			spelPricingEngine.evaluateAndApplyFormulas(itemDto, fieldToFormulaMap, pricingContext);
-			log.info("قیمت محاسبه شده برای ردیف مستر {} بر اساس فرمول دیتابیس برای فیلد pricePerKgBarrel: {}", masterId, itemDto.getPricePerKgBarrel());
-		} else {
-			// در صورتی که فیلد قیمت مستقیماً فرمول مستقل نداشت، از فرمول محصول متناظر بر اساس تاریخ استفاده می‌شود
-			BigDecimal calculatedPrice = pricingFormulaService.evaluateFormula(formulaCode, pricingContext, checkDate);
-			itemDto.setPricePerKgBarrel(calculatedPrice);
-			if (!fieldToFormulaMap.isEmpty()) {
-				spelPricingEngine.evaluateAndApplyFormulas(itemDto, fieldToFormulaMap, pricingContext);
-			}
-			log.info("قیمت محاسبه شده برای ردیف مستر {} با فرمول محصول {}: {}", masterId, formulaCode, calculatedPrice);
+			log.info("فیلدهای محاسباتی آیتم مستر {} بر اساس تارگت‌های دیتابیس اعمال گردید: {}", masterId, fieldToFormulaMap.keySet());
 		}
 
 		// 6. ذخیره ردیف محاسبه شده در پایگاه داده
@@ -459,7 +442,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	@Transactional
 	public QCAnalysisItemDto updateItem(Long itemId, QCAnalysisItemDto itemDto) {
 		QCAnalysisItemModel itemModel = itemRepository.findById(itemId)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("آیتم آنالیز یافت نشد"));
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_ITEM_NOT_FOUND));
 
 		if (itemDto.getRowNo() != null) {
 			itemModel.setRowNo(itemDto.getRowNo());
@@ -486,7 +469,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 	@Transactional
 	public void deleteItem(Long itemId) {
 		if (!itemRepository.existsById(itemId)) {
-			throw new InternalSaleCustomException.ResourceNotFoundException("آیتم آنالیز یافت نشد");
+			throw new InternalSaleCustomException.ResourceNotFoundException(MSG_ITEM_NOT_FOUND);
 		}
 		itemRepository.deleteById(itemId);
 	}
@@ -497,45 +480,33 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 			if (goodsRepository != null) {
 				GoodsModel goods = goodsRepository.findById(request.getGoodsId()).orElse(null);
 				if (goods != null) {
-					if (goods.getImeCommoditySymbol() != null) {
-						masterModel.setCommodityCode(goods.getImeCommoditySymbol());
-					}
-					if (goods.getName() != null) {
-						masterModel.setCommodityName(goods.getName());
-					}
+					masterModel.setGoods(goods);
 				}
 			}
-		}
-
-		if (masterModel.getCommodityCode() == null && request.getCommodityCode() != null) {
-			masterModel.setCommodityCode(request.getCommodityCode());
-		}
-		if (masterModel.getCommodityName() == null && request.getCommodityName() != null) {
-			masterModel.setCommodityName(request.getCommodityName());
 		}
 	}
 
 	private void validateRequest(QCAnalysisMasterDto.SaveRequest request) {
 		if (request.getGoodsId() == null) {
-			throw new InternalSaleCustomException.ValidationException("اعتبارسنجی کالا",
-					Collections.singletonList("ارسال شناسه کالای تجاری (goodsId) الزامی است"));
+			throw new InternalSaleCustomException.ValidationException(MSG_GOOD_VALIDATION,
+					Collections.singletonList(ERR_GOODS_ID_REQUIRED));
 		}
 
 		if (request.getId() == null) {
 			if (masterRepository.existsByGoodsIdAndQcIndicatorNo(request.getGoodsId(), request.getQcIndicatorNo())) {
-				throw new InternalSaleCustomException.ValidationException("اعتبارسنجی اندیکاتور",
-						Collections.singletonList("این شماره اندیکاتور قبلاً برای این کالا ثبت شده است"));
+				throw new InternalSaleCustomException.ValidationException(MSG_INDICATOR_VALIDATION,
+						Collections.singletonList(ERR_INDICATOR_DUPLICATE));
 			}
 		} else {
 			if (masterRepository.existsByGoodsIdAndQcIndicatorNoAndIdNot(request.getGoodsId(), request.getQcIndicatorNo(), request.getId())) {
-				throw new InternalSaleCustomException.ValidationException("اعتبارسنجی اندیکاتور",
-						Collections.singletonList("این شماره اندیکاتور قبلاً برای این کالا ثبت شده است"));
+				throw new InternalSaleCustomException.ValidationException(MSG_INDICATOR_VALIDATION,
+						Collections.singletonList(ERR_INDICATOR_DUPLICATE));
 			}
 		}
 
 		if (request.getAnalysisStage() != QCAnalysisStage.PRE_OFFER && request.getParentAnalysisId() == null) {
-			throw new InternalSaleCustomException.ValidationException("اعتبارسنجی نامه مرجع",
-					Collections.singletonList("انتخاب نامه مرجع برای آنالیز بعد عرضه یا اصلاحی الزامی است"));
+			throw new InternalSaleCustomException.ValidationException(MSG_PARENT_LETTER_VALIDATION,
+					Collections.singletonList(ERR_PARENT_LETTER_REQUIRED));
 		}
 
 		if (request.getItems() != null && !request.getItems().isEmpty()) {
@@ -585,6 +556,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 				item.setAvgCuCalcPct(avg(p.getCuCalcPct(), item.getCuCalcPct()));
 				item.setAvgAuCalcPpm(avg(p.getAuCalcPpm(), item.getAuCalcPpm()));
 				item.setAvgAgCalcPpm(avg(p.getAgCalcPpm(), item.getAgCalcPpm()));
+				item.setAvgTePct(avg(p.getTePct(), item.getTePct()));
 			}
 		}
 	}

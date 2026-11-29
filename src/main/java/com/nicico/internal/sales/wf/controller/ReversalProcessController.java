@@ -23,6 +23,7 @@ import java.util.Collections;
 @RequestMapping("/api/v1/ins/proforma/process-proforma-reversal")
 @PreAuthorize("@secUtil.hasAuthority('C_INS_PROFORMA')")
 public class ReversalProcessController {
+	private static final String MSG_BPMS_CONNECTION_ERROR = "خطا در اتصال به کارتابل";
 	private final ReversalProformaProcessService reversalProformaProcessService;
 
 	@Operation(summary = "شروع فرآیند ابطال پیش  فاکتور", description = "با دریافت شناسه پیش  فاکتور اصلی (Master ID)،  فرایند ابطال پیش  فاکتور را آغاز می  کند. این عملیات شامل ایجاد تسک  های اولیه ابطال، بررسی شرایط ابطال، تنظیم وضعیت اولیه و شروع جریان کاری مطابق با قوانین و ضوابط تعیین شده می  باشد. خروجی شامل اطلاعات نمونه فرآیند ایجاد شده می  باشد.")
@@ -61,7 +62,7 @@ public class ReversalProcessController {
 				reversalProformaProcessService.approveTask(dto);
 			} catch (Exception ex) {
 				log.error("Failed to approve task {}: {}", taskId, ex.getMessage(), ex);
-				throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+				throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 			}
 		}
 		return ResponseEntity.ok().build();
@@ -82,7 +83,7 @@ public class ReversalProcessController {
 				reversalProformaProcessService.rejectTask(dto);
 			} catch (Exception ex) {
 				log.error("Failed to reject task {}: {}", taskId, ex.getMessage(), ex);
-				throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+				throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 			}
 		}
 		return ResponseEntity.ok().build();

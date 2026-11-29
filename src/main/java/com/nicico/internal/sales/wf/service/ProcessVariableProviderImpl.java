@@ -10,6 +10,7 @@ import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
+import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.dto.RemittanceVariablesInput;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
@@ -139,6 +140,7 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 		variables.put("issuerBank", input.getIssuerBank());
 		variables.put("lcDate", input.getLcDate());
 
+
 		variables.putAll(userAccess);
 		Map<String, Object> wrapped = new HashMap<>(variables);
 		wrapped.put("INSTANCE_DETAILS", variables);
@@ -255,6 +257,12 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 		input.setRemittanceNumber(masterModel.getRemittanceNumber());
 		input.setIssuerId(masterModel.getIssuerId());
 		input.setIssuerName(masterModel.getIssuerName());
+		input.setSettlementType(masterModel.getSettlementType());
+		input.setIssuerId(SecurityUtil.getUserId());
+		input.setIssuerName(SecurityUtil.getFirstName()+ " " + SecurityUtil.getLastName());
+		input.setIssuerBank(masterModel.getIssuerBankName());
+		input.setTradingBank(masterModel.getTradingBankTitle());
+		input.setContractDate(DateUtility.getJalaliDate(masterModel.getContractDate()));
 
 		return input;
 	}

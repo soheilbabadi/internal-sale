@@ -50,6 +50,11 @@ public class SaleConditionDto implements Serializable {
 	@Schema(description = "درصد اضافه اوراق گام")
 	private BigDecimal extraGamCertificatePercent;
 
+	@Schema(description = "کارمزد روزهای مورد اختلاف ")
+	private BigDecimal disputedDaysFee;
+
+
+
 	@ApiModel("SaleConditionDto.Info")
 	public static class Info extends SaleConditionDto {
 		@Serial

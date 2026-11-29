@@ -20,4 +20,11 @@ public interface SaleConditionRepository extends JpaRepository<SaleConditionMode
 			"AND (s.expireDate IS NULL OR TRUNC(s.expireDate) >= TRUNC(:date)) " +
 			"ORDER BY s.id DESC")
 	List<SaleConditionModel> findActiveByGoodIdAndDate(@Param("goodId") Long goodId, @Param("date") Date date);
+
+
+	@Query("SELECT s FROM SaleConditionModel s WHERE s.imeCommoditySymbol = :commoditySymbol " +
+			"AND TRUNC(s.startDate) <= TRUNC(:date) " +
+			"AND (s.expireDate IS NULL OR TRUNC(s.expireDate) >= TRUNC(:date)) " +
+			"ORDER BY s.id DESC")
+	List<SaleConditionModel> findActiveByImeCommoditySymbolAndDate(@Param("commoditySymbol") String commoditySymbol, @Param("date") Date date);
 }

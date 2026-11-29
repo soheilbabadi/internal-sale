@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. افزودن فیلدهای بولین hasSulfur و withSelenium به T_INS_QC_ANALYSIS_ITEM -->
+    <changeSet id="20261122-07-add-item-boolean-fields-to-qc-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_ITEM" columnName="B_HAS_SULFUR"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM">
+            <column name="B_HAS_SULFUR" type="NUMBER(1,0)" defaultValueBoolean="true"/>
+            <column name="B_WITH_SELENIUM" type="NUMBER(1,0)" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. افزودن فیلدهای بولین به جدول ممیزی T_INS_QC_ANALYSIS_ITEM_AUD -->
+    <changeSet id="20261122-08-add-item-boolean-fields-to-qc-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_QC_ANALYSIS_ITEM_AUD" columnName="B_HAS_SULFUR"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_QC_ANALYSIS_ITEM_AUD">
+            <column name="B_HAS_SULFUR" type="NUMBER(1,0)"/>
+            <column name="B_WITH_SELENIUM" type="NUMBER(1,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 3. افزودن فیلدهای بولین hasSulfur، withSelenium، netWetWeight و isSellable به T_INS_IME_OFFERING_ITEM -->
+    <changeSet id="20261122-09-add-item-fields-to-ime-offering-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="B_HAS_SULFUR"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="B_HAS_SULFUR" type="NUMBER(1,0)" defaultValueBoolean="true"/>
+            <column name="B_WITH_SELENIUM" type="NUMBER(1,0)" defaultValueBoolean="true"/>
+            <column name="N_NET_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="B_IS_SELLABLE" type="NUMBER(1,0)" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 4. افزودن ستون‌های متناظر به جدول ممیزی T_INS_IME_OFFERING_ITEM_AUD -->
+    <changeSet id="20261122-10-add-item-fields-to-ime-offering-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="B_HAS_SULFUR"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="B_HAS_SULFUR" type="NUMBER(1,0)"/>
+            <column name="B_WITH_SELENIUM" type="NUMBER(1,0)"/>
+            <column name="N_NET_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="B_IS_SELLABLE" type="NUMBER(1,0)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

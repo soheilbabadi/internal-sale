@@ -45,14 +45,16 @@ public class CashDepositStepDetectorImpl implements CashDepositStepDetector {
 	@Override
 	public Acknowledgment detectStep(CashDepositModel cashDepositModel) {
 
-		if (cashDepositModel.isReckoningSend()) {
-			return Acknowledgment.REMITTANCE;
-		}
 
 		var proformaMaster = proformaMasterRepository.findById(cashDepositModel.getProformaMasterId()).orElse(null);
 		if (proformaMaster == null) {
 			return Acknowledgment.FINISHED;
 		}
+
+		if (cashDepositModel.isReckoningSend()) {
+			return Acknowledgment.REMITTANCE;
+		}
+
 		WorkflowApproveStatus status = proformaMaster.getWorkflowApproveStatus();
 
 		return resolveCurrentAcknowledgment(status);

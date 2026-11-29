@@ -22,6 +22,8 @@ public interface SaleConditionService {
 
 	SaleConditionModel getOnSpecificDateModel(long goodId, Date targetDate);
 
+	SaleConditionModel getCommoditySymbolOnSpecificDateModel(String commodityCode, Date targetDate);
+
 	SaleConditionDto.Info getOnSpecificDate(long goodId, Date targetDate);
 
 //	SaleConditionModel findByCommodityId(Long commodityId);

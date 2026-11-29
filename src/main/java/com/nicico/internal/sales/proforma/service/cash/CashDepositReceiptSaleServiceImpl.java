@@ -293,7 +293,10 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 				.totalAmount(totalAmount)
 				.finalPrice(finalPrice)
 				.vatAmount(vatAmount)
+				.creditPart(BigDecimal.ZERO)
 				.saleType(SaleType.EXWORKS)
+				.saleConditionId(params.saleConditionModel().getId())
+				.goodsBucketId(params.goodsBucketModel().getId())
 				.settlementType(SettlementType.CASH.name())
 				.proformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT)
 				.orderDate(params.requestDto().getOrderDate())
@@ -301,6 +304,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 				.proformaReversalStatus(ProformaReversalStatus.NORMAL)
 				.extraBillOfPercent(BigDecimal.ZERO)
 				.extraBillOfExchangeAmount(BigDecimal.ZERO)
+				.disputedDaysFee(BigDecimal.ZERO)
 				.build();
 	}
 
@@ -406,6 +410,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 				.totalCashAmount(params.requestDto().getCashDepositAmountWithoutTax())
 				.totalQuantity(params.requestDto().getNetWeight())
 				.totalCreditAmount(BigDecimal.ZERO)
+				.creditPart(BigDecimal.ZERO)
 				.totalVatAmount(params.requestDto().getVatAmount())
 				.totalFinalAmount(finalAmount)
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
@@ -461,6 +466,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 				.totalCashAmount(params.requestDto().getCashDepositAmountWithoutTax())
 				.totalQuantity(params.requestDto().getNetWeight())
 				.totalCreditAmount(BigDecimal.ZERO)
+				.creditPart(BigDecimal.ZERO)
 				.totalVatAmount(params.requestDto().getVatAmount())
 				.totalFinalAmount(finalAmount)
 				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)

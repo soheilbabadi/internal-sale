@@ -34,4 +34,8 @@ public interface RemittanceService {
 	ProcessInstanceHistory getHistoryDetail(Long id);
 
 	Map<String, List<UserTaskReportDTO>> getUserTasksReport(Long id);
+
+	void removeCanceled();
+
+	void repairPms();
 }

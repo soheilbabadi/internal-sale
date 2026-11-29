@@ -6,4 +6,6 @@ public interface RemittanceValidation {
 	void validateCreateTradeRemittance(RemittanceCreateDto dto);
 
 	void validateCreateProformaRemittance(RemittanceCreateDto dto);
+
+	void validateCreateSulfuricAcidRemittance(RemittanceCreateDto dto);
 }

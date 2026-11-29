@@ -58,6 +58,8 @@ public class Jalali extends Calendar {
 	private static final String[] WEEK_DAY_NAMES = {"شنبه", "یکشنبه", "دوشنبه", "سه شنبه", "چهارشنبه", "پنج شنبه", "جمعه"};
 	@Serial
 	private static final long serialVersionUID = -570906057422128282L;
+	private static final String MSG_INVALID_JALALI_FORMAT = "قالب تاریخ جلالی نامعتبر است. قالب مورد انتظار yyyy/mm/dd است";
+	private static final String MSG_INVALID_MONTH_RANGE = "ماه باید بین ۰ تا ۱۱ باشد";
 	private TimeZone timeZone;
 	private boolean isSetTime = false;
 	private GregorianCalendar gregorianCalendar;
@@ -205,7 +207,7 @@ public class Jalali extends Calendar {
 	public static YearMonthDay parseJalali(String jalaliDate) {
 		String[] parts = jalaliDate.split("/");
 		if (parts.length != 3) {
-			throw new IllegalArgumentException("Invalid Jalali date format. Expected yyyy/mm/dd");
+			throw new IllegalArgumentException(MSG_INVALID_JALALI_FORMAT);
 		}
 		return new YearMonthDay(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1, Integer.parseInt(parts[2]));
 	}
@@ -269,7 +271,7 @@ public class Jalali extends Calendar {
 
 	private static void validateMonth(int month) {
 		if (month > 11 || month < -11) {
-			throw new InternalSaleCustomException.ValidationException("Month must be between 0 and 11");
+			throw new InternalSaleCustomException.ValidationException(MSG_INVALID_MONTH_RANGE);
 		}
 	}
 
@@ -427,7 +429,7 @@ public class Jalali extends Calendar {
 		public YearMonthDay(String jalaliDate) {
 			String[] parts = jalaliDate.split("/");
 			if (parts.length != 3) {
-				throw new InternalSaleCustomException.ValidationException("Invalid Jalali date format. Expected yyyy/mm/dd");
+				throw new InternalSaleCustomException.ValidationException(MSG_INVALID_JALALI_FORMAT);
 			}
 			this.year = Integer.parseInt(parts[0]);
 			this.month = Integer.parseInt(parts[1]) - 1; // Convert to 0-based

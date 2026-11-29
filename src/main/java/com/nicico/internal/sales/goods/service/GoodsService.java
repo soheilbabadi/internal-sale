@@ -1,6 +1,7 @@
 package com.nicico.internal.sales.goods.service;
 
 import com.nicico.copper.common.dto.search.SearchDTO;
+import com.nicico.internal.sales.goods.dto.GoodsCategoryDto;
 import com.nicico.internal.sales.goods.dto.GoodsDTO;
 import com.nicico.internal.sales.goods.special.dto.PreciousMetalDto;
 
@@ -32,4 +33,6 @@ public interface GoodsService {
 	void delete(long id);
 
 	boolean isPreciousMetal(long goodId);
+
+	List<GoodsCategoryDto> getDistinctCategoriesWithPrice();
 }

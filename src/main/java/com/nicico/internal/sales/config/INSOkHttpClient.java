@@ -12,6 +12,10 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @Component
 public class INSOkHttpClient {
+	private static final String MSG_NO_RESPONSE_BODY = "بدنه پاسخ وجود ندارد";
+	private static final String MSG_UNEXPECTED_CODE = "کد وضعیت غیرمنتظره: ";
+	private static final String MSG_RESPONSE_BODY_NULL = "بدنه پاسخ تهی است";
+
 	private final OkHttpClient client;
 	private final ObjectMapper objectMapper;
 
@@ -55,13 +59,13 @@ public class INSOkHttpClient {
 		try (Response response = client.newCall(httpRequest).execute()) {
 			ResponseBody responseBody = response.body();
 			if (!response.isSuccessful()) {
-				String errorBody = responseBody != null ? responseBody.string() : "No response body";
+				String errorBody = responseBody != null ? responseBody.string() : MSG_NO_RESPONSE_BODY;
 				log.error("HTTP request failed. URL: {}, Method: {}, Status: {}, Body: {}",
 						url, method, response.code(), errorBody);
-				throw new IOException("Unexpected code " + response.code() + ": " + errorBody);
+				throw new IOException(MSG_UNEXPECTED_CODE + response.code() + ": " + errorBody);
 			}
 			if (responseBody == null) {
-				throw new IOException("Response body is null");
+				throw new IOException(MSG_RESPONSE_BODY_NULL);
 			}
 			String responseString = responseBody.string();
 			log.debug("Response received. URL: {}, Body length: {}", url, responseString.length());

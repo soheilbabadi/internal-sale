@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. ایجاد سکوئنس‌ها -->
+    <changeSet id="20261115-10-create-ime-offering-sequences" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <sequenceExists sequenceName="SEQ_IME_OFFERING_MASTER"/>
+            </not>
+        </preConditions>
+        <createSequence sequenceName="SEQ_IME_OFFERING_MASTER" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <changeSet id="20261115-11-create-ime-offering-item-seq" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <sequenceExists sequenceName="SEQ_IME_OFFERING_ITEM"/>
+            </not>
+        </preConditions>
+        <createSequence sequenceName="SEQ_IME_OFFERING_ITEM" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <!-- 2. جدول مستر نامه عرضه بورس کالا -->
+    <changeSet id="20261115-12-create-t-ins-ime-offering-master" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="T_INS_IME_OFFERING_MASTER"/>
+            </not>
+        </preConditions>
+        <createTable tableName="T_INS_IME_OFFERING_MASTER">
+            <column name="ID" type="NUMBER(19,0)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="C_INDICATOR_NO" type="VARCHAR2(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="N_GOODS_ID" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="D_OFFER_DATE" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_PERSIAN_OFFER_DATE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_LOADING_PLACE" type="VARCHAR2(200)"/>
+            <column name="C_STATUS" type="VARCHAR2(30)" defaultValue="DRAFT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="C_DESCRIPTION" type="VARCHAR2(1000)"/>
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+
+            <!-- فیلدهای استاندارد BaseClassModel -->
+            <column name="N_VERSION" type="NUMBER(10,0)" defaultValue="1"/>
+            <column name="D_CREATED_DATE" type="TIMESTAMP"/>
+            <column name="C_CREATED_BY" type="VARCHAR2(100)"/>
+            <column name="D_LAST_MODIFIED_DATE" type="TIMESTAMP"/>
+            <column name="C_LAST_MODIFIED_BY" type="VARCHAR2(100)"/>
+        </createTable>
+    </changeSet>
+
+    <!-- 3. جدول ممیزی مستر عرضه -->
+    <changeSet id="20261115-13-create-t-ins-ime-offering-master-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="T_INS_IME_OFFERING_MASTER_AUD"/>
+            </not>
+        </preConditions>
+        <createTable tableName="T_INS_IME_OFFERING_MASTER_AUD">
+            <column name="ID" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REV" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REVTYPE" type="NUMBER(3,0)"/>
+            <column name="C_INDICATOR_NO" type="VARCHAR2(100)"/>
+            <column name="N_GOODS_ID" type="NUMBER(19,0)"/>
+            <column name="D_OFFER_DATE" type="DATE"/>
+            <column name="C_PERSIAN_OFFER_DATE" type="VARCHAR2(20)"/>
+            <column name="C_LOADING_PLACE" type="VARCHAR2(200)"/>
+            <column name="C_STATUS" type="VARCHAR2(30)"/>
+            <column name="C_DESCRIPTION" type="VARCHAR2(1000)"/>
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+            <column name="N_VERSION" type="NUMBER(10,0)"/>
+            <column name="D_CREATED_DATE" type="TIMESTAMP"/>
+            <column name="C_CREATED_BY" type="VARCHAR2(100)"/>
+            <column name="D_LAST_MODIFIED_DATE" type="TIMESTAMP"/>
+            <column name="C_LAST_MODIFIED_BY" type="VARCHAR2(100)"/>
+        </createTable>
+        <addPrimaryKey tableName="T_INS_IME_OFFERING_MASTER_AUD" columnNames="ID, REV" constraintName="PK_IME_OFF_M_AUD"/>
+    </changeSet>
+
+    <!-- 4. جدول آیتم‌های نامه عرضه بورس کالا -->
+    <changeSet id="20261115-14-create-t-ins-ime-offering-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            </not>
+        </preConditions>
+        <createTable tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="ID" type="NUMBER(19,0)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="F_OFFERING_MASTER_ID" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="N_ROW_NO" type="NUMBER(10,0)"/>
+            <column name="C_BARREL_RANGE" type="VARCHAR2(100)"/>
+            <column name="N_BARREL_COUNT" type="NUMBER(10,0)"/>
+            <column name="N_GROSS_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_NET_DRY_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_OFFERING_TONNAGE_MT" type="NUMBER(19,3)"/>
+            <column name="N_UNIT_PRICE_RIAL" type="NUMBER(19,2)"/>
+            <column name="N_BARREL_PRICE_PER_KG" type="NUMBER(19,2)"/>
+            <column name="N_FINAL_PRICE_PER_KG" type="NUMBER(19,2)"/>
+
+            <!-- عیارها -->
+            <column name="N_MOISTURE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_KG" type="NUMBER(19,3)"/>
+            <column name="N_AG_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AG_KG" type="NUMBER(19,3)"/>
+            <column name="N_SE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_SE_KG" type="NUMBER(19,3)"/>
+            <column name="N_CU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_MO_PCT" type="NUMBER(10,4)"/>
+
+            <column name="C_DESCRIPTION" type="VARCHAR2(1000)"/>
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+
+            <!-- فیلدهای استاندارد BaseClassModel -->
+            <column name="N_VERSION" type="NUMBER(10,0)" defaultValue="1"/>
+            <column name="D_CREATED_DATE" type="TIMESTAMP"/>
+            <column name="C_CREATED_BY" type="VARCHAR2(100)"/>
+            <column name="D_LAST_MODIFIED_DATE" type="TIMESTAMP"/>
+            <column name="C_LAST_MODIFIED_BY" type="VARCHAR2(100)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="T_INS_IME_OFFERING_ITEM"
+                                 baseColumnNames="F_OFFERING_MASTER_ID"
+                                 constraintName="FK_IME_ITEM_MASTER"
+                                 referencedTableName="T_INS_IME_OFFERING_MASTER"
+                                 referencedColumnNames="ID"/>
+    </changeSet>
+
+    <!-- 5. جدول ممیزی آیتم‌ها -->
+    <changeSet id="20261115-15-create-t-ins-ime-offering-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="T_INS_IME_OFFERING_ITEM_AUD"/>
+            </not>
+        </preConditions>
+        <createTable tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="ID" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REV" type="NUMBER(19,0)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REVTYPE" type="NUMBER(3,0)"/>
+            <column name="F_OFFERING_MASTER_ID" type="NUMBER(19,0)"/>
+            <column name="N_ROW_NO" type="NUMBER(10,0)"/>
+            <column name="C_BARREL_RANGE" type="VARCHAR2(100)"/>
+            <column name="N_BARREL_COUNT" type="NUMBER(10,0)"/>
+            <column name="N_GROSS_WET_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_NET_DRY_WEIGHT" type="NUMBER(19,3)"/>
+            <column name="N_OFFERING_TONNAGE_MT" type="NUMBER(19,3)"/>
+            <column name="N_UNIT_PRICE_RIAL" type="NUMBER(19,2)"/>
+            <column name="N_BARREL_PRICE_PER_KG" type="NUMBER(19,2)"/>
+            <column name="N_FINAL_PRICE_PER_KG" type="NUMBER(19,2)"/>
+            <column name="N_MOISTURE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AU_KG" type="NUMBER(19,3)"/>
+            <column name="N_AG_PCT" type="NUMBER(10,4)"/>
+            <column name="N_AG_KG" type="NUMBER(19,3)"/>
+            <column name="N_SE_PCT" type="NUMBER(10,4)"/>
+            <column name="N_SE_KG" type="NUMBER(19,3)"/>
+            <column name="N_CU_PCT" type="NUMBER(10,4)"/>
+            <column name="N_MO_PCT" type="NUMBER(10,4)"/>
+            <column name="C_DESCRIPTION" type="VARCHAR2(1000)"/>
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+            <column name="N_VERSION" type="NUMBER(10,0)"/>
+            <column name="D_CREATED_DATE" type="TIMESTAMP"/>
+            <column name="C_CREATED_BY" type="VARCHAR2(100)"/>
+            <column name="D_LAST_MODIFIED_DATE" type="TIMESTAMP"/>
+            <column name="C_LAST_MODIFIED_BY" type="VARCHAR2(100)"/>
+        </createTable>
+        <addPrimaryKey tableName="T_INS_IME_OFFERING_ITEM_AUD" columnNames="ID, REV" constraintName="PK_IME_OFF_I_AUD"/>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,24 +1,23 @@
 package com.nicico.internal.sales.remittance.service;
 
-import com.nicico.internal.sales.deposit.model.CashDepositModel;
-import com.nicico.internal.sales.deposit.repository.CashDepositRepository;
+import com.nicico.internal.sales.customer.model.CustomerModel;
+import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
-import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
-import com.nicico.internal.sales.gaam.repository.GaamRepository;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
-import com.nicico.internal.sales.lc.repository.LcRepository;
+import com.nicico.internal.sales.ime.trade.IMETradeModel;
+import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.loading.repository.LoadingPlaceRepository;
-import com.nicico.internal.sales.pms.service.PMSRemittanceService;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.remittance.dto.RemittanceCreateDto;
-import com.nicico.internal.sales.remittance.model.RemittanceTradeDataProviderModel;
+import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
+import com.nicico.internal.sales.remittance.model.RemittanceSulfuricAcidDataProviderModel;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
-import com.nicico.internal.sales.remittance.repository.RemittanceTradeDataProviderRepository;
+import com.nicico.internal.sales.remittance.repository.RemittanceSulfuricAcidDataProviderRepository;
 import com.nicico.internal.sales.wf.service.RemittanceProcessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,120 +31,97 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class RemittanceValidationImpl implements RemittanceValidation {
 	private static final String INVALID_REMITTANCE_DATA_MESSAGE = "اطلاعات ثبت حواله نادرست است";
+	private static final String INVALID_REMITTANCE_VALIDITY_DATE = "تاریخ اعتبار حواله پر نشده است";
+	private static final String MSG_SETTLEMENT_TYPE_UNKNOWN = "نوع تسویه هنوز در وضعیت نامشخص است";
+	private static final String MSG_PROFORMA_NOT_APPROVED = "این پیش فاکتور هنوز تایید نشده است";
+	private static final String MSG_TRADE_NOT_FOUND_BY_ID = "معامله با شناسه مورد نظر وجود ندارد";
+	private static final String MSG_PROFORMA_NOT_FOUND_BY_ID = "پیش فاکتور با شناسه مورد نظر وجود ندارد";
+	private static final String MSG_NET_WEIGHT_REQUIRED = "وزن خالص خشک برای کالاهای فلزات گرانبها الزامی است";
+	private static final String MSG_LOADING_PLACE_INVALID = "محل بارگیری معتبر نیست";
+	private static final String MSG_CUSTOMER_NOT_FOUND = "مشتری مورد نظر وجود ندارد";
+	private static final String MSG_CUSTOMER_ECONOMIC_CODE_NOT_REGISTERED = "کد اقتصادی مشتری ثبت نشده است. لطفا ابتدا کد اقتصادی مشتری را در اطلاعات پایه تکمیل کنید";
 
-	private static final Set<WorkflowApproveStatus> ACTIVE_STATUSES = EnumSet.of(
-			WorkflowApproveStatus.IN_PROGRESS,
-			WorkflowApproveStatus.ACCEPTED,
-			WorkflowApproveStatus.DRAFT
-	);
-	private final RemittanceTradeDataProviderRepository remittanceTradeDataProviderRepository;
 	private final GoodsService goodsService;
 	private final LoadingPlaceRepository loadingPlaceRepository;
-	private final RemittanceMasterRepository remittanceMasterRepository;
 	private final ProformaDetailRepository proformaDetailRepository;
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final RemittanceProcessService remittanceProcessService;
-	private final PMSRemittanceService pmsRemittanceService;
-	private final LcRepository lcRepository;
-	private final GaamRepository gaamRepository;
-	private final ExtraBillRepository extraBillRepository;
-	private final CashDepositRepository cashDepositRepository;
 	private final PreciousMetalRepository preciousMetalRepository;
+	private final IMETradeRepository imeTradeRepository;
+	private final CustomerRepository customerRepository;
+	private final RemittanceSulfuricAcidDataProviderRepository remittanceSulfuricAcidDataProviderRepository;
+	private final RemittanceMasterRepository remittanceMasterRepository;
+	private static final Set<WorkflowApproveStatus> BLOCKING_STATUSES =
+			EnumSet.of(WorkflowApproveStatus.ACCEPTED, WorkflowApproveStatus.IN_PROGRESS);
 
 	@Override
-	public void validateCreateTradeRemittance(RemittanceCreateDto dto) {
+	public void validateCreateProformaRemittance(RemittanceCreateDto dto) {
 		validateUserCanStartProcess();
 		List<String> errors = new ArrayList<>();
-		RemittanceTradeDataProviderModel trade = fetchTrade(dto.getTradeId(), errors);
 
-		pmsRemittanceService.pmsRemittanceValidationErrorList(errors, trade.getEconomicCode(), trade.getNationalCode(),
-				trade.getGoodName(), trade.getSettlementDate(), trade.getFinalAmount());
+		boolean alreadyInWorkflow = remittanceMasterRepository.findById(dto.getTradeId())
+				.map(RemittanceMasterModel::getWorkflowApproveStatus)
+				.filter(BLOCKING_STATUSES::contains)
+				.isPresent();
 
-		if (isActiveStatus(trade.getWorkflowApproveStatus())) {
-			throw new InternalSaleCustomException.DuplicateEntityException("این کد پرداخت قبلا ثبت شده است");
+		if (alreadyInWorkflow) {
+			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
+		}
+
+		ProformaDetailModel proformaDetail = fetchProformaDetail(dto.getTradeId(), errors);
+
+		ProformaMasterModel masterModel = proformaMasterRepository.findById(proformaDetail.getProformaMasterId())
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
+						INVALID_REMITTANCE_DATA_MESSAGE));
+
+		if (masterModel.getWorkflowApproveStatus() != WorkflowApproveStatus.ACCEPTED) {
+			errors.add(MSG_PROFORMA_NOT_APPROVED);
+			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
+		}
+
+		if (isPreciousMetal(masterModel.getGoodId())) {
+			validatePreciousMetal(dto, masterModel.getGoodId(), errors);
+		}
+		validateLoadingPlace(dto.getLoadingPortId(), errors);
+
+		if (!errors.isEmpty()) {
+			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
+		}
+	}
+	@Override
+	public void validateCreateTradeRemittance(RemittanceCreateDto dto) {
+
+		validateUserCanStartProcess();
+		List<String> errors = new ArrayList<>();
+		IMETradeModel trade = fetchTrade(dto.getTradeId(), errors);
+
+		if (dto.getValidityDate() == null) {
+			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_VALIDITY_DATE, errors);
 		}
 
 		if ("نامشخص".equals(trade.getSettlementTypeDesc())) {
-			throw new InternalSaleCustomException.DuplicateEntityException("نوع تسویه هنوز در وضعیت نامشخص است");
+			throw new InternalSaleCustomException.DuplicateEntityException(MSG_SETTLEMENT_TYPE_UNKNOWN);
 		}
-		remittanceMasterRepository.findAllByTradeId(dto.getTradeId()).stream()
-				.filter(remittance -> isActiveStatus(remittance.getWorkflowApproveStatus()))
-				.findAny()
-				.ifPresent(remittance -> {
-					errors.add("برای این معامله قبلا حواله ثبت شده است");
-					throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
-				});
-		validatePreciousMetal(dto, trade.getGoodId(), errors);
+
 		validateLoadingPlace(dto.getLoadingPortId(), errors);
 		if (!errors.isEmpty()) {
 			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
 		}
 	}
 
+
+
 	@Override
-	public void validateCreateProformaRemittance(RemittanceCreateDto dto) {
+	public void validateCreateSulfuricAcidRemittance(RemittanceCreateDto dto) {
 		validateUserCanStartProcess();
-		List<String> errors = new ArrayList<>();
-		ProformaDetailModel proformaDetail = fetchProformaDetail(dto.getTradeId(), errors);
-		var detailModel = proformaDetailRepository.findById(dto.getTradeId())
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						INVALID_REMITTANCE_DATA_MESSAGE));
-		ProformaMasterModel masterModel = proformaMasterRepository.findById(detailModel.getProformaMasterId())
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
-						INVALID_REMITTANCE_DATA_MESSAGE));
+		RemittanceSulfuricAcidDataProviderModel trade = remittanceSulfuricAcidDataProviderRepository
+				.findFirstByIdOrderByContractDateDesc(dto.getTradeId())
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_TRADE_NOT_FOUND_BY_ID));
+		CustomerModel customer = customerRepository.findById(trade.getCustomerId())
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_CUSTOMER_NOT_FOUND));
 
-		if (masterModel.getWorkflowApproveStatus() != WorkflowApproveStatus.ACCEPTED) {
-			errors.add("این پیش فاکتور هنوز تایید نشده است");
-			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
-		}
-
-		var lc = lcRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(x -> x.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED)
-				.toList()
-				.size();
-		var gaam = (long) gaamRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(x -> x.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED)
-				.toList()
-				.size();
-		var extraBill = extraBillRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(x -> x.getWorkflowApproveStatus() == WorkflowApproveStatus.ACCEPTED)
-				.toList()
-				.size();
-
-		var deposit = cashDepositRepository.findAllByProformaMasterId(masterModel.getId())
-				.stream().filter(CashDepositModel::isReckoningSend)
-				.toList()
-				.size();
-
-		if ((lc + gaam + extraBill + deposit) == 0) {
-			errors.add("برای این پیش فاکتور هنوز نوعی از اعتبار صادر نشده است");
-		}
-
-		if (proformaMasterRepository.existsById(masterModel.getId())) {
-			remittanceMasterRepository.findFirstByPaymentCodeOrderByIdDesc(masterModel.getPaymentCode())
-					.filter(remittance -> isActiveStatus(remittance.getWorkflowApproveStatus()))
-					.ifPresent(remittance -> {
-						errors.add("برای این پیش فاکتور قبلا حواله ثبت شده است");
-						throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
-					});
-		}
-
-
-//		remittanceMasterRepository.findAllByProformaNo(proformaDetail.getPerformaNo()).stream()
-//				.filter(remittance -> isActiveStatus(remittance.getWorkflowApproveStatus()))
-//				.findAny()
-//				.ifPresent(remittance -> {
-//					errors.add("برای این پیش فاکتور قبلا حواله ثبت شده است");
-//					throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
-//				});
-
-		if (isPreciousMetal(masterModel.getGoodId())) {
-			validatePreciousMetal(dto, proformaDetail.getProformaMasterModel().getGoodId(), errors);
-		}
-		validateLoadingPlace(dto.getLoadingPortId(), errors);
-
-		if (!errors.isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
+		if (customer.getEconomicCode() == null || customer.getEconomicCode().isBlank()) {
+			throw new InternalSaleCustomException.ValidationException(MSG_CUSTOMER_ECONOMIC_CODE_NOT_REGISTERED);
 		}
 	}
 
@@ -154,10 +130,10 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 
 	}
 
-	private RemittanceTradeDataProviderModel fetchTrade(Long tradeId, List<String> errors) {
-		return remittanceTradeDataProviderRepository.findFirstByIdOrderByContractDateDesc(tradeId)
+	private IMETradeModel fetchTrade(Long tradeId, List<String> errors) {
+		return imeTradeRepository.findById(tradeId)
 				.orElseThrow(() -> {
-					errors.add("معامله با شناسه مورد نظر وجود ندارد");
+					errors.add(MSG_TRADE_NOT_FOUND_BY_ID);
 					return new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
 				});
 	}
@@ -165,20 +141,20 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private ProformaDetailModel fetchProformaDetail(Long tradeId, List<String> errors) {
 		return proformaDetailRepository.findById(tradeId)
 				.orElseThrow(() -> {
-					errors.add("پیش فاکتور با شناسه مورد نظر وجود ندارد");
+					errors.add(MSG_PROFORMA_NOT_FOUND_BY_ID);
 					return new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
 				});
 	}
 
 	private void validatePreciousMetal(RemittanceCreateDto dto, Long goodId, List<String> errors) {
 		if (goodsService.isPreciousMetal(goodId) && dto.getNetWeight() == null) {
-			errors.add("وزن خالص خشک برای کالاهای فلزات گرانبها الزامی است");
+			errors.add(MSG_NET_WEIGHT_REQUIRED);
 		}
 	}
 
 	private void validateLoadingPlace(Long loadingPortId, List<String> errors) {
 		if (!loadingPlaceRepository.existsById(loadingPortId)) {
-			errors.add("محل بارگیری معتبر نیست");
+			errors.add(MSG_LOADING_PLACE_INVALID);
 		}
 	}
 
@@ -186,7 +162,4 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 		remittanceProcessService.canStartProcess();
 	}
 
-	private boolean isActiveStatus(WorkflowApproveStatus status) {
-		return ACTIVE_STATUSES.contains(status);
-	}
 }

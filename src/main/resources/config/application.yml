@@ -65,12 +65,12 @@ server:
   servlet:
     contextPath: /internal-sales-backend
 nicico:
-  version: 5.1
+  version: 5.3
   token:
     revoke: false
   username: db_internal_sales_test
   server:
-    url: https://apps.nicico.com
+    url: https://apps.nicico.ir
   security:
     sysPassword: password
   fms:
@@ -87,6 +87,9 @@ nicico:
     internal-sale-pre-invoice-cash-signed: /var/nicico/internal-sale-backend/internal-sale-pre-invoice-cash-sign.docx
     internal-sale-remittance: /var/nicico/internal-sale-backend/internal-sale-remittance.docx
     internal-sale-remittance-signed: /var/nicico/internal-sale-backend/internal-sale-remittance-sign.docx
+    internal-sale-remittance-lc-signed: /var/nicico/internal-sale-backend/internal-sale-remittance-lc-sign.docx
+    internal-sale-remittance-acid-signed: /var/nicico/internal-sale-backend/internal-sale-remittance-acid-sign.docx
+
     internal-sale-extra-bill-signed: /var/nicico/internal-sale-backend/internal-sale-extra-bill-sign.docx
     internal-sale-extra-bill-signed-zero: /var/nicico/internal-sale-backend/internal-sale-extra-bill-sign-zero.docx
     internal-sale-gaam-sign-zero: /var/nicico/internal-sale-backend/internal-sale-gaam-sign-zero.docx
@@ -112,20 +115,20 @@ jasypt:
     algorithm: PBEWithMD5AndDES
 pms:
   pre-factor:
-    url: https://sale.nicico.com:8082/preFactor
+    url: https://sale.nicico.ir:8082/preFactor
     user: favaGostar
     pass: F@v@Gostar1404
     default-pms-user: minaramezani
   lc:
-    url: https://sale.nicico.com:8082/lc
+    url: https://sale.nicico.ir:8082/lc
     default-pms-user: jafari-h
   remittance:
-    url: https://sale.nicico.com:8082/havaleh
+    url: https://sale.nicico.ir:8082/havaleh
     title-base: "مقدار "
   bank:
-    url: https://sale.nicico.com:8082/api/v1/bank
+    url: https://sale.nicico.ir:8082/api/v1/bank
   customer:
-    url: https://sale.nicico.com:8082/api/v1/customer
+    url: https://sale.nicico.ir:8082/api/v1/customer
 
 message-service:
   sms:

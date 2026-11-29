@@ -26,6 +26,7 @@ public class PricingCurrencyServiceImpl implements PricingCurrencyService {
 	private static final String MSG_ISSUING_DATE_NOT_VALID = "تاریخ وارد شده معتبر نیست";
 	private static final String MSG_ISSUING_DATE_DUPLICATE = "برای این تاریخ قبلا نرخ وارد شده است";
 	private static final String MSG_PRICE_TYPE_NOT_VALID = "نوع ارز قیمتگذاری تعیین نشده است";
+	private static final String ERR_USD_RATE_NULL = "نرخ خرید یا فروش دلار برای این تاریخ تعیین نشده است: ";
 	private final PricingCurrencyRepository repository;
 	private final PricingCurrencyMapper mapper;
 	private final PricingCurrencyTypeMapper typeMapper;
@@ -84,7 +85,7 @@ public class PricingCurrencyServiceImpl implements PricingCurrencyService {
 		BigDecimal sellRate = lastRecord.getUsdIrrSell();
 
 		if (buyRate == null || sellRate == null) {
-			throw new InternalSaleCustomException.ResourceNotFoundException("USD buy or sell rate is null for date: " + lastRecord.getPersianShortDate());
+			throw new InternalSaleCustomException.ResourceNotFoundException(ERR_USD_RATE_NULL + lastRecord.getPersianShortDate());
 		}
 
 		return buyRate.add(sellRate)

@@ -168,6 +168,7 @@ public class LcServiceImpl implements LcService {
 
 	@Override
 	public SearchDTO.SearchRs<LcDto.Info> search(SearchDTO.SearchRq request) {
+		lcRepository.deleteCanceled();
 		return SearchUtil.search(lcRepository, request, lcMapper::toDTO);
 	}
 

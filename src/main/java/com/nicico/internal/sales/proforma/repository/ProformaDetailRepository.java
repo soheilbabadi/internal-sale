@@ -1,11 +1,12 @@
 package com.nicico.internal.sales.proforma.repository;
 
+import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
+import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +30,17 @@ public interface ProformaDetailRepository extends JpaRepository<ProformaDetailMo
 	@Query(value = "UPDATE T_INS_PERFORMA_DETAIL SET C_PROFORMA_REVERSAL_STATUS = ?2 WHERE ID IN ?1", nativeQuery = true)
 	void bulkUpdateReversalStatus(List<Long> detailIds, String reversalStatus);
 
-	@Query(value = "SELECT * FROM T_INS_PERFORMA_DETAIL WHERE F_PERFORMA_MASTER_ID IN (SELECT F_PERFORMA_MASTER_ID FROM T_INS_EXTRA_BANK_BILL WHERE id = :billId)", nativeQuery = true)
-	Optional<ProformaDetailModel> getDetailByBillId(@Param("billId") Long billId);
 
 	Optional<ProformaDetailModel> findByPerformaNo(String performaNo);
 
 	List<ProformaDetailModel> findAllByPerformaNo(String performaNo);
+	List<ProformaDetailModel> findAllByProformaMasterIdAndProformaIssueTypeAndProformaReversalStatus(
+			Long proformaMasterId, ProformaIssueType issueType, ProformaReversalStatus reversalStatus);
+
+	@Query(value = "SELECT d.* FROM T_INS_PERFORMA_DETAIL d JOIN T_INS_PERFORMA_MASTER m ON m.ID = d.F_PERFORMA_MASTER_ID " +
+			"WHERE m.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED' " +
+			"AND (d.C_PROFORMA_REVERSAL_STATUS IS NULL OR d.C_PROFORMA_REVERSAL_STATUS <> 'CANCELED') " +
+			"AND d.C_PMS_ID IS NULL", nativeQuery = true)
+	List<ProformaDetailModel> findAllWithNullPms();
 
 }

@@ -5,7 +5,9 @@ import lombok.Getter;
 @Getter
 public enum LcProcessVariable {
 	CreditBridge("ثبت در خواست اعتبار اسنادی"),
-	SettleSure("بررسی جهت تایید تسویه"), RemitSure("ثبت اطلاعات اعتبار اسنادی و تایید حواله"), FinalCheck("مشاهده تاریخچه و بررسی نهایی");
+	SettleSure("بررسی جهت تایید تسویه"),
+	RemitSure("ثبت اطلاعات اعتبار اسنادی و تایید حواله"),
+	FinalCheck("مشاهده تاریخچه و بررسی نهایی");
 	private final String value;
 
 	LcProcessVariable(String value) {

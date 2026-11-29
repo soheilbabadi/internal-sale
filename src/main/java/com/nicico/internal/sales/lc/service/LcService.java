@@ -12,7 +12,6 @@ import com.nicico.internal.sales.lc.dto.request.UpdateAcceptedLcRequest;
 import com.nicico.internal.sales.lc.dto.request.UpdateStartedLcRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -58,6 +57,5 @@ public interface LcService {
 	ProcessInstanceHistory getLcHistoryDetail(Long lcId);
 
 
-	@Transactional
 	String createDetail(Long id);
 }

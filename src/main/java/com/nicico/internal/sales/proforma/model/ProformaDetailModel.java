@@ -54,6 +54,9 @@ public class ProformaDetailModel extends BaseClassModel {
 	private BigDecimal vatAmount;
 	@Column(name = "N_TOTAL_AMOUNT")
 	private BigDecimal totalAmount;
+	@Schema(description = "مبلغ کل اعتباری", name = "creditPart", example = "1000000")
+	@Column(name = "N_CREDIT_PART")
+	private BigDecimal creditPart;
 	@Schema(description = "مهلت بارگیری پس از مهلت مجاز بورس کالا-روز")
 	@Column(name = "N_STORAGE_DEADLINE")
 	private Integer storageDeadline;
@@ -113,8 +116,20 @@ public class ProformaDetailModel extends BaseClassModel {
 	@Column(name = "F_PERFORMA_MASTER_ID")
 	private Long proformaMasterId;
 
+	@Schema(description = "شناسه شرایط فروش")
+	@Column(name = "F_SALE_CONDION_ID")
+	private Long saleConditionId;
+
+	@Schema(description = "شناسه سبد کالا")
+	@Column(name = "F_GOOD_BUCKET_ID")
+	private Long goodsBucketId;
+
 	@Column(name = "C_PROFORMA_FILE_ID", length = 100)
 	private String proformaFileId;
+
+	@Column(name = "N_DISPUTED_DAYS_FEE", precision = 10, scale = 2)
+	@Builder.Default
+	private BigDecimal disputedDaysFee=BigDecimal.ZERO;
 
 //	@Column(name = "N_DEPOSIT_SLIP_WITH_TAX")
 //	private BigDecimal depositSlipWithTax = BigDecimal.ZERO;

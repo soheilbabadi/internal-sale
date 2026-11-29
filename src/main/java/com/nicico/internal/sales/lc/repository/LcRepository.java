@@ -7,9 +7,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +25,6 @@ public interface LcRepository extends JpaRepository<LcModel, Long>, JpaSpecifica
 	@Query(value = "SELECT C_NOSA_CODE FROM T_INS_LC WHERE N_ISSUER_BANK_ID = :bankId AND C_NOSA_CODE LIKE :prefix% ORDER BY C_NOSA_CODE DESC FETCH FIRST 1 ROWS ONLY", nativeQuery = true)
 	String findLastNosaCodeByBankIdAndPrefix(Long bankId, String prefix);
 
-	@Query(value = "SELECT C_NOSA_CODE FROM T_INS_LC WHERE N_ISSUER_BANK_ID = :bankId ORDER BY C_NOSA_CODE FETCH FIRST 1 ROWS ONLY", nativeQuery = true)
-	String findLastNosaCodeByBankId(Long bankId);
 
 	Optional<LcModel> findFirstByProformaDetailIdOrderByCreatedDateDesc(long proformaDetailId);
 
@@ -32,8 +32,8 @@ public interface LcRepository extends JpaRepository<LcModel, Long>, JpaSpecifica
 
 	List<LcModel> findByProcessId(String processId);
 
-	@Query(value = "SELECT * FROM t_ins_lc WHERE C_ACKNOWLEDGMENT = 'REMITTANCE' AND C_PMS_LC_ID IS NULL", nativeQuery = true)
-	List<LcModel> findRemittanceLcWithoutPmsId();
+	@Query(value = "SELECT * FROM t_ins_lc WHERE C_WORKFLOW_APPROVE_STATUS='ACCEPTED' AND C_PMS_LC_ID IS NULL", nativeQuery = true)
+	List<LcModel> findAllWithNullPms();
 
 	List<LcModel> findAllByProformaMasterId(Long proformaMasterId);
 
@@ -74,5 +74,12 @@ public interface LcRepository extends JpaRepository<LcModel, Long>, JpaSpecifica
 			""")
 	long countLcsReadyForNosaAssignment();
 
+
+	@Transactional
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			DELETE FROM T_INS_LC WHERE C_WORKFLOW_APPROVE_STATUS = 'CANCELED'
+			""", nativeQuery = true)
+	int deleteCanceled();
 }
 

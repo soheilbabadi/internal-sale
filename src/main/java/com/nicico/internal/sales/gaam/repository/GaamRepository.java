@@ -6,9 +6,11 @@ import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +18,9 @@ import java.util.Optional;
 @Repository
 public interface GaamRepository extends JpaRepository<GaamModel, Long>, JpaSpecificationExecutor<GaamModel> {
 	List<GaamModel> findAllByProformaMasterId(Long masterId);
+
+	@Query(value = "SELECT * FROM T_INS_GAAM WHERE C_WORKFLOW_APPROVE_STATUS='ACCEPTED' AND C_PMS_BILL_ID IS NULL", nativeQuery = true)
+	List<GaamModel> findAllWithNullPms();
 
 
 	List<GaamModel> findAllByWorkflowApproveStatusIn(List<WorkflowApproveStatus> statuses);
@@ -67,5 +72,10 @@ public interface GaamRepository extends JpaRepository<GaamModel, Long>, JpaSpeci
 			""")
 	long countGaamsReadyForNosaAssignment();
 
-
+	@Transactional
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			DELETE FROM T_INS_GAAM WHERE C_WORKFLOW_APPROVE_STATUS = 'CANCELED'
+			""", nativeQuery = true)
+	int deleteCanceled();
 }

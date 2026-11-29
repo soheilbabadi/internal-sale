@@ -4,8 +4,10 @@ import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
 public class IranianNationalCodeValidator implements ConstraintValidator<IranianNationalCode, String> {
+	private static final String MSG_INIT_NOT_SUPPORTED = "راه اندازی اولیه برای این اعتبارسنج پشتیبانی نمی‌شود.";
+
 	public void initialize(IranianNationalCode constraintAnnotation) {
-		throw new UnsupportedOperationException("Initialization is not supported for this validator.");
+		throw new UnsupportedOperationException(MSG_INIT_NOT_SUPPORTED);
 	}
 
 	@Override

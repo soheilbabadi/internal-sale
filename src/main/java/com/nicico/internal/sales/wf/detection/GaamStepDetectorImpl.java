@@ -1,6 +1,9 @@
 package com.nicico.internal.sales.wf.detection;
 
+import com.nicico.bpmsclient.model.enumuration.ProcessInstanceStatus;
+import com.nicico.bpmsclient.model.flowable.process.ProcessInstanceHistory;
 import com.nicico.bpmsclient.model.flowable.task.UserTaskReportDTO;
+import com.nicico.bpmsclient.service.BpmsClientService;
 import com.nicico.internal.sales.gaam.model.GaamModel;
 import com.nicico.internal.sales.gaam.repository.GaamRepository;
 import com.nicico.internal.sales.lc.enums.Acknowledgment;
@@ -10,10 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -23,6 +23,7 @@ public class GaamStepDetectorImpl implements GaamStepDetector {
 	private static final String APPROVED_KEY = "approved";
 	private final ProcessHistoryService processHistoryService;
 	private final GaamRepository gaamRepository;
+	private final BpmsClientService bpmsClientService;
 
 	@Override
 	public Acknowledgment updateStep(GaamModel gaamModel) {
@@ -46,11 +47,6 @@ public class GaamStepDetectorImpl implements GaamStepDetector {
 
 	@Override
 	public Acknowledgment detectStep(GaamModel gaamModel) {
-		if (gaamModel == null) {
-			return Acknowledgment.FINISHED;
-		}
-
-		// 1. Check overall workflow terminal status
 		WorkflowApproveStatus status = gaamModel.getWorkflowApproveStatus();
 		if (status == WorkflowApproveStatus.ACCEPTED) {
 			return Acknowledgment.FINISHED;
@@ -59,44 +55,22 @@ public class GaamStepDetectorImpl implements GaamStepDetector {
 			return Acknowledgment.CANCELED;
 		}
 
-		// 2. Retrieve user task reports for the process instance
-		Map<String, List<UserTaskReportDTO>> report = processHistoryService.getUserTaskReportOrEmpty(gaamModel.getProcessId());
-		if (report.isEmpty()) return Acknowledgment.FINISHED;
+		ProcessInstanceHistory report = bpmsClientService.getProcessInstanceHistoryById(gaamModel.getProcessId());
+		if (report.getStatus() == ProcessInstanceStatus.FINISHED) return Acknowledgment.FINISHED;
+		if (report.getStatus() == ProcessInstanceStatus.CANCELED) return Acknowledgment.CANCELED;
 
-		// 3. Extract all valid tasks
-		List<UserTaskReportDTO> allActivities = report.values().stream()
-				.filter(Objects::nonNull)
-				.flatMap(List::stream)
-				.filter(Objects::nonNull)
-				.filter(task -> task.getActivityName() != null)
-				.toList();
-
-		if (allActivities.isEmpty()) {
-			return Acknowledgment.FINISHED;
+		var userTasksReport = bpmsClientService.getUserTasksReport(Collections.singletonList(gaamModel.getProcessId()));
+		switch (userTasksReport.size()) {
+			case 1, 2:
+				return Acknowledgment.RECKONING;
+			case 3:
+				return Acknowledgment.REMITTANCE;
+			case 4:
+				return Acknowledgment.FINAL_CHECK;
 		}
-
-		// 4. Check if any task resulted in rejection/cancellation
-		boolean isRejected = allActivities.stream().anyMatch(activity -> {
-			Map<String, Object> localVars = activity.getLocalVariable();
-			return localVars != null
-					&& localVars.containsKey(APPROVED_KEY)
-					&& Boolean.FALSE.equals(localVars.get(APPROVED_KEY));
-		});
-		if (isRejected) {
-			return Acknowledgment.CANCELED;
-		}
-
-		Optional<UserTaskReportDTO> currentActiveTask = allActivities.stream()
-				.filter(task -> task.getEndDate() == null)
-				.findFirst();
-
-		if (currentActiveTask.isPresent()) {
-			GaamProcessVariable currentStep = resolveActivityVariable(currentActiveTask.get());
-			return resolveCurrentAcknowledgment(currentStep);
-		}
-
-		return resolveFromLatestCompletedTask(allActivities);
+		return Acknowledgment.FINISHED;
 	}
+
 
 	private Acknowledgment resolveCurrentAcknowledgment(GaamProcessVariable step) {
 		if (step == null) {

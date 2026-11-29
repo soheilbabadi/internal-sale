@@ -4,7 +4,9 @@ import lombok.Getter;
 
 @Getter
 public enum RemittanceProcessVariable {
-	RemitForge("ثبت درخواست تولید حواله"), RemitGuardboss("بررسی جهت تایید رئیس حواله"), RemitGuard("بررسی جهت تایید مدیر حواله");
+	RemitForge("ثبت درخواست تولید حواله"),
+	RemitGuardboss("بررسی جهت تایید رئیس حواله"),
+	RemitGuard("بررسی جهت تایید مدیر حواله");
 	private final String value;
 
 	RemittanceProcessVariable(String value) {

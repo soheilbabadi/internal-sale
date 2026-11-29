@@ -29,6 +29,8 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 
 	Optional<ProformaMasterModel> findFirstByContractNoOrderByIdDesc(Long contractNo);
 
+	Optional<ProformaMasterModel> findFirstByContractNoAndWorkflowApproveStatusInOrderByIdDesc(Long contractNo, List<WorkflowApproveStatus> statuses);
+
 	boolean existsByContractNoAndWorkflowApproveStatusIn(Long contractNo, List<WorkflowApproveStatus> statuses);
 
 	Optional<ProformaMasterModel> findFirstByPaymentCodeOrderByIdDesc(String paymentCode);
@@ -49,6 +51,27 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 	void syncSettlementTypeFromDetails();
 
 	Optional<ProformaMasterModel> findByContractNoAndWorkflowApproveStatus(Long contractNo, WorkflowApproveStatus workflowApproveStatus);
+
+	@Transactional
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			DELETE FROM T_INS_PERFORMA_GOOD_ITEM item WHERE EXISTS (SELECT 1 FROM T_INS_PERFORMA_DETAIL detail INNER JOIN T_INS_PERFORMA_MASTER master ON master.ID = detail.F_PERFORMA_MASTER_ID WHERE detail.ID = item.F_PERFORMA_DETAIL_ID AND master.C_WORKFLOW_APPROVE_STATUS = 'CANCELED')
+			""", nativeQuery = true)
+	int deleteCanceledPerformaGoodItems();
+
+	@Transactional
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			DELETE FROM T_INS_PERFORMA_DETAIL detail WHERE EXISTS (SELECT 1 FROM T_INS_PERFORMA_MASTER master WHERE master.ID = detail.F_PERFORMA_MASTER_ID AND master.C_WORKFLOW_APPROVE_STATUS = 'CANCELED')
+			""", nativeQuery = true)
+	int deleteCanceledPerformaDetails();
+
+	@Transactional
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			DELETE FROM T_INS_PERFORMA_MASTER WHERE C_WORKFLOW_APPROVE_STATUS = 'CANCELED'
+			""", nativeQuery = true)
+	int deleteCanceledPerformaMasters();
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from ProformaMasterModel p where p.id = :id")
@@ -71,4 +94,6 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 	int updateTradeId(@Param("contractNo") Long contractNo,
 	                  @Param("oldTradeId") Long oldTradeId,
 	                  @Param("newTradeId") Long newTradeId);
+
+
 }

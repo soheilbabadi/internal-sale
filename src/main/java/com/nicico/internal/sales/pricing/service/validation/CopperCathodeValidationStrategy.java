@@ -10,6 +10,8 @@ import java.util.List;
 
 @Component
 public class CopperCathodeValidationStrategy implements CommodityValidationStrategy {
+	private static final String MSG_VALIDATION_FAILED = "اعتبارسنجی اقلام مس کاتد";
+	private static final String ERR_CU_PCT_REQUIRED = "ردیف %s: درصد عیار مس (Cu %) برای مس کاتد الزامی است";
 
 	@Override
 	public boolean supports(QCAnalysisMasterModel master) {
@@ -29,12 +31,12 @@ public class CopperCathodeValidationStrategy implements CommodityValidationStrat
 			int rowNum = item.getRowNo() != null ? item.getRowNo() : (i + 1);
 
 			if (item.getCuPct() == null && item.getCuCalcPct() == null) {
-				errors.add("ردیف " + rowNum + ": درصد عیار مس (Cu %) برای مس کاتد الزامی است");
+				errors.add(String.format(ERR_CU_PCT_REQUIRED, rowNum));
 			}
 		}
 
 		if (!errors.isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException("اعتبارسنجی اقلام مس کاتد", errors);
+			throw new InternalSaleCustomException.ValidationException(MSG_VALIDATION_FAILED, errors);
 		}
 	}
 }

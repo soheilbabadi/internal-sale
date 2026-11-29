@@ -4,12 +4,15 @@ import com.nicico.bpmsclient.model.flowable.process.ProcessInstance;
 import com.nicico.bpmsclient.model.flowable.process.StartProcessWithDataDTO;
 import com.nicico.bpmsclient.model.request.ReviewTaskRequest;
 import com.nicico.bpmsclient.service.BpmsClientService;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
 import com.nicico.internal.sales.wf.dto.RemittanceVariablesInput;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
+import com.nicico.internal.sales.wf.enums.RemittanceProcessVariable;
+import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,18 +29,19 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 public class RemittanceProcessServiceImpl implements RemittanceProcessService {
+	private static final String MSG_BPMS_CONNECTION_ERROR = "خطا در اتصال به کارتابل";
+	private static final String MSG_TASK_EXECUTION_ERROR = "خطا در انجام تسک";
+
 	private final RemittanceMasterRepository remittanceMasterRepository;
 	private final BpmsClientService bpmsClientService;
 	private final ProcessVariableProvider processVariableProvider;
+	private final ProcessUserAccessRepository processUserAccessRepository;
 
 	@Transactional(isolation = Isolation.READ_COMMITTED, label = "start_remittance_process")
 	@Override
 	public ProcessInstance startProcess(Long remittanceId) {
 
 		refreshRemittanceStatus();
-//		if (!canStartProcess()) {
-//			throw new InternalSaleCustomException.AccessDeniedException("شما اجازه شروع فرایند حواله  را ندارید");
-//		}
 		var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
 		var masterModel = remittanceMasterRepository.findById(remittanceId)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException("حواله وجود ندارد"));
@@ -55,23 +59,17 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 
 	@Override
 	public ProcessInstance startProcessWithData(StartProcessWithDataDTO startProcessDto) {
-//		if (!canStartProcess()) {
-//			throw new InternalSaleCustomException.AccessDeniedException("شما اجازه شروع فرایند حواله  را ندارید");
-//		}
 		try {
 			var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
 			startProcessDto.setProcessDefinitionKey(workflow.getDefinitionKey());
 			return bpmsClientService.startProcessWithData(startProcessDto);
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+			throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		}
 	}
 
 	@Override
 	public ProcessInstance startProcess(RemittanceVariablesInput input) {
-//		if (!canStartProcess()) {
-//			throw new InternalSaleCustomException.AccessDeniedException("شما اجازه شروع فرایند حواله  را ندارید");
-//		}
 		try {
 			Map<String, Object> requestVariableWithDetail = processVariableProvider.createRemittanceRequestVariable(input);
 			StartProcessWithDataDTO dataDTO = new StartProcessWithDataDTO();
@@ -80,25 +78,9 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 			dataDTO.setVariables(requestVariableWithDetail);
 			return this.startProcessWithData(dataDTO);
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+			throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		}
 	}
-
-//    @Override
-//    public GridDTO getUserTasks(Pageable pageable) {
-//        try {
-//            var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
-//            TaskSearchDto dto = new TaskSearchDto();
-//            dto.setProcessDefinitionId(workflow.getDefinitionKey());
-//            dto.setUserIds(Collections.singletonList(SecurityUtil.getUserId().toString()));
-//            dto.setWithLastComment(false);
-//            GridDTO userTasks = bpmsClientService.infiniteSearchTask(dto, pageable.getPageNumber(), pageable.getPageSize());
-//            userTasks.getData().forEach(item -> item.setTaskDefinitionKey(workflow.getProcessLocalTitle()));
-//            return userTasks;
-//        } catch (Exception ex) {
-//            throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
-//        }
-//    }
 
 	@Override
 	public void approveTask(TaskActionDto taskActionDto) {
@@ -107,7 +89,7 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 			ReviewTaskRequest reviewTaskRequest = processVariableProvider.prepareReviewTaskRequest(taskActionDto);
 			this.reviewTask(reviewTaskRequest);
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.ValidationException("خطا در انجام تسک", List.of(ex.getMessage()));
+			throw new InternalSaleCustomException.ValidationException(MSG_TASK_EXECUTION_ERROR, List.of(ex.getMessage()));
 		}
 	}
 
@@ -118,13 +100,12 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 			ReviewTaskRequest reviewTaskRequest = processVariableProvider.prepareReviewTaskRequest(taskActionDto);
 			reviewTask(reviewTaskRequest);
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.ValidationException("خطا در انجام تسک", List.of(ex.getMessage()));
+			throw new InternalSaleCustomException.ValidationException(MSG_TASK_EXECUTION_ERROR, List.of(ex.getMessage()));
 		}
 	}
 
 	private void reviewTask(ReviewTaskRequest reviewTaskRequest) {
 		bpmsClientService.reviewTask(reviewTaskRequest);
-
 		try {
 			if (!reviewTaskRequest.getApprove()) {
 				remittanceMasterRepository.findByProcessId(reviewTaskRequest.getProcessInstanceId()).ifPresent(masterModel -> {
@@ -143,7 +124,7 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 				});
 			}
 		} catch (Exception ex) {
-			throw new InternalSaleCustomException.BpmsClientException("خطا در اتصال به کارتابل", new ArrayList<>(Collections.singletonList(ex.getMessage())));
+			throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		} finally {
 			refreshRemittanceStatus();
 		}
@@ -169,7 +150,6 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 	public void refreshOne(Long masterId) {
 		RemittanceMasterModel master = remittanceMasterRepository.findById(masterId)
 				.orElseThrow(() -> new EntityNotFoundException("RemittanceMasterModel not found: " + masterId));
-
 		if (master.getPmsId() != null) {
 			master.setProcessFinal(true);
 			master.setWorkflowApproveStatus(WorkflowApproveStatus.ACCEPTED);
@@ -205,15 +185,8 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 
 	@Override
 	public boolean canStartProcess() {
-//		var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
-//		var list = processUserAccessRepository.findAllByProcessTitle(workflow.getProcessTitle())
-//				.stream()
-//				.filter(access -> Objects.equals(access.getUserId(), SecurityUtil.getUserId())
-//						&& RemittanceProcessVariable.RemitForge.name().equalsIgnoreCase(access.getProcessVariable()))
-//				.toList();
-//
-//		return !list.isEmpty();
-		return true;
+		var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
+		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), RemittanceProcessVariable.RemitForge.name(), SecurityUtil.getUserId());
 	}
 
 }

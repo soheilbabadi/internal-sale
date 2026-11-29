@@ -5,6 +5,7 @@ import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.internal.sales.pricing.dto.QCAnalysisItemDto;
 import com.nicico.internal.sales.pricing.dto.QCAnalysisMasterDto;
+import com.nicico.internal.sales.pricing.service.ImeOfferingExcelExportService;
 import com.nicico.internal.sales.pricing.service.QCAnalysisService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +28,7 @@ import javax.validation.Valid;
 public class QCAnalysisController {
 
 	private final QCAnalysisService service;
+	private final ImeOfferingExcelExportService imeOfferingExcelExportService;
 
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
 	@PostMapping("/save")
@@ -96,6 +98,31 @@ public class QCAnalysisController {
 		return ResponseEntity.noContent().build();
 	}
 
+	@GetMapping("/{id}/export-ime-excel")
+	@Operation(summary = "خروجی اکسل رسمی عرضه در بورس کالا با شناسه نامه", description = "تولید فایل اکسل رسمی فرمول‌ها و ردیف‌های عرضه بورس با قابلیت دانلود")
+	public ResponseEntity<byte[]> exportImeOfferingExcel(
+			@PathVariable Long id,
+			@RequestParam(required = false) java.math.BigDecimal competitionPct) throws java.io.IOException {
+		byte[] excelBytes = imeOfferingExcelExportService.exportImeOfferingExcel(id, competitionPct);
+		return ResponseEntity.ok()
+				.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=ime-offering-" + id + ".xlsx")
+				.contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+				.body(excelBytes);
+	}
+
+	@GetMapping("/export-ime-excel-by-date")
+	@Operation(summary = "خروجی اکسل تجمیعی کلیه نامه‌های عرضه در یک تاریخ", description = "تجمیع تمام نامه‌ها و ردیف‌های عرضه بورس در یک روز مشخص با محاسبه مالیات ارزش افزوده و فرمول‌ها")
+	public ResponseEntity<byte[]> exportImeOfferingExcelByDate(
+			@RequestParam String offerDate,
+			@RequestParam(required = false) java.math.BigDecimal competitionPct) throws java.io.IOException {
+		byte[] excelBytes = imeOfferingExcelExportService.exportImeOfferingExcelByOfferDate(offerDate, competitionPct);
+		String safeDate = offerDate.replace("/", "-");
+		return ResponseEntity.ok()
+				.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=ime-offerings-" + safeDate + ".xlsx")
+				.contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+				.body(excelBytes);
+	}
+
 	// ==========================================
 	// تفکیک عملیات CRUD برای ردیف‌ها و آیتم‌ها (Detail Items)
 	// ==========================================
@@ -105,6 +132,7 @@ public class QCAnalysisController {
 	public ResponseEntity<QCAnalysisItemDto> findItemById(@PathVariable Long itemId) {
 		return ResponseEntity.ok(service.findItemById(itemId));
 	}
+
 
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_PRICING')")
 	@PostMapping("/{masterId}/items")

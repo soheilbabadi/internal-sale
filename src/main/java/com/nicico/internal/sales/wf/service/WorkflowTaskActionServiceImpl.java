@@ -17,6 +17,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class WorkflowTaskActionServiceImpl implements WorkflowTaskActionService {
+	private static final String MSG_TASK_REJECT_ERROR = "خطا در رد تسک: ";
 	private final BpmsClientService bpmsClientService;
 
 	@Override
@@ -65,7 +66,7 @@ public class WorkflowTaskActionServiceImpl implements WorkflowTaskActionService 
 			log.info("Task {} rejected successfully", taskId);
 		} catch (Exception ex) {
 			log.error("Failed to reject task {}: {}", taskId, ex.getMessage(), ex);
-			throw new InternalSaleCustomException.ValidationException("خطا در رد تسک: " + ex.getMessage());
+			throw new InternalSaleCustomException.ValidationException(MSG_TASK_REJECT_ERROR + ex.getMessage());
 		}
 	}
 }

@@ -14,6 +14,7 @@ public enum PMSRemittanceLoadEnum {
 	MES_SHAHRBABAK_MIDOOK(1540, "مجتمع مس شهربابك -ميدوك"),
 	MES_SONGUN(1541, "مجتمع مس سونگون");
 	@JsonValue
+	private static final String MSG_INVALID_ID = "شناسه محل بارگیری نامعتبر است: ";
 	private final Integer id;
 	private final String name;
 
@@ -25,6 +26,6 @@ public enum PMSRemittanceLoadEnum {
 				return mahal;
 			}
 		}
-		throw new InternalSaleCustomException.ValidationException("Invalid MahalBarGiri id: " + id);
+		throw new InternalSaleCustomException.ValidationException(MSG_INVALID_ID + id);
 	}
 }

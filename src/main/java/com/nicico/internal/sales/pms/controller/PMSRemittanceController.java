@@ -57,4 +57,10 @@ class PMSRemittanceController {
 		service.create(remittanceMasterId, SecurityUtil.getUsername(), resend);
 		return new ResponseEntity<>(HttpStatus.CREATED);
 	}
+
+	@GetMapping("/fix-null-pms")
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_LC')")
+	public ResponseEntity<?> findRemittanceLcWithoutPmsId() {
+		return ResponseEntity.ok(service.fixRemittanceWithoutPmsId());
+	}
 }

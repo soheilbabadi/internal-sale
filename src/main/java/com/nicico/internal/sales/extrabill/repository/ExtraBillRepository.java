@@ -5,9 +5,11 @@ import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,28 +18,22 @@ import java.util.Optional;
 public interface ExtraBillRepository extends JpaRepository<ExtraBankBillModel, Long>, JpaSpecificationExecutor<ExtraBankBillModel> {
 	List<ExtraBankBillModel> findAllByProformaMasterId(Long masterId);
 
-	@Query(value = "SELECT * FROM T_INS_EXTRA_BANK_BILL WHERE C_ACKNOWLEDGMENT = 'REMITTANCE' AND C_PMS_BILL_ID IS NULL", nativeQuery = true)
-	List<ExtraBankBillModel> findRemittanceLcWithoutPmsId();
+
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Transactional
+	@Query("update ExtraBankBillModel e set e.pmsBillId = :pmsId where e.id = :id and e.pmsBillId is null")
+	int updatePmsBillId(@Param("id") Long id, @Param("pmsId") String pmsId);
+
+	@Query(value = "SELECT * FROM T_INS_EXTRA_BANK_BILL WHERE C_WORKFLOW_APPROVE_STATUS='ACCEPTED' AND C_PMS_BILL_ID IS NULL", nativeQuery = true)
+	List<ExtraBankBillModel> findAllWithNullPms();
 
 	List<ExtraBankBillModel> findAllByWorkflowApproveStatusIn(List<WorkflowApproveStatus> statuses);
-
-	ExtraBankBillModel findByProcessId(String processId);
 
 
 	@Query(value = "SELECT C_NOSA_CODE FROM T_INS_EXTRA_BANK_BILL WHERE N_ISSUER_BANK_ID = :bankId AND C_NOSA_CODE LIKE :prefix% ORDER BY C_NOSA_CODE DESC FETCH FIRST 1 ROWS ONLY", nativeQuery = true)
 	String findLastNosaCodeByBankIdAndPrefix(Long bankId, String prefix);
 
-	@Query(value = """
-			SELECT *
-			FROM T_INS_EXTRA_BANK_BILL
-			WHERE F_PROFORMA_DETAIL_ID = :detailId
-			  AND C_WORKFLOW_APPROVE_STATUS = 'IN_PROGRESS'
-			ORDER BY ID DESC
-			FETCH FIRST 1 ROW ONLY
-			""", nativeQuery = true)
-	Optional<ExtraBankBillModel> findLastInProgressByProformaDetailId(
-			@Param("detailId") Long detailId
-	);
+
 
 	List<ExtraBankBillModel> findAllByProcessId(String processInstanceId);
 
@@ -65,6 +61,12 @@ public interface ExtraBillRepository extends JpaRepository<ExtraBankBillModel, L
 			""")
 	long countExtraBillsReadyForNosaAssignment();
 
+	@Transactional
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			DELETE FROM T_INS_EXTRA_BANK_BILL WHERE C_WORKFLOW_APPROVE_STATUS = 'CANCELED'
+			""", nativeQuery = true)
+	int deleteCanceledExtraBills();
+
 
 }
-

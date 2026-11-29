@@ -2,15 +2,20 @@ package com.nicico.internal.sales.pms.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.common.properties.PMSProperties;
 import com.nicico.internal.sales.common.properties.RabbitConfigPMSProperties;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.export.dto.ExportNotificationConfigDto;
 import com.nicico.internal.sales.export.enums.EntityTypeEnum;
 import com.nicico.internal.sales.export.repository.ExportNotificationConfigRepository;
+import com.nicico.internal.sales.export.service.ExportNotificationConfigService;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.pms.dto.PMSPreFactorDto;
 import com.nicico.internal.sales.pms.model.PMSCustomerModel;
+import com.nicico.internal.sales.proforma.dto.ProformaDetailDto;
+import com.nicico.internal.sales.proforma.dto.ProformaDetailMapper;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaGoodItemModel;
@@ -47,13 +52,14 @@ public class PMSProformaServiceImpl implements PMSProformaService {
 	private final ObjectMapper objectMapper;
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final ExportNotificationConfigRepository exportNotificationConfigRepository;
+	private final ExportNotificationConfigService exportNotificationConfigService;
+	private final ProformaDetailMapper proformaDetailMapper;
 
 	@Override
 	public void validateForCreatePreFactorFromProformaMasterId(Long proformaMasterId) {
 
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.PROFORMA)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 		log.info("Validating pre-factor creation for ProformaMasterId: {}", proformaMasterId);
 		// حالا از Service جداگانه استفاده می کنیم - Cache کار می کنه!
@@ -95,7 +101,6 @@ public class PMSProformaServiceImpl implements PMSProformaService {
 	public void createPreFactorFromProformaMasterId(Long proformaMasterId, String userName, boolean resend) {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.PROFORMA)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 		log.info("Creating pre-factor for ProformaGoodItem ID: {}", proformaMasterId);
 		List<ProformaGoodItemModel> goodItems = cacheService.getPerformaGoodItems(proformaMasterId);
@@ -136,11 +141,34 @@ public class PMSProformaServiceImpl implements PMSProformaService {
 		});
 	}
 
+	@Override
+	public List<ProformaDetailDto.Info> fixProformaDetailWithoutPmsId() {
+		ExportNotificationConfigDto.Info config = exportNotificationConfigService.getProformaConfig();
+		if (!Boolean.TRUE.equals(config.getSendPms())) {
+			return List.of();
+		}
+
+		List<ProformaDetailModel> missing = proformaDetailRepository.findAllWithNullPms();
+		String username = SecurityUtil.getUsername();
+
+		// one bulk send per proforma master, not one per detail
+		missing.stream()
+				.map(ProformaDetailModel::getProformaMasterId)
+				.filter(Objects::nonNull)
+				.distinct()
+				.forEach(masterId -> createPreFactorFromProformaMasterId(masterId, username, false));
+
+		// reload so the DTOs show the PMS ids that were just saved
+		List<Long> ids = missing.stream().map(ProformaDetailModel::getId).toList();
+		return proformaDetailRepository.findAllById(ids).stream()
+				.map(proformaDetailMapper::toDTO)
+				.toList();
+	}
+
 	@RabbitListener(queues = "${rabbitmq.config.pms.queues.pre-factor.response-queue}")
 	void savePmsPrefactorId(String message) throws JsonProcessingException {
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.PROFORMA)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(CONFIG_NOT_FOUND_MESSAGE));
-		log.info(exportConfig.toString());
 		if (exportConfig.getSendPms() == false) return;
 		log.info("Saving PMS Prefactor ID: {}", message);
 		PMSPreFactorDto.RabbitListenerResponseDTO response = objectMapper.readValue(message,

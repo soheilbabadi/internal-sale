@@ -1,6 +1,7 @@
 package com.nicico.internal.sales.goods.model;
 
 import com.nicico.internal.sales.config.BaseClassModel;
+import com.nicico.internal.sales.goods.enums.GoodsCategory;
 import lombok.*;
 import org.hibernate.envers.Audited;
 
@@ -37,4 +38,12 @@ public class GoodsModel extends BaseClassModel {
 	private Long imeCommodityParentId;
 	@Column(name = "C_IME_COMMODITY_SYMBOL", length = 100, unique = true)
 	private String imeCommoditySymbol;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "C_CATEGORY", length = 50)
+	private GoodsCategory category;
+
+	@Builder.Default
+	@Column(name = "B_IS_PRICING_INCLUDED", nullable = false)
+	private Boolean isPricingIncluded = Boolean.FALSE;
 }

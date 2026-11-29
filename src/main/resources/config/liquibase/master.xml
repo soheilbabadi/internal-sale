@@ -4,23 +4,34 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
 				   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.6.xsd">
 
-<!--    <include file="/changelog/ime/001-create-view.xml" relativeToChangelogFile="true"/>-->
-<!--    <include file="/changelog/pms/customer/mat-view-on-dblink-pms-customer.xml" relativeToChangelogFile="true"/>-->
-<!--    <include file="/changelog/pms/goods/000-mat-view-on-dblink-pmis-goods.xml" relativeToChangelogFile="true"/>-->
-<!--    <include file="/changelog/pms/goods/000-mat-view-on-dblink-pms-goods.xml" relativeToChangelogFile="true"/>-->
-<!--    &lt;!&ndash; <include file="changelog/initdb.xml" relativeToChangelogFile="true"/> &ndash;&gt;-->
+    <include file="/changelog/ime/001-create-view.xml" relativeToChangelogFile="true"/>
+    <include file="/changelog/pms/customer/mat-view-on-dblink-pms-customer.xml" relativeToChangelogFile="true"/>
+    <include file="/changelog/pms/goods/000-mat-view-on-dblink-pmis-goods.xml" relativeToChangelogFile="true"/>
+    <include file="/changelog/pms/goods/000-mat-view-on-dblink-pms-goods.xml" relativeToChangelogFile="true"/>
+    <include file="/changelog/initdb.xml" relativeToChangelogFile="true"/>
 
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/update_bank_base_titles.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/ims_ime_pms_mapping.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_broker.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/ins_proforma_bank_bill.xml"/>-->
-<!--    &lt;!&ndash; <include relativeToChangelogFile="true" file="changelog/ins/create_remittance_table.xml"/> &ndash;&gt;-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/pricing_currency_table.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/T_INS_PRICE_COMMODITY_create_table.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_cash_deposit.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_qc_analysis.xml"/>-->
-<!--    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_price_formula.xml"/>-->
+    <include relativeToChangelogFile="true" file="changelog/ins/update_bank_base_titles.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/ims_ime_pms_mapping.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_broker.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/create_remittance_table.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/pricing_currency_table.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/T_INS_PRICE_COMMODITY_create_table.xml"/>
+
+
+    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_qc_analysis.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/create_t_ins_price_formula.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/update_t_ins_price_formula_cupct.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/add_mandatory_goods_id_to_qc_analysis.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_category_and_pricing_included_to_goods.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_weights_and_slime_type_to_qc.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_ime_offering_letter.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_base_model_columns_to_ime_offering.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/refactor_ime_offering_relations.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/drop_redundant_ime_item_columns.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_calculation_metadata_blob.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/drop_not_null_offer_dates.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/restore_ime_item_columns.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_qc_item_specific_fields.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_item_level_boolean_fields.xml"/>
 
 </databaseChangeLog>

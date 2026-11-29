@@ -13,18 +13,19 @@ import com.nicico.internal.sales.extrabill.model.ExtraBankBillModel;
 import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
 import com.nicico.internal.sales.gaam.model.GaamModel;
 import com.nicico.internal.sales.gaam.repository.GaamRepository;
+import com.nicico.internal.sales.goods.repository.GoodsRepository;
+import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
+import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
+import com.nicico.internal.sales.pms.service.PMSRemittanceService;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.SettlementType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.remittance.dto.*;
-import com.nicico.internal.sales.remittance.mapper.RemittanceGoodItemMapper;
-import com.nicico.internal.sales.remittance.mapper.RemittanceProformaDataProviderMapper;
-import com.nicico.internal.sales.remittance.mapper.RemittanceSulfuricAcidDataProviderMapper;
-import com.nicico.internal.sales.remittance.mapper.RemittanceTradeDataProviderMapper;
+import com.nicico.internal.sales.remittance.mapper.*;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
 import com.nicico.internal.sales.remittance.repository.RemittanceProformaDataProviderRepository;
@@ -34,6 +35,7 @@ import com.nicico.internal.sales.wf.detection.ProcessHistoryService;
 import com.nicico.internal.sales.wf.dto.RemittanceVariablesInput;
 import com.nicico.internal.sales.wf.service.RemittanceProcessService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RemittanceServiceImpl implements RemittanceService {
@@ -71,20 +74,28 @@ public class RemittanceServiceImpl implements RemittanceService {
 	private final ProcessHistoryService processHistoryService;
 	private final CashDepositRepository cashDepositRepository;
 	private final RemittanceSulfuricAcidDataProviderRepository sulfuricAcidRepository;
+	private final PMSRemittanceService pmsRemittanceService;
+	private final OfferTextProcess offerTextProcess;
+	private final IMETradeRepository iMETradeRepository;
+	private final GoodsRepository goodsRepository;
+
+
 
 	@Override
 	public SearchDTO.SearchRs<RemittanceMasterDto.Info> search(SearchDTO.SearchRq request) {
+		removeCanceled();
 		return SearchUtil.search(remittanceMasterRepository, request, mapper::toDTO);
 	}
 
 	@Override
 	public SearchDTO.SearchRs<RemittanceMasterDto.Info> searchSulfuricAcid(SearchDTO.SearchRq request) {
 		return SearchUtil.search(remittanceMasterRepository,
-				withImeCommoditySymbol(request, SULFURIC_ACID_IME_COMMODITY_SYMBOL), mapper::toDTO);
+				withImeCommoditySymbol(request), mapper::toDTO);
 	}
 
 	@Override
 	public RemittanceMasterDto.Info createFromTrade(RemittanceCreateDto request) {
+		
 		remittanceValidation.validateCreateTradeRemittance(request);
 		RemittanceMasterModel remittance = remittanceDataProvider.getRemittanceFromTrade(request);
 		remittance = remittanceMasterRepository.saveAndFlush(remittance);
@@ -98,6 +109,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	@Override
 	public RemittanceMasterDto.Info createFromProforma(RemittanceCreateDto request) {
+		
 		remittanceValidation.validateCreateProformaRemittance(request);
 		RemittanceMasterModel remittance = remittanceDataProvider.getRemittanceFromProforma(request);
 		remittance = remittanceMasterRepository.save(remittance);
@@ -112,7 +124,8 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	@Override
 	public RemittanceMasterDto.Info createFromSulfuricAcid(RemittanceCreateDto request) {
-		remittanceValidation.validateCreateTradeRemittance(request);
+		
+		remittanceValidation.validateCreateSulfuricAcidRemittance(request);
 		RemittanceMasterModel remittance = remittanceDataProvider.getRemittanceFromSulfuricAcid(request);
 		remittance = remittanceMasterRepository.saveAndFlush(remittance);
 		RemittanceVariablesInput workflowInput = buildTradeWorkflowInput(remittance);
@@ -125,6 +138,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	@Override
 	public SearchDTO.SearchRs<RemittanceTradeDataProviderDto.Info> searchFromTrade(SearchDTO.SearchRq request) {
+		removeCanceled();
 		return SearchUtil.search(remittanceTradeDataProviderRepository, request, remittanceTradeDataProviderMapper::toDTO);
 	}
 
@@ -185,6 +199,14 @@ public class RemittanceServiceImpl implements RemittanceService {
 		return processHistoryService.getRemittanceHistoryDetail(id);
 	}
 
+	@Override
+	@Transactional
+	public void removeCanceled() {
+		remittanceMasterRepository.deleteCanceledRemittanceGoodItems();
+		remittanceMasterRepository.deleteCanceledRemittances();
+		extraBillRepository.deleteCanceledExtraBills();
+	}
+
 	private RemittanceVariablesInput buildBaseWorkflowInput(RemittanceMasterModel remittance) {
 		RemittanceVariablesInput input = new RemittanceVariablesInput();
 
@@ -192,7 +214,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 		input.setGoodId(remittance.getGoodId());
 		input.setGoodName(remittance.getGoodName());
 		input.setContractNo(String.valueOf(remittance.getContractNo()));
-		input.setContractDate(String.valueOf(remittance.getContractDate()));
+		input.setContractDate(remittance.getContractDateJalali());
 		input.setRemittanceNumber(remittance.getRemittanceNumber());
 		input.setRemittanceDate(remittance.getRemittanceDate());
 		input.setIssuerId(SecurityUtil.getUserId());
@@ -298,12 +320,12 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	}
 
-	private SearchDTO.SearchRq withImeCommoditySymbol(SearchDTO.SearchRq request, String imeCommoditySymbol) {
+	private SearchDTO.SearchRq withImeCommoditySymbol(SearchDTO.SearchRq request) {
 		SearchDTO.SearchRq filteredRequest = request != null ? request : new SearchDTO.SearchRq();
 		SearchDTO.CriteriaRq symbolCriteria = new SearchDTO.CriteriaRq()
 				.setFieldName("imeCommoditySymbol")
 				.setOperator(EOperator.equals)
-				.setValue(imeCommoditySymbol);
+				.setValue(RemittanceServiceImpl.SULFURIC_ACID_IME_COMMODITY_SYMBOL);
 		SearchDTO.CriteriaRq requestCriteria = filteredRequest.getCriteria();
 		if (requestCriteria == null) {
 			filteredRequest.setCriteria(symbolCriteria);
@@ -330,6 +352,19 @@ public class RemittanceServiceImpl implements RemittanceService {
 				.stream()
 				.findFirst()
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_PROFORMA_NOT_FOUND));
+	}
+
+
+	@Override
+	public void repairPms() {
+		List<RemittanceMasterModel> remittanceMasterModels = remittanceMasterRepository.findAllWithNullPms();
+		for (RemittanceMasterModel item : remittanceMasterModels) {
+			try {
+				pmsRemittanceService.create(item.getId(), SecurityUtil.getUsername(), true);
+			} catch (Exception e) {
+				log.error(e.getMessage());
+			}
+		}
 	}
 
 

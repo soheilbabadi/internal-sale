@@ -3,6 +3,7 @@ package com.nicico.internal.sales.goods.service;
 import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.goods.dto.GoodsCategoryDto;
 import com.nicico.internal.sales.goods.dto.GoodsDTO;
 import com.nicico.internal.sales.goods.dto.GoodsMapper;
 import com.nicico.internal.sales.goods.model.GoodsModel;
@@ -140,5 +141,16 @@ public class GoodsServiceImpl implements GoodsService {
 				.build();
 
 		return preciousMetalMapper.toDTO(preciousMetalRepository.save(model));
+	}
+
+	@Override
+	public List<GoodsCategoryDto> getDistinctCategoriesWithPrice() {
+		return goodsRepository.findDistinctCategoriesWithPricingIncluded()
+				.stream()
+				.map(category -> GoodsCategoryDto.builder()
+						.name(category.name())
+						.title(category.getTitle())
+						.build())
+				.collect(Collectors.toList());
 	}
 }

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. افزودن ستون‌های توضیحات و کامنت BaseClassModel به مستر عرضه -->
+    <changeSet id="20261115-20-add-comment-to-ime-offering-master" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_MASTER"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_MASTER" columnName="C_COMMENT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_MASTER">
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. افزودن ستون به جدول ممیزی مستر عرضه -->
+    <changeSet id="20261115-21-add-comment-to-ime-offering-master-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_MASTER_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_MASTER_AUD" columnName="C_COMMENT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_MASTER_AUD">
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 3. افزودن ستون‌های توضیحات و کامنت BaseClassModel به آیتم عرضه -->
+    <changeSet id="20261115-22-add-comment-to-ime-offering-item" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="C_COMMENT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+            <column name="C_DESCRIPTION" type="VARCHAR2(1000)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 4. افزودن ستون‌ها به جدول ممیزی آیتم عرضه -->
+    <changeSet id="20261115-23-add-comment-to-ime-offering-item-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_IME_OFFERING_ITEM_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="C_COMMENT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="C_COMMENT" type="VARCHAR2(1000)"/>
+            <column name="C_DESCRIPTION" type="VARCHAR2(1000)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

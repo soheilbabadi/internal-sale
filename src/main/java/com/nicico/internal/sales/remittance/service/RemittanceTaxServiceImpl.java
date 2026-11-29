@@ -27,6 +27,7 @@ public class RemittanceTaxServiceImpl implements RemittanceTaxService {
 	private static final String SETTLEMENT_TYPE_CASH = "نقدی";
 	private static final String SETTLEMENT_TYPE_CASH_CREDIT = "نقدی/اعتباری";
 	private static final String MSG_OFFER_NOT_FOUND = "آگهی عرضه پیدا نشد";
+	private static final String MSG_SETTLEMENT_STATUS_UNDEFINED = "هنوز وضعیت تسویه حساب این درخواست مشخص نیست";
 	private final GoodsRepository goodsRepository;
 	private final PreciousMetalRepository preciousMetalRepository;
 	private final RemittanceProformaDataProviderRepository remittanceProformaDataProviderRepository;
@@ -38,10 +39,18 @@ public class RemittanceTaxServiceImpl implements RemittanceTaxService {
 
 	@Override
 	public Double calculateTax(RemittanceCreateDto dto) {
-		if (dto.getSourceType() == RemittanceSourceType.PROFORMA) {
-			return calculateProformaTax(dto);
-		} else {
+		RemittanceSourceType sourceType = dto.getSourceType();
+		if (sourceType == null) {
 			return calculateTradeTax(dto);
+		}
+		switch (sourceType) {
+			case PROFORMA:
+				return calculateProformaTax(dto);
+			case SULFURIC_ACID:
+				return calculateTradeTaxSulfuricAcid(dto);
+			case TRADE:
+			default:
+				return calculateTradeTax(dto);
 		}
 	}
 
@@ -114,9 +123,28 @@ public class RemittanceTaxServiceImpl implements RemittanceTaxService {
 		return result;
 	}
 
+	private Double calculateTradeTaxSulfuricAcid(RemittanceCreateDto dto) {
+		double result = 0.0;
+		var trade = acidDataProviderRepository.findFirstByIdOrderByContractDateDesc(dto.getTradeId())
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_OFFER_NOT_FOUND));
+		var goods = goodsRepository.findByImeCommoditySymbol(trade.getImeCommoditySymbol())
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("کالا پیدا نشد"));
+		boolean isPreciousMetal = preciousMetalRepository.existsById(goods.getId());
+
+		if (isPreciousMetal) {
+			double netAmount = dto.getNetWeight() * trade.getUnitPrice();
+			double totalWithTax = netAmount * (getVatPercent(dto) + 1);
+
+			result = totalWithTax - netAmount;
+		} else {
+			result = trade.getUnitPrice() * trade.getUnitCount() * (getVatPercent(dto));
+		}
+		return result;
+	}
+
 	private void validateSettlementType(String settlementTypeDesc) {
 		if (SETTLEMENT_TYPE_UNKNOWN.equals(settlementTypeDesc)) {
-			throw new InternalSaleCustomException.ValidationException("هنوز وضعیت تسویه حساب این درخواست مشخص نیست");
+			throw new InternalSaleCustomException.ValidationException(MSG_SETTLEMENT_STATUS_UNDEFINED);
 		}
 	}
 

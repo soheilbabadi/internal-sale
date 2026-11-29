@@ -13,6 +13,8 @@ public enum Acknowledgment {
 	FINAL_CHECK("بررسی نهایی"),
 	CANCELED("رد شده");
 
+	private static final String MSG_INVALID_INPUT = "وضعیت تایید نامعتبر است: ";
+
 	private final String value;
 
 	Acknowledgment(String value) {
@@ -31,6 +33,6 @@ public enum Acknowledgment {
 			}
 		}
 
-		throw new InternalSaleCustomException.ValidationException("Invalid Acknowledgment: " + input);
+		throw new InternalSaleCustomException.ValidationException(MSG_INVALID_INPUT + input);
 	}
 }
