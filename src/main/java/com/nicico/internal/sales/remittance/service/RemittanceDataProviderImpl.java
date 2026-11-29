@@ -214,11 +214,15 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 
 		BigDecimal quantity = BigDecimal.valueOf(trade.getUnitCount());
 		BigDecimal cashQuantity = BigDecimal.valueOf(trade.getUnitCount());
+		BigDecimal totalQuantity = BigDecimal.valueOf(trade.getUnitCount());
 
-		if (request.getNetWeight() != null && request.getNetWeight() > 0) {
-			quantity = BigDecimal.valueOf(request.getNetWeight());
-			cashQuantity = BigDecimal.valueOf(request.getNetWeight());
+		if (request.getNetWeight() != null && request.getNetWeight() != 0) {
+			quantity= BigDecimal.valueOf(request.getNetWeight());
+			cashQuantity=BigDecimal.valueOf(request.getNetWeight());
+			totalQuantity=BigDecimal.valueOf(request.getNetWeight());
 		}
+
+
 
 		double unitPriceCredit = trade.getUnitPrice();
 		String offerText = offerTextRepository.getDescriptionByPaymentCode(trade.getPaymentCode());
@@ -265,7 +269,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setBrokerId(trade.getSellerBrokerId());
 		masterModel.setBrokerName(trade.getBuyerBrokerName());
 		masterModel.setBrokerNationalCode("-");
-		masterModel.setTotalQuantity(BigDecimal.valueOf(trade.getUnitCount()));
+		masterModel.setTotalQuantity(totalQuantity);
 		masterModel.setTotalFinalAmount(BigDecimal.valueOf(trade.getUnitPrice() * trade.getUnitCount()));
 		masterModel.setOfferDescription(trade.getOfferDescription());
 		masterModel.setImeCommoditySymbol(trade.getImeCommoditySymbol());
@@ -411,6 +415,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setTaxAmount(BigDecimal.valueOf(taxService.calculateTax(request)));
 		masterModel.setGoodId(goodBucket.getGoodId());
 		masterModel.setGoodName(processGoodName(tradeId));
+
 
 		return masterModel;
 	}

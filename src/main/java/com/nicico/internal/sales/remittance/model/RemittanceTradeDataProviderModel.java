@@ -93,7 +93,6 @@ FROM TBL_IME_SETTLEMENT tis
          INNER JOIN TBL_IME_TRADE tit
                     ON  tis.PAYMENT_CODE        = tit.PAYMENT_CODE
                         AND tis.CONTRACT_NO         = tit.CONTRACT_NO
-                        AND tis.CONTRACT_DETAIL_NO  = tit.CONTRACT_DETAIL_NO
                         AND tit.CONTRACT_DATE       > '1405/04/01'
                         AND tit.CURRENCY_CODE       = 1
                         AND tis.SETTLEMENT_TYPE     NOT IN ('نقدی/اعتباری','انفساخ')
@@ -133,6 +132,7 @@ FROM TBL_IME_SETTLEMENT tis
 WHERE tig.C_IME_COMMODITY_SYMBOL != 'SUACB'
   AND NOT EXISTS (
     SELECT 1   FROM T_INS_REMITTANCE_MASTER tirm    WHERE tirm.N_TRADE_ID = tit.ID AND tirm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED')
+
 
 		""")
 public class RemittanceTradeDataProviderModel implements Serializable {
