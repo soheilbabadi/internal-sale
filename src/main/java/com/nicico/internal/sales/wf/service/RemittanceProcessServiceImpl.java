@@ -42,6 +42,7 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 	public ProcessInstance startProcess(Long remittanceId) {
 
 		refreshRemittanceStatus();
+		canStartProcess();
 		var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
 		var masterModel = remittanceMasterRepository.findById(remittanceId)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException("حواله وجود ندارد"));
@@ -53,12 +54,13 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 		masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
 		masterModel.setProcessId(instance.getId());
 		remittanceMasterRepository.save(masterModel);
-		refreshRemittanceStatus();
 		return instance;
 	}
 
 	@Override
 	public ProcessInstance startProcessWithData(StartProcessWithDataDTO startProcessDto) {
+
+		canStartProcess();
 		try {
 			var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
 			startProcessDto.setProcessDefinitionKey(workflow.getDefinitionKey());
@@ -70,6 +72,7 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 
 	@Override
 	public ProcessInstance startProcess(RemittanceVariablesInput input) {
+		canStartProcess();
 		try {
 			Map<String, Object> requestVariableWithDetail = processVariableProvider.createRemittanceRequestVariable(input);
 			StartProcessWithDataDTO dataDTO = new StartProcessWithDataDTO();

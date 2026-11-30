@@ -34,7 +34,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		            trade.COMMODITY_CODE,
 		            trade.CONTRACT_DATE,
 		            trade.CONTRACT_DETAIL_NO,
-		            trade.CONTRACT_NO,
+		            trade.CONTRACT_NO || LPAD(trade.CONTRACT_DETAIL_NO, 3, '0')  AS CONTRACT_NO,
 		            trade.CONTRACT_TYPE_CODE,
 		            trade.CURRENCY_CODE,
 		            trade.DELIVERY_DATE,
@@ -78,8 +78,8 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		               ON trade.seller_broker_code = seller_broker.id
 		        LEFT JOIN TBL_IME_PS_BROKERS buyer_broker
 		               ON trade.buyer_broker_code = buyer_broker.id
-		        LEFT JOIN TBL_IME_PS_OFFERS offer
-		               ON trade.offer_code = offer.id
+		        LEFT JOIN TBL_IME_PS_OFFERS offer ON trade.offer_code = offer.id
+		 		WHERE trade.CURRENCY_CODE=1
 
 
 		""")

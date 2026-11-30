@@ -23,8 +23,6 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Data
 @Audited(targetAuditMode = NOT_AUDITED)
 
-
-
 @Subselect("""
     SELECT DISTINCT
         tit.ID,
@@ -137,8 +135,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
     ) tipm
         ON tit.PAYMENT_CODE = tipm.C_PAYMENT_CODE
 
-    LEFT JOIN TBL_IME_PS_OFFERS tio
-        ON tit.OFFER_CODE = tio.ID
+    INNER JOIN TBL_IME_PS_OFFERS tio      ON tit.OFFER_CODE = tio.ID
 
     WHERE s.PAYMENT_CODE IS NULL
 

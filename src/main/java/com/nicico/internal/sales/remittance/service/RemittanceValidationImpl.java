@@ -11,6 +11,7 @@ import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.loading.repository.LoadingPlaceRepository;
+import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
@@ -63,8 +64,8 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private final LcRepository lcRepository;
 	private final ExtraBillRepository extraBillRepository;
 
-	private boolean hasCredit(RemittanceCreateDto dto){
-		if (dto.getSourceType()!= RemittanceSourceType.PROFORMA) return true;
+	private boolean hasCredit(RemittanceCreateDto dto) {
+		if (dto.getSourceType() != RemittanceSourceType.PROFORMA) return true;
 
 		List<String> errors = new ArrayList<>();
 		ProformaDetailModel proformaDetail = fetchProformaDetail(dto.getTradeId(), errors);
@@ -73,11 +74,14 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
 						INVALID_REMITTANCE_DATA_MESSAGE));
 
-		var gaam= (long) gaamRepository.findByMasterId(masterModel.getId()).size();
-		var lc= (long) lcRepository.findByMasterId(masterModel.getId()).size();
-		var extra= (long) extraBillRepository.findByMasterId(masterModel.getId()).size();
+		if (masterModel.getProformaIssueType() == ProformaIssueType.CASH || masterModel.getProformaIssueType() == ProformaIssueType.CASH_DEPOSIT_RECEIPT || masterModel.getProformaIssueType() == ProformaIssueType.FROM_CREDIT_FACILITIES)
+			return true;
 
-		if (gaam+lc+extra<1){
+		var gaam = (long) gaamRepository.findByMasterId(masterModel.getId()).size();
+		var lc = (long) lcRepository.findByMasterId(masterModel.getId()).size();
+		var extra = (long) extraBillRepository.findByMasterId(masterModel.getId()).size();
+
+		if (gaam + lc + extra < 1) {
 			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_CREDIT, errors);
 		}
 		return true;
@@ -85,7 +89,7 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 
 	@Override
 	public void validateCreateProformaRemittance(RemittanceCreateDto dto) {
-		if (!hasCredit(dto)) throw  new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_CREDIT) ;
+		if (!hasCredit(dto)) throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_CREDIT);
 		validateUserCanStartProcess();
 		List<String> errors = new ArrayList<>();
 
@@ -115,11 +119,11 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 		validateLoadingPlace(dto.getLoadingPortId(), errors);
 
 
-
 		if (!errors.isEmpty()) {
 			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
 		}
 	}
+
 	@Override
 	public void validateCreateTradeRemittance(RemittanceCreateDto dto) {
 
@@ -140,7 +144,6 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
 		}
 	}
-
 
 
 	@Override

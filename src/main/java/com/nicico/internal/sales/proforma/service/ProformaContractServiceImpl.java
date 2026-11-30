@@ -267,7 +267,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		return ProformaMasterModel.builder()
 				.processId(DEFAULT_PLACEHOLDER)
 				.reversalProcessId(DEFAULT_PLACEHOLDER)
-				.contractNo(Long.valueOf(tradeExtract.getContractNo()))
+				.contractNo(existingMaster.getContractNo())
 				.paymentCode(tradeExtract.getPaymentCode())
 				.deadlineDays(requestDto.getDeadlineDays())
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
@@ -313,7 +313,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 			CashCreditPercentages percentages) {
 
 		return ProformaMasterModel.builder()
-				.contractNo(Long.valueOf(tradeModel.getContractNo()))
+				.contractNo(requestDto.getContractNo())
 				.paymentCode(tradeModel.getPaymentCode())
 				.processId(DEFAULT_PLACEHOLDER)
 				.reversalProcessId(DEFAULT_PLACEHOLDER)

@@ -116,7 +116,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		                   END) AS rn
 		    FROM T_INS_LC tilc
 		) tilc ON tilc.N_PROFORMA_MASTER_ID = tipm.ID AND tilc.rn = 1
-		         LEFT JOIN TBL_IME_PS_OFFERS tio ON tit.OFFER_CODE = tio.ID
+		         INNER JOIN TBL_IME_PS_OFFERS tio ON tit.OFFER_CODE = tio.ID
 		         LEFT JOIN T_INS_REMITTANCE_MASTER rim ON rim.C_PAYMENT_CODE = tit.PAYMENT_CODE
 		         LEFT JOIN TBL_IME_SETTLEMENT ts ON ts.PAYMENT_CODE=tit.PAYMENT_CODE
 		LEFT JOIN T_INS_PERFORMA_DETAIL tipd ON tipm.ID=tipd.F_PERFORMA_MASTER_ID
