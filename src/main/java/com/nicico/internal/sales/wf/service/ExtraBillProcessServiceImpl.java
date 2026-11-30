@@ -193,10 +193,11 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 
 	@Override
 	public boolean canStartProcess() {
-
 		var workflow = processVariableProvider.getExtraBillWorkflowByTitle();
-		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ExtraBillProcessVariable.BillDraftRegistration.name(), SecurityUtil.getUserId());
+		if (!processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ExtraBillProcessVariable.BillDraftRegistration.name(), SecurityUtil.getUserId()))
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
 
+		return true;
 	}
 
 	@Override
@@ -239,8 +240,8 @@ public class ExtraBillProcessServiceImpl implements ExtraBillProcessService {
 				master.setAcknowledgment(Acknowledgment.CANCELED);
 			}
 			case FINISHED -> {
-					master.setWorkflowApproveStatus(WorkflowApproveStatus.ACCEPTED);
-					master.setAcknowledgment(Acknowledgment.FINISHED);
+				master.setWorkflowApproveStatus(WorkflowApproveStatus.ACCEPTED);
+				master.setAcknowledgment(Acknowledgment.FINISHED);
 
 			}
 			default -> {

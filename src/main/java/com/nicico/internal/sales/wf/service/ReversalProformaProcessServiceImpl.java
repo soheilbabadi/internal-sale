@@ -16,6 +16,8 @@ import com.nicico.internal.sales.proforma.service.ProformaValidationService;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
 import com.nicico.internal.sales.wf.enums.ProcessTitleEnum;
+import com.nicico.internal.sales.wf.enums.ProformaProcessVariable;
+import com.nicico.internal.sales.wf.enums.RemittanceProcessVariable;
 import com.nicico.internal.sales.wf.enums.ReversalProcessVariable;
 import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import com.nicico.internal.sales.wf.repository.WorkflowRepository;
@@ -224,6 +226,8 @@ public class ReversalProformaProcessServiceImpl implements ReversalProformaProce
 	@Override
 	public boolean canStartProcess() {
 		var workflow = processVariableProvider.getReversalWorkflowByTitle();
-		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ReversalProcessVariable.salesExpert.name(), SecurityUtil.getUserId());
+		if (!processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ReversalProcessVariable.salesExpert.name(), SecurityUtil.getUserId()))
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
+		return true;
 	}
 }

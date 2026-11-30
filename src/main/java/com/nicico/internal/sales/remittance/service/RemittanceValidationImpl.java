@@ -194,7 +194,9 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	}
 
 	private void validateUserCanStartProcess() {
-		remittanceProcessService.canStartProcess();
+	if (!remittanceProcessService.canStartProcess())
+		throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
+
 	}
 
 }

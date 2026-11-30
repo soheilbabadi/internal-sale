@@ -52,6 +52,7 @@ public class RemittanceController {
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_REMITTANCE')")
 	@PostMapping("/create")
 	public ResponseEntity<RemittanceMasterDto.Info> create(@RequestBody RemittanceCreateDto createDto) {
+
 		if (createDto.getSourceType() == RemittanceSourceType.TRADE) {
 			return ResponseEntity.ok(remittanceService.createFromTrade(createDto));
 		} else if (createDto.getSourceType() == RemittanceSourceType.SULFURIC_ACID) {

@@ -188,8 +188,11 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 
 	@Override
 	public boolean canStartProcess() {
+
 		var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
-		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), RemittanceProcessVariable.RemitForge.name(), SecurityUtil.getUserId());
+		if (!processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), RemittanceProcessVariable.RemitForge.name(), SecurityUtil.getUserId()))
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
+		return true;
 	}
 
 }

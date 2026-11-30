@@ -145,7 +145,10 @@ public class LcProcessServiceImpl implements LcProcessService {
 	@Override
 	public boolean canStartProcess() {
 		var workflow = processVariableProvider.getLcWorkflowByTitle();
-		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), LcProcessVariable.CreditBridge.name(), SecurityUtil.getUserId());
+		if (!processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), LcProcessVariable.CreditBridge.name(), SecurityUtil.getUserId()))
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
+
+		return true;
 	}
 
 	private void saveLcRetryOnOptimisticLock(Long lcId, Consumer<LcModel> stateMutator) {

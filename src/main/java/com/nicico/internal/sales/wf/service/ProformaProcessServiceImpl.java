@@ -238,8 +238,10 @@ public class ProformaProcessServiceImpl implements ProformaProcessService {
 	@Override
 	public boolean canStartProcess() {
 		var workflow = processVariableProvider.getProformaWorkflowByTitle();
-		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ProformaProcessVariable.Proforma.name(), SecurityUtil.getUserId());
+		if (!processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), ProformaProcessVariable.Proforma.name(), SecurityUtil.getUserId()))
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
 
+		return true;
 	}
 
 

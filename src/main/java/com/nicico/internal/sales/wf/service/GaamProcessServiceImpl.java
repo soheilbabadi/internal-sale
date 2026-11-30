@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Slf4j
 @Service
@@ -237,8 +236,10 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 	@Override
 	public boolean canStartProcess() {
 		var workflow = processVariableProvider.getGaamWorkflowByTitle();
-		return processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), GaamProcessVariable.GaamDraftRegistration.name(), SecurityUtil.getUserId());
+		if (!processUserAccessRepository.existsByProcessTitleAndProcessVariableAndUserId(workflow.getProcessTitle(), GaamProcessVariable.GaamDraftRegistration.name(), SecurityUtil.getUserId()))
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
 
+		return true;
 	}
 
 	@Override
