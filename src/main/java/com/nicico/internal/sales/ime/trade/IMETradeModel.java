@@ -24,11 +24,50 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
 
-		        SELECT
-		            trade.*,
+		 		        SELECT
+		            trade.ID,
+		            trade.BROKER_BUY_WAGE,
+		            trade.BROKER_SELL_WAGE,
+		            trade.BUYER_BROKER_CODE,
+		            trade.BUYER_NAME,
+		            trade.BUYER_NATIONAL_CODE,
+		            trade.COMMODITY_CODE,
+		            trade.CONTRACT_DATE,
+		            trade.CONTRACT_DETAIL_NO,
+		            trade.CONTRACT_NO,
+		            trade.CONTRACT_TYPE_CODE,
+		            trade.CURRENCY_CODE,
+		            trade.DELIVERY_DATE,
+		            trade.DELIVERY_PLACE_DESC,
+		            trade.IME_BUY_WAGE,
+		            trade.IME_SELL_WAGE,
+		            trade.IS_CANCELED,
+		            trade.IS_DELAY_PENALTY,
+		            trade.LISTING_FEE,
+		            trade.MANFACTURER_NAME,
+		            trade.MEASURE_UNIT_CODE,
+		            trade.OFFER_CODE,
+		            trade.PAYMENT_CODE,
+		            trade.SELLER_BROKER_CODE,
+		            trade.SEO_BUY_WAGE,
+		            trade.SEO_SELL_WAGE,
+		            trade.SETTLEMENT_DATE,
+		            trade.SETTLEMENT_DATE        AS real_settelment_date,
+		            trade.SETTLEMENT_DEADLINE,
+		            trade.SETTLEMENT_TYPE,
+		            trade.SETTLEMENT_TYPE_DESC,
+		            trade.SUPPLIER_CODE,
+		            trade.TOTAL_PRICE,
+		            trade.UNIT_COUNT,
+		            trade.UNIT_PRICE,
+		            trade.BUYER_CODE,
+		            trade.BUYER_CUSTOMER_TYPE,
+		            trade.BUYER_ID,
+		            trade.RESPONSE_DATE,
+		            trade.MESSAGE_TEXT,
 		            commodity.persian_name       AS commodity_persian_name,
 		            seller_broker.persian_name   AS seller_broker_persian_name,
-		            commodity.SYMBOL  AS commodity_symbol,
+		            commodity.SYMBOL             AS commodity_symbol,
 		            buyer_broker.persian_name    AS buyer_broker_persian_name,
 		            offer.DESCRIPTION            AS offer_description
 
@@ -41,7 +80,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		               ON trade.buyer_broker_code = buyer_broker.id
 		        LEFT JOIN TBL_IME_PS_OFFERS offer
 		               ON trade.offer_code = offer.id
-		        LEFT JOIN TBL_IME_SETTLEMENT tis ON tis.PAYMENT_CODE =trade.PAYMENT_CODE\s
+
 
 		""")
 public class IMETradeModel implements Serializable {

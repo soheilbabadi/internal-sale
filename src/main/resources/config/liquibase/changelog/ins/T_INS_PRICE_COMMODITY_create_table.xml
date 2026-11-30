@@ -3,11 +3,11 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
-    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
 
-    <changeSet id="20250804-01-create-seq-price-formula" author="developer">
-        <createSequence sequenceName="SEQ_PRICE_FORMULA" startValue="1" incrementBy="1" cacheSize="20"/>
-    </changeSet>
+<!--    <changeSet id="20250804-01-create-seq-price-formula" author="developer">-->
+<!--        <createSequence sequenceName="SEQ_PRICE_FORMULA" startValue="1" incrementBy="1" cacheSize="20"/>-->
+<!--    </changeSet>-->
 
     <changeSet id="20250804-02-create-table-t-ins-price-commodity" author="soheil babadi">
         <createTable tableName="T_INS_PRICE_COMMODITY">

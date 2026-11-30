@@ -21,8 +21,6 @@ import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
 import com.nicico.internal.sales.salecondition.service.SaleConditionService;
-import com.nicico.internal.sales.trade.model.TradeExtractModel;
-import com.nicico.internal.sales.trade.repository.TradeExtractRepository;
 import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.vat.repository.VatRepository;
 import com.nicico.internal.sales.wf.service.ProformaProcessService;
@@ -64,7 +62,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	private final OfferTextProcess offerTextProcess;
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final GoodBucketService goodBucketService;
-	private final TradeExtractRepository tradeExtractRepository;
+
 	private final ProformaMasterMapper proformaMasterMapper;
 	private final ProformaProcessService proformaProcessService;
 
@@ -75,7 +73,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	public ProformaCreationContext getProformaCreationData(Long tradeId, String paymentCode, Integer jalaliYear) {
 		log.debug("Fetching proforma creation data for tradeId: {}, paymentCode: {}", tradeId, paymentCode);
 
-		TradeExtractModel tradeExtract = findTradeExtract(tradeId);
+		IMETradeModel tradeExtract = findTradeModelByTradeId(tradeId);
 		String actualPaymentCode = paymentCode != null ? paymentCode : tradeExtract.getPaymentCode();
 
 		IMETradeModel tradeModel = getTradeModel(actualPaymentCode);
@@ -85,7 +83,6 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		CustomerModel customerModel = getCustomerModel(tradeExtract.getBuyerNationalCode());
 
 		return ProformaCreationContext.builder()
-				.tradeExtract(tradeExtract)
 				.tradeModel(tradeModel)
 				.goodsModel(goodsModel)
 				.saleConditionModel(saleConditionModel)
@@ -119,7 +116,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		CashCreditPercentages percentages = calculateCashCreditPercentages(context.getGoodsBucketModel(), false);
 
 		ProformaMasterModel masterModel = buildMasterModel(
-				context.getTradeExtract(), context.getTradeModel(), context.getGoodsModel(),
+				context.getTradeModel(), context.getGoodsModel(),
 				context.getCustomerModel(), context.getGoodsBucketModel(),
 				requestDto, totals, percentages
 		);
@@ -140,7 +137,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		log.debug("Creating reversal proforma contract for masterId: {}", requestDto.getMasterId());
 
 		ProformaMasterModel existingMaster = findMasterModel(requestDto.getMasterId());
-		TradeExtractModel tradeExtract = findTradeExtract(requestDto.getTradeId());
+		IMETradeModel tradeExtract = findTradeModelByTradeId(requestDto.getTradeId());
 
 		validateReversal(existingMaster);
 
@@ -172,7 +169,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		);
 
 		// ساخت Master جدید
-		ProformaMasterModel newMasterModel = buildReversalMasterModel(existingMaster, requestDto, tradeExtract);
+		ProformaMasterModel newMasterModel = buildReversalMasterModel(existingMaster, requestDto, tradeModel);
 
 		// کپی جزئیات موجود
 		List<ProformaDetailModel> copiedDetails = copyDetailModel(canceledDetails, newMasterModel, requestDto);
@@ -265,7 +262,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	private ProformaMasterModel buildReversalMasterModel(
 			ProformaMasterModel existingMaster,
 			PerformerCreateRevealRequest requestDto,
-			TradeExtractModel tradeExtract) {
+			IMETradeModel tradeExtract) {
 
 		return ProformaMasterModel.builder()
 				.processId(DEFAULT_PLACEHOLDER)
@@ -306,7 +303,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	}
 
 	private ProformaMasterModel buildMasterModel(
-			TradeExtractModel tradeExtract,
+
 			IMETradeModel tradeModel,
 			GoodsModel goodsModel,
 			CustomerModel customerModel,
@@ -316,8 +313,8 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 			CashCreditPercentages percentages) {
 
 		return ProformaMasterModel.builder()
-				.contractNo(Long.valueOf(tradeExtract.getContractNo()))
-				.paymentCode(tradeExtract.getPaymentCode())
+				.contractNo(Long.valueOf(tradeModel.getContractNo()))
+				.paymentCode(tradeModel.getPaymentCode())
 				.processId(DEFAULT_PLACEHOLDER)
 				.reversalProcessId(DEFAULT_PLACEHOLDER)
 				.cashPercentage(percentages.cashPercentage())
@@ -340,7 +337,7 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
 				.proformaIssueType(requestDto.getProformaIssueType())
 				.goodId(goodsModel.getId())
-				.goodName(processGoodName(tradeExtract.getId()))
+				.goodName(processGoodName(tradeModel.getId()))
 				.isProcessFinal(false)
 				.isReversalProcessFinal(false)
 				.contractDate(tradeModel.getContractDate())
@@ -403,19 +400,19 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	}
 
 	private ProformaGoodItemModel generateProformaGoodItem(PerformaDetailGenerator params, int rank) {
-		TradeExtractModel tradeExtract = findTradeExtract(params.requestDto().getTradeId());
+		IMETradeModel tradeExtract = findTradeModelByTradeId(params.requestDto().getTradeId());
 		String description = offerTextProcess.findDescriptionByTradId(tradeExtract.getId());
 		String lot = offerTextProcess.extractLotNumber(description);
 		String cleanName = processGoodName(tradeExtract.getId());
 
-		Long quantity = params.requestDto().getParts().get(rank).longValue();
+		long quantity = params.requestDto().getParts().get(rank).longValue();
 
 		// استفاده از Helper برای محاسبات مالی
 		CashGoodItemCalculation calc = calculateCashGoodItem(
 				params.tradeModel(),
 				params.goodsBucketModel(),
 				params.vat(),
-				quantity.doubleValue(),
+				(double) quantity,
 				false,
 				params.good().getId(),
 				cleanName,
@@ -536,19 +533,6 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 						MSG_GOOD_NOT_FOUND + commodityCode));
 	}
 
-	private String getCleanGoodName(GoodsModel goodsModel, String description) {
-		String cleanName = goodsModel.getDescription()
-				.replace(goodsModel.getImeCommoditySymbol(), "")
-				.replace("_", "")
-				.trim();
-
-		if (description.contains("مولیبدن سونگون")) {
-			return "سولفور مولیبدن سونگون";
-		} else if (description.contains("مولیبدن سرچشمه")) {
-			return "سولفور مولیبدن";
-		}
-		return cleanName;
-	}
 
 	private void applyTotalsToMaster(ProformaMasterModel masterModel, Totals totals) {
 		masterModel.setTotalCashAmount(totals.totalCashAmount());
@@ -582,13 +566,6 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 		proformaValidationService.validateReversal(masterModel.getId());
 	}
 
-	// ==================== REPOSITORY FINDER METHODS ====================
-
-	private TradeExtractModel findTradeExtract(Long tradeId) {
-		return tradeExtractRepository.findById(tradeId)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_TRADE_NOT_FOUND));
-	}
-
 	private ProformaMasterModel findMasterModel(Long masterId) {
 		return proformaMasterRepository.findById(masterId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_PROFORMA_NOT_FOUND));
@@ -607,8 +584,6 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	private GoodsBucketModel findGoodsBucketModelOnDate(Long goodId, Date date) {
 		return goodBucketService.getOnSpecificDateModel(goodId, date);
 	}
-
-	// ==================== PUBLIC SERVICE METHODS (Override) ====================
 
 	@Override
 	public IMETradeModel getTradeModel(String paymentCode) {
@@ -654,29 +629,14 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 				});
 	}
 
-	/**
-	 * Resolves the buyer's CustomerModel from a payment code
-	 * (looks up the trade model first to obtain the buyer national code).
-	 */
 	@Override
 	public CustomerModel getCustomerModelByPaymentCode(String paymentCode) {
 		return getCustomerModel(getTradeModel(paymentCode).getBuyerNationalCode());
 	}
 
-	/**
-	 * Returns the goods name cleaned of its IME commodity symbol and underscores.
-	 * Same logic as {@link ProformaModelHelper#getCleanName(GoodsModel)} (that helper is a
-	 * static utility without Spring access, so neither side can delegate to the other).
-	 */
 	@Override
 	public String getCleanName(GoodsModel goodsModel) {
-		if (goodsModel == null) {
-			return "";
-		}
-		return goodsModel.getName()
-				.replace(goodsModel.getImeCommoditySymbol() != null ? goodsModel.getImeCommoditySymbol() : "", "")
-				.replace("_", "")
-				.trim();
+		return ProformaModelHelper.getCleanName(goodsModel);
 	}
 
 	@Override
@@ -690,8 +650,10 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	@Override
 	public String processGoodName(Long tradeId) {
 		String description = offerTextProcess.findDescriptionByTradId(tradeId);
-		IMETradeModel imeTradeModel = imeTradeRepository.findFirstByIdOrderByIdDesc(tradeId).get();
-		GoodsModel goodsModel = goodsRepository.findByImeCommoditySymbol(imeTradeModel.getCommoditySymbol()).get();
+		IMETradeModel imeTradeModel = findTradeModelByTradeId(tradeId);
+		GoodsModel goodsModel = goodsRepository.findByImeCommoditySymbol(imeTradeModel.getCommoditySymbol())
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
+						MSG_GOOD_NOT_FOUND));
 		String hasSelenium = offerTextProcess.hasSelenium(description);
 		if (description.contains("سولفور مولیبدن سونگون")) {
 			log.info("processGoodName - tradeId: {} returned: {}", tradeId, "سولفور مولیبدن سونگون");

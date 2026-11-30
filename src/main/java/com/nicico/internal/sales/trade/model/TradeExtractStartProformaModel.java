@@ -23,7 +23,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Data
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
-		
+				
 		SELECT DISTINCT tit.ID,
 		                tit.BUYER_NAME,
 		                tit.BUYER_NATIONAL_CODE,
@@ -38,23 +38,23 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		                tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0') AS C_CONTRACT_NO,
 		                tit.PAYMENT_CODE,
 		                255 AS SETTLEMENT_TYPE,
-		                COALESCE(s.SETTLEMENT_TYPE, 'نامشخص') AS SETTLEMENT_TYPE_DESC,
+		                COALESCE(tis.SETTLEMENT_TYPE, 'نامشخص') AS SETTLEMENT_TYPE_DESC,
 		                tit.UNIT_COUNT * 1000 AS UNIT_COUNT,
 		                tit.UNIT_PRICE,
 		                tit.UNIT_PRICE * (1 + COALESCE(tigb.N_COMMISSION, 0)) AS CREDIT_UNIT_PRICE,
-		                COALESCE(titv.VAT_COEFFICIENT, 0) AS VAT_COEFFICIENT,
+		                0.1 AS VAT_COEFFICIENT,
 		                COALESCE(
 		                    (100 - COALESCE(tigb.N_CASH_PERCENTAGE, 0)) / 100.0 *
 		                    (tit.UNIT_COUNT * 1000) *
 		                    ((COALESCE(tigb.N_COMMISSION, 0) + 100.0) / 100.0) *
 		                    tit.UNIT_PRICE, 0
-		                ) / NULLIF(titv.VAT_COEFFICIENT, 0) AS VAT_AMOUNT,
+		                ) * 0.1 AS VAT_AMOUNT,
 		                COALESCE(
-		                    (100 - COALESCE(tigb.N_CASH_PERCENTAGE, 0)) / 100.0 *
-		                    (tit.UNIT_COUNT * 1000) *
-		                    ((COALESCE(tigb.N_COMMISSION, 0) + 100.0) / 100.0) *
-		                    tit.UNIT_PRICE, 0
-		                ) AS N_CREDIT_AMOUNT,
+    (100 - COALESCE(tigb.N_CASH_PERCENTAGE, 0)) / 100.0 *
+    (tit.UNIT_COUNT * 1000) *
+    ((COALESCE(tigb.N_COMMISSION, 0) + 100.0) / 100.0) *
+    tit.UNIT_PRICE, 0
+) AS N_CREDIT_AMOUNT,
 		                COALESCE(
 		                    COALESCE(tigb.N_CASH_PERCENTAGE, 0) / 100.0 *
 		                    (tit.UNIT_COUNT * 1000) * tit.UNIT_PRICE, 0
@@ -71,89 +71,25 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		                'NOT_STARTED' AS LC_STATUS,
 		                COALESCE(tipm.ID, 0) AS MASTER_ID
 		
-		FROM (
-		    SELECT t.*
-		    FROM (
-		        SELECT t.*,
-		               ROW_NUMBER() OVER (
-		                   PARTITION BY t.PAYMENT_CODE
-		                   ORDER BY t.ID DESC
-		               ) AS RN_PAYMENT,
-		               ROW_NUMBER() OVER (
-		                   PARTITION BY t.CONTRACT_NO
-		                   ORDER BY t.ID DESC
-		               ) AS RN_CONTRACT
-		        FROM TBL_IME_TRADE t
-		        WHERE t.CONTRACT_DATE > '1405/04/01'
-		          AND t.CURRENCY_CODE = 1
-		    ) t
-		    WHERE t.RN_PAYMENT = 1
-		      AND t.RN_CONTRACT = 1
-		) tit
+		FROM TBL_IME_TRADE tit
+		INNER JOIN TBL_IME_PS_COMMODITIES tig ON tit.COMMODITY_CODE = tig.ID
+		LEFT JOIN  T_INS_GOODS_BUCKET tigb  ON tigb.C_IME_COMMODITY_SYMBOL = tig.SYMBOL 
+		LEFT JOIN TBL_IME_SETTLEMENT tis ON tis.PAYMENT_CODE = tit.PAYMENT_CODE
+		LEFT JOIN T_INS_PERFORMA_MASTER tipm ON tit.ID = tipm.F_TRADE_ID
+		LEFT JOIN TBL_IME_PS_OFFERS tio     ON tit.OFFER_CODE = tio.ID
 		
-		INNER JOIN TBL_IME_PS_COMMODITIES tig
-		    ON tit.COMMODITY_CODE = tig.ID
-		
-		LEFT JOIN (
-		    SELECT tigb.*,
-		           ROW_NUMBER() OVER (
-		               PARTITION BY C_IME_COMMODITY_SYMBOL
-		               ORDER BY D_START_DATE DESC
-		           ) AS rn
-		    FROM T_INS_GOODS_BUCKET tigb
-		    WHERE tigb.D_EXPIRE_DATE IS NULL
-		) tigb
-		    ON tigb.C_IME_COMMODITY_SYMBOL = tig.SYMBOL
-		   AND tigb.rn = 1
-		   AND TRUNC(tigb.D_START_DATE) <=
-		       TRUNC(TO_DATE(tit.CONTRACT_DATE, 'YYYY/MM/DD', 'NLS_CALENDAR=PERSIAN'))
-		
-		LEFT JOIN T_INS_TAX_VAT titv
-		    ON SUBSTR(tit.CONTRACT_DATE, 1, 4) = titv.JALALI_YEAR
-		
-		LEFT JOIN TBL_IME_SETTLEMENT s
-		    ON s.PAYMENT_CODE = tit.PAYMENT_CODE
-		   AND s.SETTLEMENT_TYPE NOT IN ('نقدی', 'انفساخ')
-		
-		LEFT JOIN (
-		    SELECT x.*
-		    FROM (
-		        SELECT tipm.*,
-		               ROW_NUMBER() OVER (
-		                   PARTITION BY tipm.C_PAYMENT_CODE
-		                   ORDER BY tipm.ID DESC
-		               ) AS rn
-		        FROM T_INS_PERFORMA_MASTER tipm
-		    ) x
-		    WHERE x.rn = 1
-		      AND (
-		          x.C_WORKFLOW_APPROVE_STATUS IS NULL
-		          OR x.C_WORKFLOW_APPROVE_STATUS NOT IN ('ACCEPTED')
-		      )
-		) tipm
-		    ON tit.PAYMENT_CODE = tipm.C_PAYMENT_CODE
-		
-		LEFT JOIN TBL_IME_PS_OFFERS tio
-		    ON tit.OFFER_CODE = tio.ID
-		
-		WHERE tig.SYMBOL != 'SUACB'
+		WHERE tig.SYMBOL != 'SUACB' AND tigb.D_EXPIRE_DATE IS NULL AND tit.CONTRACT_DATE> '1405/06/01'
 		  AND NOT EXISTS (
 		      SELECT 1
-		      FROM (
-		          SELECT tipm_check.*,
-		                 ROW_NUMBER() OVER (
-		                     PARTITION BY tipm_check.C_PAYMENT_CODE
-		                     ORDER BY tipm_check.ID DESC
-		                 ) AS rn
-		          FROM T_INS_PERFORMA_MASTER tipm_check
-		      ) latest
-		      WHERE latest.C_PAYMENT_CODE = tit.PAYMENT_CODE
-		        AND latest.rn = 1
-		        AND latest.C_WORKFLOW_APPROVE_STATUS IN ('ACCEPTED')
+		      FROM T_INS_PERFORMA_MASTER 
+		      WHERE F_TRADE_ID = tit.ID
+		        AND C_WORKFLOW_APPROVE_STATUS IN ('ACCEPTED', 'IN_PROGRESS')
 		  )
 		
 		ORDER BY tit.CONTRACT_DATE DESC
 
+		
+		
 		""")
 public class TradeExtractStartProformaModel implements Serializable {
 

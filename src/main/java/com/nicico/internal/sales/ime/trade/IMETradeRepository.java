@@ -15,6 +15,8 @@ import java.util.Optional;
 public interface IMETradeRepository extends JpaRepository<IMETradeModel, Long>, JpaSpecificationExecutor<IMETradeModel> {
 	Optional<IMETradeModel> findFirstByPaymentCodeOrderByIdDesc(String paymentCode);
 
+	Optional<IMETradeModel> findFirstByIdOrderByContractDateDesc(Long id);
+
 	Optional<IMETradeModel> findFirstByContractNoAndPaymentCodeOrderByIdDesc(Integer contractNo, String paymentCode);
 
 	@Query(value = "SELECT DISTINCT BUYER_NATIONAL_CODE as buyerNationalCode, BUYER_NAME as buyerName " + "FROM TBL_IME_TRADE tit " + "WHERE BUYER_NATIONAL_CODE IS NOT NULL " + "AND BUYER_NATIONAL_CODE NOT IN (SELECT tic.C_NATIONAL_CODE FROM T_INS_CUSTOMER tic)", nativeQuery = true)
@@ -30,8 +32,6 @@ public interface IMETradeRepository extends JpaRepository<IMETradeModel, Long>, 
 			    ON tit.BUYER_BROKER_CODE = broker.ID  WHERE tit.ID = :tradeId FETCH FIRST 1 ROW ONLY
 			""", nativeQuery = true)
 	Optional<Long> findSellerBrokerCodeById(@Param("tradeId") Long tradeId);
-
-	Optional<IMETradeModel> findFirstByContractNoAndContractDetailNoOrderByIdDesc(Integer contractNo, Integer contractDetailNo);
 
 	@Query(value = """
 			SELECT MAX(GREATEST(NVL(tit.DELIVERY_DATE, tis.SETTLEMENT_DATE),

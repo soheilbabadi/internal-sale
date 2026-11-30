@@ -4,7 +4,7 @@ spring:
     username: uat_ime
     password: uatime
   liquibase:
-    enabled: false
+    enabled: true
   jpa:
     show-sql: true
   redis:

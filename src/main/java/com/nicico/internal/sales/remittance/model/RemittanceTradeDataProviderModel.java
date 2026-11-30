@@ -24,116 +24,120 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
 SELECT DISTINCT
-    tit.ID                                                               AS ID,
-    tit.PAYMENT_CODE                                                     AS C_PAYMENT_CODE,
-    tic.ID                                                               AS N_CUSTOMER_ID,
-    tit.BUYER_NAME                                                       AS C_CUSTOMER_NAME,
+    tit.ID                                                   AS ID,
+    tit.PAYMENT_CODE                                         AS C_PAYMENT_CODE,
+    tic.ID                                                   AS N_CUSTOMER_ID,
+    tit.BUYER_NAME                                           AS C_CUSTOMER_NAME,
     CASE
         WHEN REGEXP_SUBSTR(DBMS_LOB.SUBSTR(tio.DESCRIPTION, 4000, 1), '##', 1, 1) IS NOT NULL
             THEN '-'
         ELSE NVL(
                 REGEXP_SUBSTR(DBMS_LOB.SUBSTR(tio.DESCRIPTION, 4000, 1), '#([^#]+)#', 1, 1, NULL, 1),
-                '-'
-             )
-        END                                                                   AS C_LOT_NUMBER,
-    tic.C_ECONOMIC_CODE                                                  AS C_ECONOMIC_CODE,
-    tit.BUYER_NATIONAL_CODE                                              AS C_NATIONAL_CODE,
-    tig.ID                                                               AS N_GOOD_ID,
-    tig.C_NAME                                                           AS C_GOOD_NAME,
-    tit.COMMODITY_CODE                                                   AS N_IME_COMMODITY_ID,
+                '-')
+    END                                                      AS C_LOT_NUMBER,
+    tit.BUYER_NATIONAL_CODE                                      AS C_ECONOMIC_CODE,
+    tit.BUYER_NATIONAL_CODE                                  AS C_NATIONAL_CODE,
+    tig.ID                                                   AS N_GOOD_ID,
+    tig.C_NAME                                               AS C_GOOD_NAME,
+    tit.COMMODITY_CODE                                       AS N_IME_COMMODITY_ID,
     tig.C_IME_COMMODITY_SYMBOL,
-    tit.CONTRACT_DATE                                                    AS C_CONTRACT_DATE,
-    tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')                   AS C_CONTRACT_NO,
-    tit.BUYER_BROKER_CODE                                                AS N_BUYER_BROKER_ID,
-    buyerBroker.PERSIAN_NAME                                             AS C_BUYER_BROKER_NAME,
-    tit.SELLER_BROKER_CODE                                               AS N_SELLER_BROKER_ID,
-    sellerBroker.PERSIAN_NAME                                            AS C_SELLER_BROKER_NAME,
-    tit.UNIT_COUNT * 1000                                                AS N_UNIT_COUNT,
-    tit.UNIT_COUNT * 1000                                                AS N_TOTAL_QUANTITY,
-    tit.UNIT_PRICE                                                       AS N_UNIT_PRICE,
-    COALESCE(tigb.N_CASH_PERCENTAGE, 0)                                 AS N_CASH_PERCENTAGE,
-    COALESCE(100 - tigb.N_CASH_PERCENTAGE, 0)                           AS N_CREDIT_PERCENTAGE,
-    COALESCE(tigb.N_COMMISSION, 0)                                       AS N_COMMISSION,
-    tit.UNIT_PRICE * (1 + COALESCE(tigb.N_COMMISSION, 0))               AS N_CREDIT_UNIT_PRICE,
-    COALESCE(
-            (100 - tigb.N_CASH_PERCENTAGE) / 100.0 *
-            (tit.UNIT_COUNT * 1000) *
-            ((tigb.N_COMMISSION + 100.0) / 100.0) *
-            tit.UNIT_PRICE, 0)                                               AS N_CREDIT_AMOUNT,
-    COALESCE(
-            tigb.N_CASH_PERCENTAGE / 100.0 *
-            (tit.UNIT_COUNT * 1000) * tit.UNIT_PRICE, 0)                    AS N_CASH_AMOUNT,
-    COALESCE(
-            (100 - tigb.N_CASH_PERCENTAGE) / 100.0 *
-            (tit.UNIT_COUNT * 1000) *
-            ((tigb.N_COMMISSION + 100.0) / 100.0) *
-            tit.UNIT_PRICE +
-            (tigb.N_CASH_PERCENTAGE / 100.0 *
-             (tit.UNIT_COUNT * 1000) * tit.UNIT_PRICE), 0)                  AS N_FINAL_AMOUNT,
-    tit.SETTLEMENT_TYPE                                                  AS C_SETTLEMENT_TYPE,
-    tis.SETTLEMENT_TYPE                                                  AS C_SETTLEMENT_TYPE_DESC,
-    tit.CONTRACT_TYPE_CODE                                               AS C_CONTRACT_TYPE_CODE,
-    tipct.DESCRIPTION                                                    AS C_CONTRACT_TYPE_DESCRIPTION,
+    tit.CONTRACT_DATE                                        AS C_CONTRACT_DATE,
+    tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')  AS C_CONTRACT_NO,
+    tit.BUYER_BROKER_CODE                                    AS N_BUYER_BROKER_ID,
+    buyerBroker.PERSIAN_NAME                                 AS C_BUYER_BROKER_NAME,
+    tit.SELLER_BROKER_CODE                                   AS N_SELLER_BROKER_ID,
+    sellerBroker.PERSIAN_NAME                                AS C_SELLER_BROKER_NAME,
+    tit.UNIT_COUNT * 1000                                    AS N_UNIT_COUNT,
+    tit.UNIT_COUNT * 1000                                    AS N_TOTAL_QUANTITY,
+    tit.UNIT_PRICE                                           AS N_UNIT_PRICE,
+
+    NVL(tigb.N_CASH_PERCENTAGE, 100)                         AS N_CASH_PERCENTAGE,
+    100 - NVL(tigb.N_CASH_PERCENTAGE, 100)                   AS N_CREDIT_PERCENTAGE,
+    NVL(tigb.N_COMMISSION, 0)                                AS N_COMMISSION,
+    tit.UNIT_PRICE * (1 + NVL(tigb.N_COMMISSION, 0) / 100)   AS N_CREDIT_UNIT_PRICE,
+
+    (100 - NVL(tigb.N_CASH_PERCENTAGE, 100)) / 100
+        * (tit.UNIT_COUNT * 1000)
+        * (1 + NVL(tigb.N_COMMISSION, 0) / 100)
+        * tit.UNIT_PRICE                                     AS N_CREDIT_AMOUNT,
+
+    NVL(tigb.N_CASH_PERCENTAGE, 100) / 100
+        * (tit.UNIT_COUNT * 1000)
+        * tit.UNIT_PRICE                                     AS N_CASH_AMOUNT,
+
+    (100 - NVL(tigb.N_CASH_PERCENTAGE, 100)) / 100
+        * (tit.UNIT_COUNT * 1000)
+        * (1 + NVL(tigb.N_COMMISSION, 0) / 100)
+        * tit.UNIT_PRICE
+    + NVL(tigb.N_CASH_PERCENTAGE, 100) / 100
+        * (tit.UNIT_COUNT * 1000)
+        * tit.UNIT_PRICE                                     AS N_FINAL_AMOUNT,
+
+    tit.SETTLEMENT_TYPE                                      AS C_SETTLEMENT_TYPE,
+    tis.SETTLEMENT_TYPE                                      AS C_SETTLEMENT_TYPE_DESC,
+    tit.CONTRACT_TYPE_CODE                                   AS C_CONTRACT_TYPE_CODE,
+    tipct.DESCRIPTION                                        AS C_CONTRACT_TYPE_DESCRIPTION,
     tis.SETTLEMENT_DATE,
     tit.DELIVERY_DATE,
     tis.IS_DELAY_PENALTY,
     CASE
         WHEN tio.DESCRIPTION IS NULL THEN 'بدون توضیحات'
         ELSE DBMS_LOB.SUBSTR(tio.DESCRIPTION, 4000, 1)
-        END                                                                  AS C_OFFER_DESCRIPTION,
+    END                                                      AS C_OFFER_DESCRIPTION,
     COALESCE(
-            (SELECT C_WORKFLOW_APPROVE_STATUS
-             FROM T_INS_REMITTANCE_MASTER tirm
-             WHERE tirm.N_TRADE_ID = tit.ID
-             ORDER BY tirm.ID DESC
-                 FETCH FIRST 1 ROW ONLY),
-            'NOT_STARTED'
-    )                                                                   AS C_WORKFLOW_APPROVE_STATUS
+        (SELECT tirm.C_WORKFLOW_APPROVE_STATUS
+           FROM T_INS_REMITTANCE_MASTER tirm
+          WHERE tirm.N_TRADE_ID = tit.ID
+          ORDER BY tirm.ID DESC
+          FETCH FIRST 1 ROW ONLY),
+        'NOT_STARTED')                                       AS C_WORKFLOW_APPROVE_STATUS
 FROM TBL_IME_SETTLEMENT tis
-         INNER JOIN TBL_IME_TRADE tit
-                    ON  tis.PAYMENT_CODE        = tit.PAYMENT_CODE
-                        AND tis.CONTRACT_NO         = tit.CONTRACT_NO
-                        AND tit.CONTRACT_DATE       > '1405/04/01'
-                        AND tit.CURRENCY_CODE       = 1
-                        AND tis.SETTLEMENT_TYPE     NOT IN ('نقدی/اعتباری','انفساخ')
-         INNER JOIN T_INS_GOODS tig
-                    ON tit.COMMODITY_CODE = tig.N_IME_COMMODITY_ID AND tig.C_IME_COMMODITY_SYMBOL != 'SUACB'
-         INNER JOIN TBL_IME_PS_CONTRACT_TYPES tipct
-                    ON tit.CONTRACT_TYPE_CODE = tipct.ID
-         INNER JOIN T_INS_CUSTOMER tic
-                    ON tic.C_NATIONAL_CODE = tit.BUYER_NATIONAL_CODE
-         LEFT JOIN (
-    SELECT
-        N_GOOD_ID,
-        N_CASH_PERCENTAGE,
-        N_COMMISSION,
-        D_START_DATE
-    FROM (
-             SELECT
-                 tigb.*,
-                 ROW_NUMBER() OVER (
-                     PARTITION BY N_GOOD_ID
-                     ORDER BY D_START_DATE DESC NULLS LAST
-                     ) AS rn
-             FROM T_INS_GOODS_BUCKET tigb
-             WHERE D_EXPIRE_DATE IS NULL
-         )
-    WHERE rn = 1
-) tigb
-                   ON tig.ID = tigb.N_GOOD_ID
-                       AND (tigb.D_START_DATE IS NULL
-                           OR tigb.D_START_DATE <= TRUNC(TO_DATE(tit.CONTRACT_DATE, 'YYYY/MM/DD', 'NLS_CALENDAR=PERSIAN')))
-         LEFT JOIN TBL_IME_PS_OFFERS tio
-                   ON tit.OFFER_CODE = tio.ID
-         LEFT JOIN TBL_IME_PS_BROKERS sellerBroker
-                   ON sellerBroker.ID = tit.SELLER_BROKER_CODE
-         LEFT JOIN TBL_IME_PS_BROKERS buyerBroker
-                   ON buyerBroker.ID = tit.BUYER_BROKER_CODE
+    INNER JOIN TBL_IME_TRADE tit
+            ON tis.PAYMENT_CODE    = tit.PAYMENT_CODE
+           AND tis.CONTRACT_NO     = tit.CONTRACT_NO
+           AND tit.CONTRACT_DATE   > '1405/04/01'
+           AND tit.CURRENCY_CODE   = 1
+           AND tis.SETTLEMENT_TYPE NOT IN ('نقدی/اعتباری', 'انفساخ')
+    INNER JOIN T_INS_GOODS tig
+            ON tit.COMMODITY_CODE = tig.N_IME_COMMODITY_ID
+    INNER JOIN TBL_IME_PS_CONTRACT_TYPES tipct
+            ON tit.CONTRACT_TYPE_CODE = tipct.ID
+    INNER JOIN T_INS_CUSTOMER tic
+            ON tic.C_NATIONAL_CODE = tit.BUYER_NATIONAL_CODE
+    LEFT JOIN (
+        SELECT N_GOOD_ID, N_CASH_PERCENTAGE, N_COMMISSION, D_START_DATE
+          FROM (SELECT b.*,
+                       ROW_NUMBER() OVER (PARTITION BY b.N_GOOD_ID
+                                          ORDER BY b.D_START_DATE DESC NULLS LAST) AS rn
+                  FROM T_INS_GOODS_BUCKET b
+                 WHERE b.D_EXPIRE_DATE IS NULL)
+         WHERE rn = 1
+    ) tigb
+           ON tig.ID = tigb.N_GOOD_ID
+          AND (tigb.D_START_DATE IS NULL
+               OR tigb.D_START_DATE <= TRUNC(TO_DATE(tit.CONTRACT_DATE, 'YYYY/MM/DD', 'NLS_CALENDAR=PERSIAN')))
+    LEFT JOIN TBL_IME_PS_OFFERS tio
+           ON tit.OFFER_CODE = tio.ID
+    LEFT JOIN (
+        SELECT ID, PERSIAN_NAME
+          FROM (SELECT b.ID, b.PERSIAN_NAME,
+                       ROW_NUMBER() OVER (PARTITION BY b.ID ORDER BY b.PERSIAN_NAME) AS rn
+                  FROM TBL_IME_PS_BROKERS b)
+         WHERE rn = 1
+    ) sellerBroker ON sellerBroker.ID = tit.SELLER_BROKER_CODE
+    LEFT JOIN (
+        SELECT ID, PERSIAN_NAME
+          FROM (SELECT b.ID, b.PERSIAN_NAME,
+                       ROW_NUMBER() OVER (PARTITION BY b.ID ORDER BY b.PERSIAN_NAME) AS rn
+                  FROM TBL_IME_PS_BROKERS b)
+         WHERE rn = 1
+    ) buyerBroker ON buyerBroker.ID = tit.BUYER_BROKER_CODE
 WHERE tig.C_IME_COMMODITY_SYMBOL != 'SUACB'
   AND NOT EXISTS (
-    SELECT 1   FROM T_INS_REMITTANCE_MASTER tirm    WHERE tirm.N_TRADE_ID = tit.ID AND tirm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED')
-
-
+        SELECT 1
+          FROM T_INS_REMITTANCE_MASTER tirm
+         WHERE tirm.N_TRADE_ID = tit.ID
+           AND tirm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED')
 		""")
 public class RemittanceTradeDataProviderModel implements Serializable {
 

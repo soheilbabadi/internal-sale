@@ -5,7 +5,6 @@ import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
-import com.nicico.internal.sales.trade.model.TradeExtractModel;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -16,8 +15,6 @@ import lombok.Getter;
 @Getter
 @Builder
 public class ProformaCreationContext {
-
-	private final TradeExtractModel tradeExtract;
 	private final IMETradeModel tradeModel;
 	private final GoodsModel goodsModel;
 	private final SaleConditionModel saleConditionModel;

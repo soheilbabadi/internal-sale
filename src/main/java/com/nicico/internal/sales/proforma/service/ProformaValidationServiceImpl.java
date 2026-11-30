@@ -88,12 +88,6 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private final PMSCustomerService pMSCustomerService;
 	private final GoodsService goodsService;
 
-	private final PMExtraBillService pmExtraBillService;
-	private final PMSGaamService pmsGaamService;
-	private final PMSLcService pmsLcService;
-	private final PMSProformaService pmsProformaService;
-	private final PMSRemittanceService remittanceService;
-
 
 	private void repairMisesPms(){
 //		pmExtraBillService.fixExtraBillWithoutPmsId();

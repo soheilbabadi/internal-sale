@@ -3,10 +3,13 @@ package com.nicico.internal.sales.remittance.service;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
+import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
+import com.nicico.internal.sales.gaam.repository.GaamRepository;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
+import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.loading.repository.LoadingPlaceRepository;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
@@ -14,6 +17,7 @@ import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.remittance.dto.RemittanceCreateDto;
+import com.nicico.internal.sales.remittance.enums.RemittanceSourceType;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
 import com.nicico.internal.sales.remittance.model.RemittanceSulfuricAcidDataProviderModel;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;
@@ -32,6 +36,7 @@ import java.util.Set;
 public class RemittanceValidationImpl implements RemittanceValidation {
 	private static final String INVALID_REMITTANCE_DATA_MESSAGE = "اطلاعات ثبت حواله نادرست است";
 	private static final String INVALID_REMITTANCE_VALIDITY_DATE = "تاریخ اعتبار حواله پر نشده است";
+	private static final String INVALID_REMITTANCE_CREDIT = "برای این نوع حواله باید اعتبار مربوطه ثبت شده باشد";
 	private static final String MSG_SETTLEMENT_TYPE_UNKNOWN = "نوع تسویه هنوز در وضعیت نامشخص است";
 	private static final String MSG_PROFORMA_NOT_APPROVED = "این پیش فاکتور هنوز تایید نشده است";
 	private static final String MSG_TRADE_NOT_FOUND_BY_ID = "معامله با شناسه مورد نظر وجود ندارد";
@@ -54,8 +59,33 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private static final Set<WorkflowApproveStatus> BLOCKING_STATUSES =
 			EnumSet.of(WorkflowApproveStatus.ACCEPTED, WorkflowApproveStatus.IN_PROGRESS);
 
+	private final GaamRepository gaamRepository;
+	private final LcRepository lcRepository;
+	private final ExtraBillRepository extraBillRepository;
+
+	private boolean hasCredit(RemittanceCreateDto dto){
+		if (dto.getSourceType()!= RemittanceSourceType.PROFORMA) return true;
+
+		List<String> errors = new ArrayList<>();
+		ProformaDetailModel proformaDetail = fetchProformaDetail(dto.getTradeId(), errors);
+
+		ProformaMasterModel masterModel = proformaMasterRepository.findById(proformaDetail.getProformaMasterId())
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
+						INVALID_REMITTANCE_DATA_MESSAGE));
+
+		var gaam= (long) gaamRepository.findByMasterId(masterModel.getId()).size();
+		var lc= (long) lcRepository.findByMasterId(masterModel.getId()).size();
+		var extra= (long) extraBillRepository.findByMasterId(masterModel.getId()).size();
+
+		if (gaam+lc+extra<1){
+			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_CREDIT, errors);
+		}
+		return true;
+	}
+
 	@Override
 	public void validateCreateProformaRemittance(RemittanceCreateDto dto) {
+		if (!hasCredit(dto)) throw  new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_CREDIT) ;
 		validateUserCanStartProcess();
 		List<String> errors = new ArrayList<>();
 
@@ -83,6 +113,8 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 			validatePreciousMetal(dto, masterModel.getGoodId(), errors);
 		}
 		validateLoadingPlace(dto.getLoadingPortId(), errors);
+
+
 
 		if (!errors.isEmpty()) {
 			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
@@ -131,7 +163,7 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	}
 
 	private IMETradeModel fetchTrade(Long tradeId, List<String> errors) {
-		return imeTradeRepository.findById(tradeId)
+		return imeTradeRepository.findFirstByIdOrderByContractDateDesc(tradeId)
 				.orElseThrow(() -> {
 					errors.add(MSG_TRADE_NOT_FOUND_BY_ID);
 					return new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);

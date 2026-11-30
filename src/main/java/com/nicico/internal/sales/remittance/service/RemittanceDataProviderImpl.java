@@ -217,11 +217,10 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		BigDecimal totalQuantity = BigDecimal.valueOf(trade.getUnitCount());
 
 		if (request.getNetWeight() != null && request.getNetWeight() != 0) {
-			quantity= BigDecimal.valueOf(request.getNetWeight());
-			cashQuantity=BigDecimal.valueOf(request.getNetWeight());
-			totalQuantity=BigDecimal.valueOf(request.getNetWeight());
+			quantity = BigDecimal.valueOf(request.getNetWeight());
+			cashQuantity = BigDecimal.valueOf(request.getNetWeight());
+			totalQuantity = BigDecimal.valueOf(request.getNetWeight());
 		}
-
 
 
 		double unitPriceCredit = trade.getUnitPrice();
@@ -298,7 +297,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		GoodsBucketModel goodBucket = goodBucketService.getOnSpecificDateModel(trade.getGoodId(), new Date());
 
 
-		RemittanceMasterModel masterModel = buildBaseMasterModel(request, trade.getPaymentCode(), trade.getContractDate(), goodBucket, request.getTradeId());
+		RemittanceMasterModel masterModel = buildBaseMasterModel(request, trade.getContractDate(), goodBucket, request.getTradeId());
 		masterModel.setValidityDate(request.getValidityDate());
 		BeanUtils.copyProperties(trade, masterModel);
 		BigDecimal quantity = BigDecimal.valueOf(trade.getUnitCount());
@@ -364,16 +363,33 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 
 	@Override
 	public String getLotNumber(Long tradeId, RemittanceSourceType sourceType) {
-		if (sourceType == RemittanceSourceType.TRADE) {
-			var trade = imeTradeRepository.findById(tradeId)
-					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_TRADE_NOT_FOUND));
-			return extractLotNumber(trade.getOfferDescription());
-		} else {
-			RemittanceProformaDataProviderModel proformaData = remittanceProformaDataProviderRepository.findFirstByIdOrderByIdDesc(tradeId)
-					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_PROFORMA_NOT_FOUND));
-			return extractLotNumber(proformaData.getOfferDescription());
+		try {
+			if (sourceType == RemittanceSourceType.TRADE) {
+				IMETradeModel trade = imeTradeRepository.findFirstByIdOrderByContractDateDesc(tradeId)
+						.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_TRADE_NOT_FOUND));
+				return extractLotNumber(trade.getOfferDescription());
+			} else if (sourceType == RemittanceSourceType.PROFORMA) {
+				RemittanceProformaDataProviderModel proformaData = remittanceProformaDataProviderRepository.findFirstByIdOrderByIdDesc(tradeId)
+						.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_PROFORMA_NOT_FOUND));
+				return extractLotNumber(proformaData.getOfferDescription());
+			}
+			if (sourceType == RemittanceSourceType.SULFURIC_ACID) return "-";
+		} catch (Exception e) {
+			log.error(e.getMessage());
+			return "-";
 		}
+		return "-";
 	}
+
+	@Override
+	public String getLotNumber(Long tradeId) {
+
+		IMETradeModel trade = imeTradeRepository.findFirstByIdOrderByContractDateDesc(tradeId)
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_TRADE_NOT_FOUND));
+		return extractLotNumber(trade.getOfferDescription());
+
+	}
+
 
 	private RemittanceMasterModel createRemittanceWithGoodItem(RemittanceMasterModel masterModel,
 	                                                           RemittanceGoodItemModel goodItemModel) {
@@ -422,12 +438,12 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 
 
 	private RemittanceMasterModel buildBaseMasterModel(RemittanceCreateDto request,
-	                                                   String paymentCode, String contractDate, GoodsBucketModel goodBucket, Long tradeId) {
+	                                                   String contractDate, GoodsBucketModel goodBucket, Long tradeId) {
 		IssuePlaceModel issuePlace = issuePlaceRepository.findById(request.getIssuePlaceId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_ISSUE_PLACE_NOT_FOUND));
 		LoadingPlaceModel loadingPlace = loadingPlaceRepository.findById(request.getLoadingPortId())
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_LOADING_PLACE_NOT_FOUND));
-		String lotNumber = extractLotNumber(paymentCode);
+		String lotNumber = getLotNumber(tradeId, request.getSourceType());
 		RemittanceMasterModel masterModel = new RemittanceMasterModel();
 		masterModel.setRemittanceDate(new Date());
 		masterModel.setLotNumber(lotNumber);
@@ -613,7 +629,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 	@Override
 	public Date lastDeliveryDeadline(RemittanceCreateDto request) {
 		try {
-			var dataProviderModel = imeTradeRepository.findById(request.getTradeId())
+			var dataProviderModel = imeTradeRepository.findFirstByIdOrderByContractDateDesc(request.getTradeId())
 					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERROR_TRADE_NOT_FOUND));
 			var deadline = imeTradeRepository.findMaxDateByContractNoAndContractDetailNo(dataProviderModel.getContractNo(), dataProviderModel.getContractDetailNo())
 					.orElse(DateUtility.getJalaliDate(new Date()));
@@ -638,7 +654,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 //		Date laterDate = settlement.after(delivery) ? settlement : delivery;
 //		return addDays(laterDate);
 //	}
-
 
 
 	private record GoodItemInput(Long goodId, String goodName, Double unitCount, Double unitPrice,
