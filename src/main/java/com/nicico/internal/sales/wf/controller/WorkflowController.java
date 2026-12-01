@@ -61,6 +61,12 @@ public class WorkflowController {
 	}
 
 	@Operation(summary = "دریافت لیست کامل  فرایندها", description = "لیست کامل اطلاعات تمام  فرایندها ثبت شده در سیستم BPMS را شامل عنوان، توضیحات، مراحل، نقش های مجاز و وضعیت بازمی گرداند. این متد برای استفاده در بخش های مدیریتی و گزارش گیری پیشرفته طراحی شده است.")
+	@GetMapping("/get-process-list")
+	public ResponseEntity<List<WorkflowDto.Info>> getProcessList() {
+		return ResponseEntity.ok(service.getDtoList());
+	}
+
+	@Operation(summary = "دریافت لیست کامل  فرایندها", description = "لیست کامل اطلاعات تمام  فرایندها ثبت شده در سیستم BPMS را شامل عنوان، توضیحات، مراحل، نقش های مجاز و وضعیت بازمی گرداند. این متد برای استفاده در بخش های مدیریتی و گزارش گیری پیشرفته طراحی شده است.")
 	@GetMapping("/get-dto-list")
 	public ResponseEntity<List<WorkflowDto.Info>> getDtoList() {
 		return ResponseEntity.ok(service.getDtoList());

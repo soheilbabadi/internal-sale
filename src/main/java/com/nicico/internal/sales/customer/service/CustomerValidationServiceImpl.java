@@ -151,7 +151,7 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 			errors.add(MSG_CONTACT_EMAIL_REQUIRED);
 		}
 
-		errors.addAll(validatePmsCustomer(requestDto.getEconomicCode(), requestDto.getRegisterNumber()));
+//		errors.addAll(validatePmsCustomer(requestDto.getEconomicCode(), requestDto.getRegisterNumber()));
 
 		return errors;
 	}
