@@ -17,8 +17,6 @@ public interface IMETradeRepository extends JpaRepository<IMETradeModel, Long>, 
 
 	Optional<IMETradeModel> findFirstByIdOrderByContractDateDesc(Long id);
 
-	Optional<IMETradeModel> findFirstByContractNoAndPaymentCodeOrderByIdDesc(Integer contractNo, String paymentCode);
-
 	@Query(value = "SELECT DISTINCT BUYER_NATIONAL_CODE as buyerNationalCode, BUYER_NAME as buyerName " + "FROM TBL_IME_TRADE tit " + "WHERE BUYER_NATIONAL_CODE IS NOT NULL " + "AND BUYER_NATIONAL_CODE NOT IN (SELECT tic.C_NATIONAL_CODE FROM T_INS_CUSTOMER tic)", nativeQuery = true)
 	List<BuyerProjection> findDistinctBuyersNotInCustomers();
 

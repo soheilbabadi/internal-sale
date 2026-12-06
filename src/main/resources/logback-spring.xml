@@ -26,7 +26,7 @@
             <file>${LOG_FILE}</file>
             <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
-                <maxHistory>3</maxHistory>
+                <maxHistory>60</maxHistory>
                 <maxFileSize>2MB</maxFileSize>
             </rollingPolicy>
         </appender>
@@ -41,5 +41,35 @@
                 <pattern>${CONSOLE_LOG_PATTERN}</pattern>
             </encoder>
         </appender>
+    </springProfile>
+    <!--
+      Database query log: writes every Hibernate statement (and its bind parameters) to a
+      dedicated rolling file so query history survives independently of the application log.
+      Covers dev, stg, staging, uat, prd and Production. Keep spring.jpa.show-sql=false on
+      these profiles, otherwise every statement is written twice: once to stdout by
+      Hibernate itself and once here.
+    -->
+    <springProfile name="dev,stg,staging,uat,prd,Production">
+        <property name="SQL_LOG_FILE" value="/var/log/nicico/${AppName}-sql.log"/>
+        <appender name="SQL_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{40} - %msg%n</pattern>
+            </encoder>
+            <file>${SQL_LOG_FILE}</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${SQL_LOG_FILE}.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
+                <maxHistory>60</maxHistory>
+                <maxFileSize>20MB</maxFileSize>
+            </rollingPolicy>
+        </appender>
+        <logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
+            <appender-ref ref="SQL_FILE"/>
+        </logger>
+        <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="TRACE" additivity="false">
+            <appender-ref ref="SQL_FILE"/>
+        </logger>
+        <logger name="org.hibernate.type.descriptor.sql.BasicExtractor" level="TRACE" additivity="false">
+            <appender-ref ref="SQL_FILE"/>
+        </logger>
     </springProfile>
 </configuration>

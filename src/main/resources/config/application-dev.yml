@@ -8,7 +8,7 @@ spring:
   liquibase:
     enabled: false
   jpa:
-    show-sql: true
+    show-sql: false
   redis:
     host: devapp01.icico.net.ir
     password: nicico

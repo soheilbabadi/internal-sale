@@ -6,7 +6,7 @@ spring:
   liquibase:
     enabled: false
   jpa:
-    show-sql: true
+    show-sql: false
   redis:
     host: uat.icico.net.ir
     password: nicico

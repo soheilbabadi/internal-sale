@@ -1,7 +1,6 @@
 package com.nicico.internal.sales.schedule;
 
 
-import com.nicico.internal.sales.accounting.util.NationalCodeValidator;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.customer.service.CustomerService;
@@ -276,23 +275,12 @@ public class NosaCodeScheduler {
 
 				for (CustomerModel customer : customers) {
 					try {
-						String normalizedNationalCode = NationalCodeValidator.normalize(customer.getNationalCode());
-						int len = normalizedNationalCode != null ? normalizedNationalCode.length() : 0;
-						if (len != 10 && len != 11) {
-							log.warn("Customer national code length is invalid (neither 10 nor 11 digits). Skipping assignment. id: {}, name: {}, nationalCode: {}, length: {}",
-									customer.getId(), customer.getName(), customer.getNationalCode(), len);
-							failCount++;
-							continue;
-						}
-
-						log.info("Assigning Nosa code for Customer id: {}, name: {}, nationalCode: {}",
-								customer.getId(), customer.getName(), customer.getNationalCode());
+						log.info("Assigning Nosa code for Customer id: {}", customer.getId());
 						String nosaCode = customerService.saveAccDetailCode(customer.getId());
 						if (nosaCode != null) {
 							log.info("Successfully assigned Nosa code {} to Customer id: {}", nosaCode, customer.getId());
 							successCount++;
 						} else {
-							log.warn("Nosa code generation returned null for Customer id: {}", customer.getId());
 							failCount++;
 						}
 					} catch (Exception e) {

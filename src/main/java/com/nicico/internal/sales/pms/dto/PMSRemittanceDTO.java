@@ -149,8 +149,10 @@ public class PMSRemittanceDTO {
 	@SuperBuilder(builderMethodName = "builderr", buildMethodName = "buildd")
 	public static class Create extends PMSRemittanceDTO.Nullables {
 		@NotBlank(message = "نام کاربري خالی مجاز نیست")
+		@ToString.Exclude
 		private String user;
 		@NotBlank(message = "رمز عبور خالی مجاز نیست")
+		@ToString.Exclude
 		private String pass;
 		@NotBlank(message = "مقدار خالی مجاز نیست")
 		private String username;

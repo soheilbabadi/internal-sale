@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Standalone repair: check every column independently. -->
+
+    <changeSet id="20261205-repair-ime-item-c-barrel-range" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="C_BARREL_RANGE"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="C_BARREL_RANGE" type="VARCHAR2(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-barrel-count" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_BARREL_COUNT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_BARREL_COUNT" type="NUMBER(10,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-gross-wet-weight" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_GROSS_WET_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_GROSS_WET_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-barrel-weight" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_BARREL_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-net-dry-weight" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_NET_DRY_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_NET_DRY_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-moisture-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_MOISTURE_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_MOISTURE_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-au-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_AU_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_AU_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-au-kg" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_AU_KG"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_AU_KG" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-ag-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_AG_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_AG_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-ag-kg" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_AG_KG"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_AG_KG" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-se-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_SE_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_SE_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-se-kg" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_SE_KG"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_SE_KG" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-cu-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_CU_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_CU_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-n-mo-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="N_MO_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="N_MO_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-item-f-loading-place-id" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM" columnName="F_LOADING_PLACE_ID"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM">
+            <column name="F_LOADING_PLACE_ID" type="NUMBER(19,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-c-barrel-range" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="C_BARREL_RANGE"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="C_BARREL_RANGE" type="VARCHAR2(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-barrel-count" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_BARREL_COUNT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_BARREL_COUNT" type="NUMBER(10,0)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-gross-wet-weight" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_GROSS_WET_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_GROSS_WET_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-barrel-weight" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_BARREL_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_BARREL_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-net-dry-weight" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_NET_DRY_WEIGHT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_NET_DRY_WEIGHT" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-moisture-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_MOISTURE_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_MOISTURE_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-au-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_AU_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_AU_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-au-kg" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_AU_KG"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_AU_KG" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-ag-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_AG_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_AG_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-ag-kg" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_AG_KG"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_AG_KG" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-se-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_SE_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_SE_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-se-kg" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_SE_KG"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_SE_KG" type="NUMBER(19,3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-cu-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_CU_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_CU_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-n-mo-pct" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="N_MO_PCT"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="N_MO_PCT" type="NUMBER(10,4)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261205-repair-ime-audit-f-loading-place-id" author="developer">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <columnExists tableName="T_INS_IME_OFFERING_ITEM_AUD" columnName="F_LOADING_PLACE_ID"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_IME_OFFERING_ITEM_AUD">
+            <column name="F_LOADING_PLACE_ID" type="NUMBER(19,0)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

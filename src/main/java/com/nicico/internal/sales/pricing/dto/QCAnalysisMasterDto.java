@@ -118,9 +118,6 @@ public class QCAnalysisMasterDto implements Serializable {
 		@Schema(description = "شناسه کالای تجاری/محصول")
 		private Long goodsId;
 
-		private String commodityCode;
-		private String commodityName;
-
 		@NotBlank(message = "شماره اندیکاتور نامه کنترل کیفی الزامی است")
 		private String qcIndicatorNo;
 

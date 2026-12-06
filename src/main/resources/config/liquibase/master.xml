@@ -29,6 +29,7 @@
     <include relativeToChangelogFile="true" file="changelog/ins/drop_redundant_ime_item_columns.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/add_calculation_metadata_blob.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/drop_not_null_offer_dates.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/repair_ime_offering_item_columns.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/restore_ime_item_columns.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/add_qc_item_specific_fields.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/add_item_level_boolean_fields.xml"/>

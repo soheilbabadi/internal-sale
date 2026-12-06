@@ -2,12 +2,15 @@ package com.nicico.internal.sales.proforma.repository;
 
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
-import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import javax.persistence.LockModeType;
 import javax.transaction.Transactional;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -73,27 +76,46 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 			""", nativeQuery = true)
 	int deleteCanceledPerformaMasters();
 
-	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	@Query("select p from ProformaMasterModel p where p.id = :id")
-	Optional<ProformaMasterModel> findByIdForUpdate(@Param("id") Long id);
 
-	Optional<Object> findFirstByContractNoAndWorkflowApproveStatusOrderByIdDesc(Long contractNo, WorkflowApproveStatus workflowApproveStatus);
-
-	// ==================== TRADE ID FIX ====================
-
-	@Query(value = "SELECT DISTINCT tipm.F_TRADE_ID FROM T_INS_PERFORMA_MASTER tipm " +
-			"WHERE tipm.N_CONTRACT_NO = :contractNo AND tipm.F_TRADE_ID IS NOT NULL",
-			nativeQuery = true)
-	List<Long> findTradeIdsByContractNo(@Param("contractNo") Long contractNo);
+	// ==================== EXTRA BILL PERCENT FIX ====================
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Transactional
-	@Query(value = "UPDATE T_INS_PERFORMA_MASTER m SET m.F_TRADE_ID = :newTradeId " +
-			"WHERE m.F_TRADE_ID = :oldTradeId AND m.N_CONTRACT_NO = :contractNo",
-			nativeQuery = true)
-	int updateTradeId(@Param("contractNo") Long contractNo,
-	                  @Param("oldTradeId") Long oldTradeId,
-	                  @Param("newTradeId") Long newTradeId);
+	@Query(value = """
+			UPDATE T_INS_PERFORMA_GOOD_ITEM
+			SET N_FINAL_AMOUNT =
+			        N_TOTAL_AMOUNT + ROUND(N_TOTAL_AMOUNT * 5 / 100, 2)
+			WHERE ID = :P_GOOD_ITEM_ID
+			  AND N_TOTAL_AMOUNT = :P_TOTAL_AMOUNT
+			""", nativeQuery = true)
+	int fixExtraBillGoodItemFinalAmount(@Param("P_GOOD_ITEM_ID") Long goodItemId,
+	                                    @Param("P_TOTAL_AMOUNT") BigDecimal totalAmount);
 
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Transactional
+	@Query(value = """
+			UPDATE T_INS_PERFORMA_DETAIL
+			SET N_EXTRA_BILL_OF_PERCENT = 5,
+			    N_EXTRA_BILL_OF_AMOUNT  = ROUND(N_TOTAL_AMOUNT * 5 / 100, 2),
+			    N_FINAL_PRICE           = N_TOTAL_AMOUNT
+			        + ROUND(N_TOTAL_AMOUNT * 5 / 100, 2),
+			    C_PROFORMA_FILE_ID      = NULL
+			WHERE ID = :P_DETAIL_ID
+			""", nativeQuery = true)
+	int fixExtraBillDetail(@Param("P_DETAIL_ID") Long detailId);
+
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Transactional
+	@Query(value = """
+			UPDATE T_INS_PERFORMA_MASTER M
+			SET N_TOTAL_FINAL_AMOUNT = (
+			    SELECT NVL(SUM(D.N_FINAL_PRICE), 0)
+			    FROM T_INS_PERFORMA_DETAIL D
+			    WHERE D.F_PERFORMA_MASTER_ID = M.ID
+			      AND NVL(D.C_PROFORMA_REVERSAL_STATUS, 'UNKNOWN') <> 'CANCELED'
+			)
+			WHERE M.ID = :P_MASTER_ID
+			""", nativeQuery = true)
+	int recalculateMasterTotalFinalAmount(@Param("P_MASTER_ID") Long masterId);
 
 }

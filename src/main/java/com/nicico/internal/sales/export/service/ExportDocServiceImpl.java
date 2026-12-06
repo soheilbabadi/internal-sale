@@ -235,7 +235,6 @@ public class ExportDocServiceImpl implements ExportDocService {
 			ProformaMasterModel masterModel) {
 
 		try {
-			GoodsModel goodsModel = goodsRepository.findById(masterModel.getGoodId()).get();
 
 			BigDecimal quantity = detailModel.getProformaGoodItemModels().get(0).getCreditQuantity(); // not rounded
 			BigDecimal unitPrice = detailModel.getProformaGoodItemModels().get(0).getUnitPriceCredit();
@@ -268,7 +267,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 					new DocumentReplacement("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode()),
 					new DocumentReplacement("BUYER_REGISTER_CODE", masterModel.getNationalCode()),
 					new DocumentReplacement("CONTRACT_NO", contractNo),
-					new DocumentReplacement("PRODUCT_NAME", goodsModel.getDescription()),
+					new DocumentReplacement("PRODUCT_NAME", masterModel.getGoodName()),
 					new DocumentReplacement("VALUE", formatter.format(quantity)),
 					new DocumentReplacement("UNIT_PRICE", formatter.format(ceilToInteger(unitPrice))),
 					new DocumentReplacement("VALIDITY_DAYS", detailModel.getDeadlineDays().toString()),

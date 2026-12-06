@@ -4,7 +4,7 @@ spring:
     username: stg_ime
     password: stgime
   jpa:
-    show-sql: true
+    show-sql: false
   redis:
     host: staging.icico.net.ir
     password: nicico

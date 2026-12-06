@@ -18,7 +18,6 @@ import com.nicico.internal.sales.util.TextUtility;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.RandomUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +32,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CustomerServiceImpl implements CustomerService {
 	private static final String MSG_CUSTOMER_NOT_FOUND = "اطلاعات مشتری پیدا نشد";
-	private static final String MSG_NATIONAL_CODE_REQUIRED = "شناسه یا کد ملی مشتری نمی تواند خالی باشد";
 	private final CustomerRepository customerRepository;
 	private final CustomerMapper customerMapper;
 	private final TradeExtractService tradeExtractService;
@@ -119,12 +117,15 @@ public class CustomerServiceImpl implements CustomerService {
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
 						MSG_CUSTOMER_NOT_FOUND));
 
-		if (StringUtils.isBlank(model.getNationalCode())) {
-			throw new InternalSaleCustomException.ValidationException(MSG_NATIONAL_CODE_REQUIRED);
-		}
-
 		String normalizedNationalCode = NationalCodeValidator.normalize(model.getNationalCode());
 		boolean isCompany = NationalCodeValidator.isCompany(normalizedNationalCode);
+		boolean validIdentifier = isCompany
+				? NationalCodeValidator.isValidCompanyNationalId(normalizedNationalCode)
+				: NationalCodeValidator.isValidPersonNationalCode(normalizedNationalCode);
+		if (!validIdentifier) {
+			log.error("دادهٔ نامعتبر: کد ملی یا شناسه ملی مشتری نامعتبر یا خالی است. customerId: {}", id);
+			return null;
+		}
 
 		Optional<DetailDto> existingDetail = isCompany
 				? accountingDetailService.findDetailForCompany(normalizedNationalCode)

@@ -7,6 +7,7 @@ import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
+import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalProfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
@@ -21,8 +22,6 @@ import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaGoodItemRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
-import com.nicico.internal.sales.trade.model.TradeExtractModel;
-import com.nicico.internal.sales.trade.repository.TradeExtractRepository;
 import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.service.ProcessVariableProvider;
@@ -58,7 +57,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	private final ProformaValidationService proformaValidationService;
 	private final ProformaDetailRepository proformaDetailRepository;
 	private final ProformaGoodItemRepository proformaGoodItemRepository;
-	private final TradeExtractRepository tradeExtractRepository;
+	private final IMETradeRepository imeTradeRepository;
 	private final PreciousMetalRepository preciousMetalRepository;
 	private final PreciousMetalExtraBillService preciousMetalExtraBillService;
 	private final ProcessVariableProvider processVariableProvider;
@@ -120,22 +119,22 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		log.debug("Getting contract detail for precious metal, tradeId: {}", requestDto.getTradeId());
 
 		// یافتن اطلاعات
-		TradeExtractModel tradeExtract = findTradeExtract(requestDto.getTradeId());
-		IMETradeModel tradeModel = proformaContractService.getTradeModel(tradeExtract.getPaymentCode());
+		IMETradeModel imeTradeModel = findTradeExtract(requestDto.getTradeId());
+
 
 		// اعتبارسنجی
 		proformaValidationService.validateProformaData(requestDto);
 
 		// دریافت اطلاعات مورد نیاز
 		int jalaliYear = DateUtility.getJalaliYear(requestDto.getOrderDate());
-		GoodsModel goodsModel = proformaContractService.findGoodsModelByCommodityCode(Long.valueOf(tradeModel.getCommodityCode()));
-		SaleConditionModel saleConditionModel = proformaContractService.getSaleConditionModel(tradeExtract.getPaymentCode());
-		GoodsBucketModel goodsBucketModel = proformaContractService.getGoodBucketModel(tradeExtract.getPaymentCode());
-		CustomerModel customerModel = proformaContractService.getCustomerModel(tradeExtract.getBuyerNationalCode());
+		GoodsModel goodsModel = proformaContractService.findGoodsModelByCommodityCode(Long.valueOf(imeTradeModel.getCommodityCode()));
+		SaleConditionModel saleConditionModel = proformaContractService.getSaleConditionModel(imeTradeModel.getPaymentCode());
+		GoodsBucketModel goodsBucketModel = proformaContractService.getGoodBucketModel(imeTradeModel.getPaymentCode());
+		CustomerModel customerModel = proformaContractService.getCustomerModel(imeTradeModel.getBuyerNationalCode());
 
 		// ایجاد پارامترها
 		PreciousMetalDetailGenerator params = createDetailGenerator(
-				requestDto, tradeModel, goodsModel, jalaliYear,
+				requestDto, imeTradeModel, goodsModel, jalaliYear,
 				goodsBucketModel, saleConditionModel
 		);
 
@@ -147,7 +146,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 
 		// ساخت Master
 		ProformaMasterModel masterModel = buildMasterModel(
-				tradeExtract, tradeModel, goodsModel, customerModel,
+				 imeTradeModel, goodsModel, customerModel,
 				goodsBucketModel, requestDto, totals, params
 		);
 
@@ -185,24 +184,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		masterModel.setIsReversalProcessFinal(false);
 	}
 
-	/**
-	 * ذخیره Detail و GoodItem ها
-	 */
-//	private void saveDetailAndGoodItems(List<ProformaDetailModel> detailModels, Long masterId) {
-//		detailModels.forEach(detail -> {
-//			detail.setProformaMasterId(masterId);
-//			proformaDetailRepository.save(detail);
-//
-//			detail.getProformaGoodItemModels().forEach(goodItem -> {
-//				goodItem.setProformaDetailId(detail.getId());
-//				proformaGoodItemRepository.save(goodItem);
-//			});
-//		});
-//	}
 
-	/**
-	 * ایجاد DetailGenerator
-	 */
 	private PreciousMetalDetailGenerator createDetailGenerator(
 			PreciousMetalProfomaCreateRequest requestDto,
 			IMETradeModel tradeModel,
@@ -229,7 +211,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	 * ساخت MasterModel
 	 */
 	private ProformaMasterModel buildMasterModel(
-			TradeExtractModel tradeExtract,
+
 			IMETradeModel tradeModel,
 			GoodsModel goodsModel,
 			CustomerModel customerModel,
@@ -239,8 +221,8 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 			PreciousMetalDetailGenerator params) {
 
 		return ProformaMasterModel.builder()
-				.contractNo(Long.valueOf(tradeExtract.getContractNo()))
-				.paymentCode(tradeExtract.getPaymentCode())
+				.contractNo(Long.valueOf(tradeModel.getContractNo()))
+				.paymentCode(tradeModel.getPaymentCode())
 				.processId(DEFAULT_PLACEHOLDER)
 				.reversalProcessId(DEFAULT_PLACEHOLDER)
 				.cashPercentage(goodsBucketModel.getCashPercentage())
@@ -337,7 +319,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	 * تولید GoodItem تکی
 	 */
 	private ProformaGoodItemModel generateProformaGoodItem(PreciousMetalDetailGenerator params) {
-		TradeExtractModel tradeExtract = findTradeExtract(params.requestDto().getTradeId());
+		IMETradeModel tradeExtract = findTradeExtract(params.requestDto().getTradeId());
 
 		// استخراج اطلاعات از توضیحات
 		String rawDescription = offerTextProcess.findDescriptionByPaymentCode(tradeExtract.getPaymentCode());
@@ -394,8 +376,8 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	/**
 	 * یافتن TradeExtract
 	 */
-	private TradeExtractModel findTradeExtract(Long tradeId) {
-		return tradeExtractRepository.findById(tradeId)
+	private IMETradeModel findTradeExtract(Long tradeId) {
+		return imeTradeRepository.findById(tradeId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_TRADE_NOT_FOUND_DETAIL));
 	}
 

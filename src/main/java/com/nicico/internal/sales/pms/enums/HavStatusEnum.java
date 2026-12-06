@@ -19,8 +19,8 @@ public enum HavStatusEnum {
 	TAIID_TASVIEH_HESAB(277, "در مرحله تاييد تسويه حساب"),
 	TAIID_KHATAMEH_HAVALEH(278, "در مرحله تاييد خاتمه حواله"),
 	KHATAMEH_BASTAN_HAVALEH(279, "خاتمه و بستن حواله");
-	@JsonValue
 	private static final String MSG_INVALID_ID = "شناسه وضعیت حواله نامعتبر است: ";
+	@JsonValue
 	private final Integer id;
 	private final String status;
 
