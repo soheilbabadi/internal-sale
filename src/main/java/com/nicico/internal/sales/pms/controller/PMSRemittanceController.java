@@ -10,10 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
 import java.io.IOException;
 
 @RestController
@@ -30,22 +28,10 @@ class PMSRemittanceController {
 			@Parameter(description = "شناسه آیتم کالای پیش فاکتور", required = true) @PathVariable Long remittanceMasterId,
 			@Parameter(description = "پارامترهای ارسال به PMS") PMSRemittanceCreateRequest request
 	) {
-		service.create(remittanceMasterId, request.getUsername(), Boolean.TRUE.equals(request.getResend()));
+		service.create(remittanceMasterId, request.getUsername());
 		return new ResponseEntity<>(HttpStatus.CREATED);
 	}
 
-	@PostMapping("/send-to-pms/{remittanceMasterId}")
-	@PreAuthorize("@secUtil.hasAuthority('C_PMS_REMITTANCE')")
-	@Operation(summary = "ارسال حواله به PMS", description = "با دریافت شناسه حواله داخلی، اطلاعات حواله را به سیستم PMS ارسال می کند")
-	public ResponseEntity<HttpStatus> sendToPms(
-			@Parameter(description = "شناسه حواله داخلی", required = true) @PathVariable Long remittanceMasterId,
-			@RequestBody @Valid PMSRemittanceCreateRequest request
-	) {
-		String username = StringUtils.hasText(request.getUsername()) ? request.getUsername() : SecurityUtil.getUsername();
-		log.info("Received request to send PMS remittance ID: {} User: {} resend: {}", remittanceMasterId, username, request.getResend());
-		service.create(remittanceMasterId, username, Boolean.TRUE.equals(request.getResend()));
-		return new ResponseEntity<>(HttpStatus.CREATED);
-	}
 
 	@GetMapping("/update/{remittanceMasterId}")
 	@PreAuthorize("@secUtil.hasAuthority('C_PMS_REMITTANCE')")
@@ -62,9 +48,8 @@ class PMSRemittanceController {
 	@GetMapping("/send-pms/{remittanceMasterId}")
 	@PreAuthorize("@secUtil.hasAuthority('C_PMS_REMITTANCE')")
 
-	public ResponseEntity<HttpStatus> sendPms(@PathVariable Long remittanceMasterId,
-	                                          @Parameter(description = "ارسال مجدد حتی اگر قبلاً به PMS ارسال شده باشد") @RequestParam(required = false, name = "resend", defaultValue = "false") boolean resend) throws IOException {
-		service.create(remittanceMasterId, SecurityUtil.getUsername(), resend);
+	public ResponseEntity<HttpStatus> sendPms(@PathVariable Long remittanceMasterId)  {
+		service.create(remittanceMasterId, SecurityUtil.getUsername());
 		return new ResponseEntity<>(HttpStatus.CREATED);
 	}
 

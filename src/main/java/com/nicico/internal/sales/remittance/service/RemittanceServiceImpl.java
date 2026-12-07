@@ -355,17 +355,6 @@ public class RemittanceServiceImpl implements RemittanceService {
 	}
 
 
-	@Override
-	public void repairPms() {
-		List<RemittanceMasterModel> remittanceMasterModels = remittanceMasterRepository.findAllWithNullPms();
-		for (RemittanceMasterModel item : remittanceMasterModels) {
-			try {
-				pmsRemittanceService.create(item.getId(), SecurityUtil.getUsername(), true);
-			} catch (Exception e) {
-				log.error(e.getMessage());
-			}
-		}
-	}
 
 
 }

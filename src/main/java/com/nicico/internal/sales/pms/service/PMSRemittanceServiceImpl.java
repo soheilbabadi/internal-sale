@@ -58,6 +58,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.MessageFormat;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -70,6 +72,9 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private static final String MSG_PDF_EMPTY_RESPONSE = "فایل خالی از طرف سرویس تبدیل PDF دریافت شد";
 	private static final String MSG_EMAIL_REMITTANCE_SUBJECT = "حواله قرارداد شماره ";
 	private static final String MSG_EMAIL_REMITTANCE_CONTENT = "با سلام حواله شرکت {0} شماره قرارداد {1} مورخ {2} به پیوست ارسال میگردد.با تشکر";
+	private static final String MSG_SEND_PMS_REPEAT_ERROR = "این حواله قبلا به لجستیک ارسال شده است. لطفا با مدیر سیستم تماس بگیرید";
+
+
 	private static final String DOC_EXTENSION = ".doc";
 	private static final String PDF_EXTENSION = ".pdf";
 	private static final String FILE_NAME_PREFIX_REMITTANCE = "remittance_";
@@ -118,8 +123,8 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private String lcBccAddress;
 
 	@Override
-	public void create(Long remittanceId, String username, boolean resend) {
-
+	public void create(Long remittanceId, String username) {
+		boolean resend=false;
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.SALES_SLIP)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
 		if (exportConfig.getSendPms() == false) return;
@@ -130,11 +135,16 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		RemittanceMasterModel remittance = remittanceMasterRepository.findById(remittanceId)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(String.format("No Remittance found for remittanceId: %s", remittanceId)));
 
+
 		if (!resend && Objects.nonNull(remittance.getPmsId())) {
 			log.info("Remittance id {} already sent to PMS with pms id {}, skipping resend",
 					remittanceId, remittance.getPmsId());
 			return;
 		}
+
+		validateLastSendToPms(remittance);
+		remittance.setLastSendToPms(new Date());
+		remittanceMasterRepository.saveAndFlush(remittance);
 
 		LoadingPlaceModel loadingPlaceModel = loadingPlaceRepository.findById(remittance.getLoadingPortId()).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("PMS loading place not found for loading port id " + remittance.getLoadingPortId()));
 		InsPmsImeMappingModel pmsCustomerBroker = null;
@@ -218,115 +228,15 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				rabbitConfigPMSProperties.getExchange(),
 				rabbitConfigPMSProperties.getQueues().getHavaleh().getResponseRoutingKey());
 
+
+
 	}
 
 
 	@Override
 	public void create(RemittanceMasterModel remittance) {
-		String username = SecurityUtil.getUsername();
-		boolean resend = false;
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.SALES_SLIP)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		if (exportConfig.getSendPms() == false) return;
 
 
-		if (Objects.nonNull(remittance.getPmsId())) {
-			log.info("Remittance id {} is already registered in PMS with pms id {}, skipping duplicate send", remittance.getId(), remittance.getPmsId());
-			return;
-		}
-
-		LoadingPlaceModel loadingPlaceModel = loadingPlaceRepository.findById(remittance.getLoadingPortId())
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("PMS loading place not found for loading port id " + remittance.getLoadingPortId()));
-		InsPmsImeMappingModel pmsCustomerBroker = null;
-		IMETradeModel imeTradeModel = imeTradeRepository.findFirstByIdOrderByContractDateDesc(remittance.getTradeId())
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(TRADE_NOT_FOUND_MESSAGE));
-		if (Objects.nonNull(imeTradeModel)) {
-			IMEBrokerModel imeBrokerModel = imeBrokerRepository.findFirstByBrokerId(imeTradeModel.getBuyerBrokerCode()).orElse(null);
-			if (Objects.nonNull(imeBrokerModel) && Objects.nonNull(imeBrokerModel.getNationalId())) {
-				pmsCustomerBroker = insPmsImeMappingRepository.findFirstByImeIdAndMappingFor(Long.valueOf(imeTradeModel.getBuyerBrokerCode()), InsPmsImeMappingTypeEnum.BROKER).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("No broker found in InsPmsImeMappingModel table for broker national code " + imeBrokerModel.getNationalId()));
-			}
-		}
-		CustomerModel customerModel = customerRepository.findByNationalCode(remittance.getNationalCode()).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MessageFormat.format("customer not found for national code {0}", remittance.getNationalCode())));
-		Long pmsGoodsId = goodsService.findPmsIdByGoodName(remittance.getGoodName());
-		PmsMappingModel pmsGoodUnit = pmsMappingRepository.findById(pmsGoodsId).orElse(null);
-		String nationalCode = customerModel.getNationalCode();
-		PMSCustomerModel pmsCustomerModel = pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(customerModel.getEconomicCode(), nationalCode).orElse(null);
-
-		PMSRemittanceDTO request = PMSRemittanceDTO.builderr().name(extractRemittanceName(remittance, imeTradeModel)).issueDate(DateUtility.getJalaliDate(remittance.getRemittanceDate())).pmsBuyerId(Objects.nonNull(pmsCustomerModel) ? pmsCustomerModel.getId() : null).pmsGoodId(pmsGoodsId).pmsGoodUnit(Objects.nonNull(pmsGoodUnit) ? pmsGoodUnit.getPmsPackingCode() : null).amount(remittance.getRemittanceQuantity()).buildd();
-		PMSRemittanceDTO.Nullables pmsRemittanceDTO = pmsRemittanceMapper.toNullablesDTO(request);
-		PMSRemittanceDTO.Create create = pmsRemittanceMapper.toCreateDTO(pmsRemittanceDTO, pmsProperties.getPreFactor().getUser(), pmsProperties.getPreFactor().getPass(), username);
-		create.setFinalDate(DateUtility.getJalaliDate(remittance.getValidityDate()));
-		if (Objects.nonNull(remittance.getValidityDate()))
-			create.setValidUntil(DateUtility.getJalaliDate(remittance.getValidityDate()));
-		if (Objects.nonNull(remittance.getLotNumber()) && !remittance.getLotNumber().isEmpty()) {
-			create.setLotNumber(remittance.getLotNumber());
-		}
-		if (Objects.nonNull(remittance.getCashPercentage()) && remittance.getCashPercentage().compareTo(BigDecimal.ZERO) > 0) {
-			create.setCashPercent(remittance.getCashPercentage().intValue());
-		}
-		if (Objects.nonNull(remittance.getCreditPercentage()) && remittance.getCreditPercentage().compareTo(BigDecimal.ZERO) > 0) {
-			create.setCreditPercent(remittance.getCreditPercentage().intValue());
-		}
-		if (Objects.nonNull(remittance.getRemittanceUnitPriceCash()) && remittance.getRemittanceUnitPriceCash().compareTo(BigDecimal.ZERO) > 0) {
-			create.setCashUnitPrice(remittance.getRemittanceUnitPriceCash());
-		}
-		if (Objects.nonNull(remittance.getRemittanceUnitPriceCredit()) &&
-				(Objects.nonNull(remittance.getCreditPercentage()) &&
-						remittance.getCreditPercentage().compareTo(BigDecimal.ZERO) > 0)
-				&& remittance.getRemittanceUnitPriceCredit().compareTo(BigDecimal.ZERO) > 0) {
-			create.setCreditUnitPrice(remittance.getRemittanceUnitPriceCredit());
-		}
-
-		create.setPrefactorId(remittance.getProformaNo());
-		if (Objects.nonNull(pmsCustomerBroker)) {
-			create.setBrokerId(pmsCustomerBroker.getPmsCode());
-		}
-		if (Objects.nonNull(remittance.getLcId()) && remittance.getId() > 0) {
-			LcModel lcModel = lcRepository.findById(remittance.getLcId()).orElse(null);
-			if (Objects.nonNull(lcModel) && Objects.nonNull(lcModel.getPmsLcId())) {
-				PmsLcModel pmsLcModel = pmsLcRepository.findById(lcModel.getPmsLcId()).orElse(null);
-				if (Objects.nonNull(pmsLcModel) && Objects.nonNull(pmsLcModel.getLcId())) {
-					create.setLcId(pmsLcModel.getLcId());
-				}
-			}
-		}
-
-		create.setContractDate(DateUtility.getJalaliDate(remittance.getContractDate()));
-		Calendar calendar = Calendar.getInstance();
-		calendar.setTime(remittance.getContractDate());
-		calendar.add(Calendar.MONTH, 3);
-		create.setContractValidDate(DateUtility.getJalaliDate(calendar.getTime()));
-		if (Objects.nonNull(loadingPlaceModel.getPmsLoadingId())) {
-			create.setLoadId(loadingPlaceModel.getPmsLoadingId());
-		}
-		create.setContractCode(remittance.getContractNo());
-		if (Objects.nonNull(remittance.getContractDate()))
-			create.setBuyDate(DateUtility.getJalaliDate(remittance.getContractDate()));
-		if (Objects.nonNull(remittance.getDescription()) && !remittance.getDescription().isBlank())
-			create.setDescription(remittance.getDescription());
-		if (Objects.nonNull(remittance.getProformaIssueType()))
-			create.setStcProcess(mapProformaIssueTypeToPmsRemittanceGroupCode(remittance.getProformaIssueType()));
-
-		log.info("Sending PMS remittance create request to PMS system - RemittanceId: {}, ContractNo: {}, URL: {}",
-				remittance.getId(), remittance.getContractNo(), pmsProperties.getRemittance().getUrl());
-
-		PMSRemittanceDTO.RabbitListenerRequestDTO rabbitRequest = new PMSRemittanceDTO.RabbitListenerRequestDTO(
-				pmsProperties.getRemittance().getUrl(),
-				remittance.getId(), create, rabbitConfigPMSProperties.getQueues().getHavaleh().getResponseRoutingKey()
-		);
-		log.info("PMS remittance create RabbitMQ payload for remittance id {} - exchange: {}, routingKey: {}, responseRoutingKey: {}, request: {}",
-				remittance.getId(),
-				rabbitConfigPMSProperties.getExchange(),
-				rabbitConfigPMSProperties.getQueues().getHavaleh().getRoutingKey(),
-				rabbitRequest.getResponseRoutingKey(),
-				rabbitRequest);
-		rabbitTemplate.convertAndSend(rabbitConfigPMSProperties.getExchange(),
-				rabbitConfigPMSProperties.getQueues().getHavaleh().getRoutingKey(),
-				rabbitRequest);
-		log.info("PMS remittance create request published for remittance id {} to exchange {} with Response Routing Key {}",
-				remittance.getId(),
-				rabbitConfigPMSProperties.getExchange(),
-				rabbitConfigPMSProperties.getQueues().getHavaleh().getResponseRoutingKey());
 	}
 
 
@@ -337,6 +247,11 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 			username = pmsProperties.getPreFactor().getDefaultPmsUser();
 		}
 		RemittanceMasterModel remittance = remittanceMasterRepository.findById(remittanceId).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(String.format("No Remittance found for remittanceId: %s", remittanceId)));
+
+		validateLastSendToPms(remittance);
+		remittance.setLastSendToPms(new Date());
+		remittanceMasterRepository.saveAndFlush(remittance);
+
 		LoadingPlaceModel loadingPlaceModel = loadingPlaceRepository.findById(remittance.getLoadingPortId()).orElseThrow(
 				() -> new InternalSaleCustomException.ResourceNotFoundException(
 						"PMS loading place not found for loading port id " + remittance.getLoadingPortId()));
@@ -346,10 +261,10 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(TRADE_NOT_FOUND_MESSAGE));
 
 
-			IMEBrokerModel imeBrokerModel = imeBrokerRepository.findFirstByBrokerId(imeTradeModel.getBuyerBrokerCode()).orElse(null);
-			if (Objects.nonNull(imeBrokerModel) && Objects.nonNull(imeBrokerModel.getNationalId())) {
-				pmsCustomerBroker = insPmsImeMappingRepository.findFirstByImeIdAndMappingFor(Long.valueOf(imeTradeModel.getBuyerBrokerCode()), InsPmsImeMappingTypeEnum.BROKER).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("No broker found in InsPmsImeMappingModel table for broker national code " + imeBrokerModel.getNationalId()));
-			}
+		IMEBrokerModel imeBrokerModel = imeBrokerRepository.findFirstByBrokerId(imeTradeModel.getBuyerBrokerCode()).orElse(null);
+		if (Objects.nonNull(imeBrokerModel) && Objects.nonNull(imeBrokerModel.getNationalId())) {
+			pmsCustomerBroker = insPmsImeMappingRepository.findFirstByImeIdAndMappingFor(Long.valueOf(imeTradeModel.getBuyerBrokerCode()), InsPmsImeMappingTypeEnum.BROKER).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException("No broker found in InsPmsImeMappingModel table for broker national code " + imeBrokerModel.getNationalId()));
+		}
 
 
 		CustomerModel customerModel = customerRepository.findByNationalCode(remittance.getNationalCode()).orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MessageFormat.format("customer not found for national code {0}", remittance.getNationalCode())));
@@ -429,6 +344,9 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				remittance.getId(),
 				rabbitConfigPMSProperties.getExchange(),
 				rabbitConfigPMSProperties.getQueues().getHavaleh().getResponseRoutingKey());
+
+
+
 	}
 
 	@Override
@@ -581,6 +499,14 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				masterModel.getContractDate());
 	}
 
+	private void validateLastSendToPms(RemittanceMasterModel remittance) {
+		Date lastSendToPms = remittance.getLastSendToPms();
+		if (Objects.nonNull(lastSendToPms)
+				&& lastSendToPms.toInstant().isAfter(Instant.now().minus(Duration.ofHours(48)))) {
+			throw new InternalSaleCustomException.ValidationException(MSG_SEND_PMS_REPEAT_ERROR);
+		}
+	}
+
 	@Override
 	public List<RemittanceMasterDto.Info> fixRemittanceWithoutPmsId() {
 		ExportNotificationConfigDto.Info info = exportNotificationConfigService.getSalesSlipConfig();
@@ -594,4 +520,6 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 				.map(remittanceMasterMapper::toDTO)
 				.toList();
 	}
+
+
 }

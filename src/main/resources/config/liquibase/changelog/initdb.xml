@@ -1855,6 +1855,7 @@
             <column name="C_OFFER_DESCRIPTION" type="VARCHAR2(4000)"/>
             <column name="c_ime_commodity_symbol" type="VARCHAR2(100)"/>
             <column name="C_REMITTANCE_FILE_ID" type="VARCHAR2(100)"/>
+            <column name="D_LAST_SEND_TO_PMS" type="DATETIME"/>
         </createTable>
     </changeSet>
     <changeSet id="create-table-t-ins-pms-mapping-v2" author="soheil">

@@ -37,5 +37,5 @@ public interface RemittanceService {
 
 	void removeCanceled();
 
-	void repairPms();
+
 }

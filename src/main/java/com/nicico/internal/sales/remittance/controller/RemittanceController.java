@@ -3,8 +3,10 @@ package com.nicico.internal.sales.remittance.controller;
 import com.nicico.copper.common.domain.criteria.NICICOCriteria;
 import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
+import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.export.service.FmsDocumentService;
 import com.nicico.internal.sales.notification.service.NotificationService;
+import com.nicico.internal.sales.pms.service.PMSRemittanceService;
 import com.nicico.internal.sales.remittance.dto.LotNumberRequest;
 import com.nicico.internal.sales.remittance.dto.RemittanceCreateDto;
 import com.nicico.internal.sales.remittance.dto.RemittanceMasterDto;
@@ -18,6 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.util.Arrays;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.MultiValueMap;
@@ -38,7 +41,7 @@ public class RemittanceController {
 	private final RemittanceTaxService taxService;
 	private final FmsDocumentService fmsDocumentService;
 	private final NotificationService notificationService;
-
+	private final PMSRemittanceService pmsRemittanceService;
 
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_REMITTANCE')")
 	@PostMapping("/update-description")
@@ -96,7 +99,7 @@ public class RemittanceController {
 	@PostMapping("/delivery-deadline")
 	public ResponseEntity<Date> calculateDeliveryDeadlineProforma(@RequestBody RemittanceCreateDto createDto) {
 
-			return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadline(createDto));
+		return ResponseEntity.ok(remittanceDataProvider.lastDeliveryDeadline(createDto));
 
 	}
 
@@ -133,6 +136,16 @@ public class RemittanceController {
 	@GetMapping("/get-task-history/{lcId}")
 	public ResponseEntity<?> getAuditHistory(@PathVariable Long lcId) {
 		return ResponseEntity.ok(remittanceService.getUserTasksReport(lcId));
+	}
+
+
+	@GetMapping("/send-to-pms/{remittanceMasterId}")
+	@PreAuthorize("@secUtil.hasAuthority('C_INS_REMITTANCE')")
+	@Operation(summary = "ارسال حواله به PMS", description = "با دریافت شناسه حواله داخلی، اطلاعات حواله را به سیستم PMS ارسال می کند")
+	public ResponseEntity<HttpStatus> sendToPms(@PathVariable Long remittanceMasterId) {
+		String username = SecurityUtil.getUsername();
+		pmsRemittanceService.create(remittanceMasterId, username);
+		return new ResponseEntity<>(HttpStatus.CREATED);
 	}
 
 }

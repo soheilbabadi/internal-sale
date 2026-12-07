@@ -198,6 +198,9 @@ public class RemittanceMasterDto implements Serializable {
 	@Schema(description = "آخرین مهلت تحویل", name = "deliveryDeadline", example = "2027-10-01T00:00:00Z")
 	private Date deliveryDeadline;
 
+	@Schema(description = "تاریخ ارسال به لجستیک", name = "sendToPms", example = "2027-12-31T00:00:00Z")
+	private Date lastSendToPms;
+
 	@EqualsAndHashCode(callSuper = true)
 	@AllArgsConstructor
 	@Data

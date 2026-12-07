@@ -245,6 +245,10 @@ public class RemittanceMasterModel extends BaseClassModel {
 	private Date deliveryDeadline;
 
 
+	@Schema(description = "تاریخ ارسال به لجستیک", name = "sendToPms", example = "2027-12-31T00:00:00Z")
+	@Column(name = "D_LAST_SEND_TO_PMS")
+	@Temporal(TemporalType.TIMESTAMP)
+	private Date lastSendToPms;
 
 	@OneToMany(mappedBy = "remittanceMasterModel", cascade = CascadeType.PERSIST, fetch = FetchType.EAGER, targetEntity = RemittanceGoodItemModel.class)
 	@ToString.Exclude
