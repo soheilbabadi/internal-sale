@@ -12,7 +12,7 @@ import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
-import com.nicico.internal.sales.pms.service.*;
+import com.nicico.internal.sales.pms.service.PMSCustomerService;
 import com.nicico.internal.sales.proforma.dto.*;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
@@ -89,7 +89,7 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private final GoodsService goodsService;
 
 
-	private void repairMisesPms(){
+	private void repairMisesPms() {
 //		pmExtraBillService.fixExtraBillWithoutPmsId();
 //		pmsGaamService.fixGaamWithoutPmsId();
 //		pmsLcService.fixLcWithoutPmsId();
@@ -408,7 +408,6 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 
 		return errors;
 	}
-
 
 
 	private List<String> pmsGoodsValidation(String goodsName) {

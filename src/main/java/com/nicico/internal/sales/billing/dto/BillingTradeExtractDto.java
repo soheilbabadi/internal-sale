@@ -1,4 +1,4 @@
-package com.nicico.internal.sales.bill.dto;
+package com.nicico.internal.sales.billing.dto;
 
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.remittance.enums.IssueSourceType;

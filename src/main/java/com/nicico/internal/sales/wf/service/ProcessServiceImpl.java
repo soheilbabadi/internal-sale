@@ -54,13 +54,13 @@ public class ProcessServiceImpl implements ProcessService {
 
 	@Override
 	public void rejectTask(String taskId) {
-			var taskDetail = bpmsClientService.getTaskDetail(taskId);
-			ReviewTaskRequest reviewTaskRequest = new ReviewTaskRequest();
-			reviewTaskRequest.setTaskId(taskId);
-			reviewTaskRequest.setProcessInstanceId(taskDetail.getProcessInstanceId());
-			reviewTaskRequest.setUserId(String.valueOf(SecurityUtil.getUserId()));
-			reviewTaskRequest.setApprove(false);
-			bpmsClientService.reviewTask(reviewTaskRequest);
+		var taskDetail = bpmsClientService.getTaskDetail(taskId);
+		ReviewTaskRequest reviewTaskRequest = new ReviewTaskRequest();
+		reviewTaskRequest.setTaskId(taskId);
+		reviewTaskRequest.setProcessInstanceId(taskDetail.getProcessInstanceId());
+		reviewTaskRequest.setUserId(String.valueOf(SecurityUtil.getUserId()));
+		reviewTaskRequest.setApprove(false);
+		bpmsClientService.reviewTask(reviewTaskRequest);
 
 
 	}

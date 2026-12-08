@@ -11,8 +11,7 @@ public enum IssueSourceType {
 	CASH_DEPOSIT_RECEIPT("بورس-نقدی(از محل مطالبات)"),
 	FROM_CREDIT_FACILITIES("بورس-نقدی/اعتباری(از محل مطالبات)"),
 	GAM_BONDS("بورس-نقدی/اعتباری(اوراق گام)"),
-	EXTRA_BILL_OF_EXCHANGE("بورس-نقدی/اعتباری(برات الکترونیک سپامی)")
-	, UNKNOWN("نامشخص");
+	EXTRA_BILL_OF_EXCHANGE("بورس-نقدی/اعتباری(برات الکترونیک سپامی)"), UNKNOWN("نامشخص");
 
 	private final String value;
 

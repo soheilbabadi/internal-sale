@@ -34,7 +34,6 @@ public interface ExtraBillRepository extends JpaRepository<ExtraBankBillModel, L
 	String findLastNosaCodeByBankIdAndPrefix(Long bankId, String prefix);
 
 
-
 	List<ExtraBankBillModel> findAllByProcessId(String processInstanceId);
 
 	Optional<ExtraBankBillModel> findFirstByPmsBillId(String pmsBillId);

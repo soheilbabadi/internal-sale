@@ -1,10 +1,10 @@
-package com.nicico.internal.sales.bill.service;
+package com.nicico.internal.sales.billing.service;
 
 import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
-import com.nicico.internal.sales.bill.dto.BillingTradeExtractDto;
-import com.nicico.internal.sales.bill.dto.BillingTradeExtractMapper;
-import com.nicico.internal.sales.bill.repository.BillingTradeExtractRepository;
+import com.nicico.internal.sales.billing.dto.BillingTradeExtractDto;
+import com.nicico.internal.sales.billing.dto.BillingTradeExtractMapper;
+import com.nicico.internal.sales.billing.repository.BillingTradeExtractRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

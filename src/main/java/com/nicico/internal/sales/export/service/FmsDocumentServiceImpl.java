@@ -16,8 +16,12 @@ import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepositor
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.client.OAuth2RestTemplate;
+import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.ByteArrayInputStream;
@@ -63,6 +67,7 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final ExportDocService exportDocService;
 	private final RemittanceMasterRepository remittanceMasterRepository;
+	private final ObjectProvider<OAuth2RestTemplate> interSystemCallProvider;
 	private final HttpServletRequest request;
 
 	@Value("${nicico.fms.group-id}")
@@ -199,8 +204,15 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 
 	/**
 	 * دریافت Bearer Token از درخواست جاری.
+	 * <p>
+	 * در نخ‌های پس‌زمینه مانند مصرف‌کننده‌های Rabbit هیچ درخواست HTTP وجود ندارد، بنابراین توکن
+	 * کاربر سیستمی از bean آماده کوپر خوانده می‌شود.
 	 */
 	private String getCurrentUserToken() {
+		if (RequestContextHolder.getRequestAttributes() == null) {
+			return getSystemUserToken();
+		}
+
 		String authorization = request.getHeader("Authorization");
 
 		if (authorization == null || authorization.isBlank()) {
@@ -218,6 +230,25 @@ public class FmsDocumentServiceImpl implements FmsDocumentService {
 		}
 
 		return token;
+	}
+
+	/**
+	 * توکن کاربر سیستمی از OAuth2RestTemplate کوپر که خودش توکن را می‌گیرد و نگه می‌دارد.
+	 */
+	private String getSystemUserToken() {
+		OAuth2RestTemplate restTemplate = interSystemCallProvider.getIfAvailable();
+		if (restTemplate == null) {
+			log.error("Copper interSystemCall bean is not available, cannot resolve a system user token for the FMS call");
+			throw new InternalSaleCustomException.ValidationException(ERR_AUTH_TOKEN_NOT_FOUND);
+		}
+
+		OAuth2AccessToken accessToken = restTemplate.getAccessToken();
+		if (accessToken == null || accessToken.getValue() == null || accessToken.getValue().isBlank()) {
+			throw new InternalSaleCustomException.ValidationException(ERR_AUTH_TOKEN_NOT_FOUND);
+		}
+
+		log.info("Using the system user token from the copper interSystemCall bean for the FMS call");
+		return accessToken.getValue();
 	}
 
 	private String uploadProformaToFms(Long detailId, String fileName, byte[] pdfContent, FmsCredentials credentials) {

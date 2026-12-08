@@ -91,7 +91,6 @@ public class SettlementExtractModel implements Serializable {
 	private String messageText;
 
 
-
 	@Schema(description = "شرح", name = "description")
 	@Column(name = "DESCRIPTION", length = 4000)
 	private String description;

@@ -1,6 +1,6 @@
-package com.nicico.internal.sales.bill.repository;
+package com.nicico.internal.sales.billing.repository;
 
-import com.nicico.internal.sales.bill.model.BillingMasterModel;
+import com.nicico.internal.sales.billing.model.BillingMasterModel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 

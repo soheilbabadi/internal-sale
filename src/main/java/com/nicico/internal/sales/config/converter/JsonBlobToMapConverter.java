@@ -37,7 +37,8 @@ public class JsonBlobToMapConverter implements AttributeConverter<Map<String, Ob
 		}
 		try {
 			String json = new String(dbData, StandardCharsets.UTF_8);
-			return OBJECT_MAPPER.readValue(json, new TypeReference<Map<String, Object>>() {});
+			return OBJECT_MAPPER.readValue(json, new TypeReference<Map<String, Object>>() {
+			});
 		} catch (Exception e) {
 			log.error("خطا در تبدیل BLOB به Map: {}", e.getMessage());
 			return Collections.emptyMap();

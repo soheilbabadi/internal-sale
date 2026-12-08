@@ -219,7 +219,6 @@ public class GaamServiceImpl implements GaamService {
 	private void ValidateGaamRequest(GaamRequest request) {
 
 
-
 		// ── null / blank checks first ──────────────────────────────────────────
 		if (request.getProformaDetailId() == null) {
 			throw new InternalSaleCustomException.ValidationException(MSG_PROFORMA_DETAIL_ID_REQUIRED);

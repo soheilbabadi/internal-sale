@@ -1,6 +1,6 @@
-package com.nicico.internal.sales.bill.repository;
+package com.nicico.internal.sales.billing.repository;
 
-import com.nicico.internal.sales.bill.model.PmsWeighingSummaryModel;
+import com.nicico.internal.sales.billing.model.PmsWeighingSummaryModel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;

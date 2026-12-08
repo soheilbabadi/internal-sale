@@ -1,4 +1,4 @@
-package com.nicico.internal.sales.bill.model;
+package com.nicico.internal.sales.billing.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

@@ -146,7 +146,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 
 		// ساخت Master
 		ProformaMasterModel masterModel = buildMasterModel(
-				 imeTradeModel, goodsModel, customerModel,
+				imeTradeModel, goodsModel, customerModel,
 				goodsBucketModel, requestDto, totals, params
 		);
 

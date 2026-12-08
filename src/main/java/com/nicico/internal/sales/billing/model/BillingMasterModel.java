@@ -1,6 +1,6 @@
-package com.nicico.internal.sales.bill.model;
+package com.nicico.internal.sales.billing.model;
 
-import com.nicico.internal.sales.bill.dto.BillingStatus;
+import com.nicico.internal.sales.billing.dto.BillingStatus;
 import com.nicico.internal.sales.config.BaseClassModel;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;

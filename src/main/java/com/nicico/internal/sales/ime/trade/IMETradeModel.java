@@ -23,7 +23,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Data
 @Audited(targetAuditMode = NOT_AUDITED)
 @Subselect("""
-
+		
 		 		        SELECT
 		            trade.ID,
 		            trade.BROKER_BUY_WAGE,
@@ -70,7 +70,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		            commodity.SYMBOL             AS commodity_symbol,
 		            buyer_broker.persian_name    AS buyer_broker_persian_name,
 		            offer.DESCRIPTION            AS offer_description
-
+		
 		        FROM TBL_IME_TRADE trade
 		        INNER JOIN TBL_IME_PS_COMMODITIES commodity
 		               ON trade.commodity_code = commodity.id
@@ -80,8 +80,6 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		               ON trade.buyer_broker_code = buyer_broker.id
 		        LEFT JOIN TBL_IME_PS_OFFERS offer ON trade.offer_code = offer.id
 		 		WHERE trade.CURRENCY_CODE=1
-
-
 		""")
 public class IMETradeModel implements Serializable {
 	@Serial

@@ -48,7 +48,7 @@ class PMSRemittanceController {
 	@GetMapping("/send-pms/{remittanceMasterId}")
 	@PreAuthorize("@secUtil.hasAuthority('C_PMS_REMITTANCE')")
 
-	public ResponseEntity<HttpStatus> sendPms(@PathVariable Long remittanceMasterId)  {
+	public ResponseEntity<HttpStatus> sendPms(@PathVariable Long remittanceMasterId) {
 		service.create(remittanceMasterId, SecurityUtil.getUsername());
 		return new ResponseEntity<>(HttpStatus.CREATED);
 	}

@@ -129,7 +129,7 @@ public class ProformaDetailModel extends BaseClassModel {
 
 	@Column(name = "N_DISPUTED_DAYS_FEE", precision = 10, scale = 2)
 	@Builder.Default
-	private BigDecimal disputedDaysFee=BigDecimal.ZERO;
+	private BigDecimal disputedDaysFee = BigDecimal.ZERO;
 
 //	@Column(name = "N_DEPOSIT_SLIP_WITH_TAX")
 //	private BigDecimal depositSlipWithTax = BigDecimal.ZERO;

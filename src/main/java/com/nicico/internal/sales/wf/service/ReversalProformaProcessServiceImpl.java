@@ -16,8 +16,6 @@ import com.nicico.internal.sales.proforma.service.ProformaValidationService;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.dto.TaskActionDto;
 import com.nicico.internal.sales.wf.enums.ProcessTitleEnum;
-import com.nicico.internal.sales.wf.enums.ProformaProcessVariable;
-import com.nicico.internal.sales.wf.enums.RemittanceProcessVariable;
 import com.nicico.internal.sales.wf.enums.ReversalProcessVariable;
 import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import com.nicico.internal.sales.wf.repository.WorkflowRepository;
@@ -30,16 +28,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class ReversalProformaProcessServiceImpl implements ReversalProformaProcessService {
+	public static final String REVERSAL_PROCESS_ID_DEFAULT = "-";
 	private static final String MSG_BPMS_CONNECTION_ERROR = "خطا در اتصال به کارتابل";
 	private static final String MSG_REVERSAL_START_NO_ACCESS = "شما اجازه شروع فرایند ابطال پیش فاکتور را ندارید";
 	private static final String MSG_CONTRACT_NOT_FOUND = "قراردادی با ای مشخصات یافت نشد";
 	private static final String MSG_REVERSAL_PROCESS_MISSING = "فرایند برگشت پیش فاکتور وجود ندارد";
 	private static final String MSG_NO_PROFORMA_FOR_CONTRACT = "برای این قرارداد هیچ پیش فاکتوری ثبت نشده است";
-	public static final String REVERSAL_PROCESS_ID_DEFAULT = "-";
 	private final BpmsClientService bpmsClientService;
 	private final ProcessVariableProvider processVariableProvider;
 	private final ProformaValidationService proformaValidationService;

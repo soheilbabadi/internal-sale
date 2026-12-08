@@ -46,7 +46,8 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private static final String MSG_LOADING_PLACE_INVALID = "محل بارگیری معتبر نیست";
 	private static final String MSG_CUSTOMER_NOT_FOUND = "مشتری مورد نظر وجود ندارد";
 	private static final String MSG_CUSTOMER_ECONOMIC_CODE_NOT_REGISTERED = "کد اقتصادی مشتری ثبت نشده است. لطفا ابتدا کد اقتصادی مشتری را در اطلاعات پایه تکمیل کنید";
-
+	private static final Set<WorkflowApproveStatus> BLOCKING_STATUSES =
+			EnumSet.of(WorkflowApproveStatus.ACCEPTED, WorkflowApproveStatus.IN_PROGRESS);
 	private final GoodsService goodsService;
 	private final LoadingPlaceRepository loadingPlaceRepository;
 	private final ProformaDetailRepository proformaDetailRepository;
@@ -57,9 +58,6 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private final CustomerRepository customerRepository;
 	private final RemittanceSulfuricAcidDataProviderRepository remittanceSulfuricAcidDataProviderRepository;
 	private final RemittanceMasterRepository remittanceMasterRepository;
-	private static final Set<WorkflowApproveStatus> BLOCKING_STATUSES =
-			EnumSet.of(WorkflowApproveStatus.ACCEPTED, WorkflowApproveStatus.IN_PROGRESS);
-
 	private final GaamRepository gaamRepository;
 	private final LcRepository lcRepository;
 	private final ExtraBillRepository extraBillRepository;
@@ -194,8 +192,8 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	}
 
 	private void validateUserCanStartProcess() {
-	if (!remittanceProcessService.canStartProcess())
-		throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
+		if (!remittanceProcessService.canStartProcess())
+			throw new InternalSaleCustomException.AccessDeniedException("شما امکان شروع فرایند را ندارید");
 
 	}
 

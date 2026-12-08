@@ -80,7 +80,6 @@ public class RemittanceServiceImpl implements RemittanceService {
 	private final GoodsRepository goodsRepository;
 
 
-
 	@Override
 	public SearchDTO.SearchRs<RemittanceMasterDto.Info> search(SearchDTO.SearchRq request) {
 		removeCanceled();
@@ -95,7 +94,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	@Override
 	public RemittanceMasterDto.Info createFromTrade(RemittanceCreateDto request) {
-		
+
 		remittanceValidation.validateCreateTradeRemittance(request);
 		RemittanceMasterModel remittance = remittanceDataProvider.getRemittanceFromTrade(request);
 		remittance = remittanceMasterRepository.saveAndFlush(remittance);
@@ -109,7 +108,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	@Override
 	public RemittanceMasterDto.Info createFromProforma(RemittanceCreateDto request) {
-		
+
 		remittanceValidation.validateCreateProformaRemittance(request);
 		RemittanceMasterModel remittance = remittanceDataProvider.getRemittanceFromProforma(request);
 		remittance = remittanceMasterRepository.save(remittance);
@@ -124,7 +123,7 @@ public class RemittanceServiceImpl implements RemittanceService {
 
 	@Override
 	public RemittanceMasterDto.Info createFromSulfuricAcid(RemittanceCreateDto request) {
-		
+
 		remittanceValidation.validateCreateSulfuricAcidRemittance(request);
 		RemittanceMasterModel remittance = remittanceDataProvider.getRemittanceFromSulfuricAcid(request);
 		remittance = remittanceMasterRepository.saveAndFlush(remittance);
@@ -353,8 +352,6 @@ public class RemittanceServiceImpl implements RemittanceService {
 				.findFirst()
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_PROFORMA_NOT_FOUND));
 	}
-
-
 
 
 }

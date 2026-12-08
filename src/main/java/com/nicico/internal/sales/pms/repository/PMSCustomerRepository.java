@@ -29,5 +29,6 @@ public interface PMSCustomerRepository extends JpaRepository<PMSCustomerModel, L
 	void updatePmsCustomerMaterializedView();
 
 	boolean existsByEconomicCode(String economicCode);
+
 	boolean existsByRegisterNumber(String registerNumber);
 }

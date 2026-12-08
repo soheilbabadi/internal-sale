@@ -358,7 +358,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 	 * Aligns with ExtraBillProformaIssueServiceImpl logic to support both GAM_BONDS and EXTRA_BILL_OF_EXCHANGE.
 	 */
 
-		private void calculateAndSetExtraAmount(
+	private void calculateAndSetExtraAmount(
 			ProformaDetailModel detailModel,
 			ProformaIssueType issueType,
 			BigDecimal totalPrice,

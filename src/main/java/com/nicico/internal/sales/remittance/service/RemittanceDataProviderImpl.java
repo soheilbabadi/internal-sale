@@ -655,11 +655,6 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 //		return addDays(laterDate);
 //	}
 
-
-	private record GoodItemInput(Long goodId, String goodName, Double unitCount, Double unitPrice,
-	                             BigDecimal cashAmount, BigDecimal finalAmount, String paymentCode) {
-	}
-
 	@Override
 	public String processGoodName(Long tradeId) {
 		String description = offerTextProcess.findDescriptionByTradId(tradeId);
@@ -681,5 +676,9 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		}
 		log.info("processGoodName - tradeId: {} returned: {}", tradeId, goodsModel.getDescription());
 		return goodsModel.getDescription();
+	}
+
+	private record GoodItemInput(Long goodId, String goodName, Double unitCount, Double unitPrice,
+	                             BigDecimal cashAmount, BigDecimal finalAmount, String paymentCode) {
 	}
 }

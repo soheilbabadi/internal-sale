@@ -28,6 +28,7 @@ public interface ProformaGoodItemRepository extends JpaRepository<ProformaGoodIt
 			FETCH FIRST 1 ROW ONLY
 			""", nativeQuery = true)
 	ProformaGoodItemModel findLatestActiveItemWithProformaMasterId(Long proformaMasterId);
+
 	List<ProformaGoodItemModel> findAllByProformaDetailIdIn(Collection<Long> proformaDetailIds);
 
 }

@@ -12,6 +12,7 @@ public interface RemittanceProformaDataProviderRepository extends JpaRepository<
 	Optional<RemittanceProformaDataProviderModel> findByPaymentCode(String paymentCode);
 
 	Optional<RemittanceProformaDataProviderModel> findFirstByIdOrderByIdDesc(Long id);
+
 	Optional<RemittanceProformaDataProviderModel> findFirstByTradeIdOrderByIdDesc(Long tradeId);
 
 //	Optional<RemittanceProformaDataProviderModel> findFirstByTradeIdOrderByIdDesc(Long tradeId);

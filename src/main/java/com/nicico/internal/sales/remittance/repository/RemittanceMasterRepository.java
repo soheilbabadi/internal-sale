@@ -27,9 +27,10 @@ public interface RemittanceMasterRepository
 
 	List<RemittanceMasterModel> findAllByContractNoAndPaymentCodeAndCustomerId(String contractNo, String paymentCode,
 	                                                                           Long customerId);
+
 	List<RemittanceMasterModel> findAllByProformaMasterId(Long proformaMasterId);
 
-	@Query(value = "SELECT * FROM t_ins_remittance_master WHERE C_WORKFLOW_APPROVE_STATUS='ACCEPTED' AND C_PMS_ID IS NULL",nativeQuery = true)
+	@Query(value = "SELECT * FROM t_ins_remittance_master WHERE C_WORKFLOW_APPROVE_STATUS='ACCEPTED' AND C_PMS_ID IS NULL", nativeQuery = true)
 	List<RemittanceMasterModel> findAllWithNullPms();
 
 	@Transactional

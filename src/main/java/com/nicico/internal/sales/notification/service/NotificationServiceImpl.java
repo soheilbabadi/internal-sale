@@ -312,7 +312,9 @@ public class NotificationServiceImpl implements NotificationService {
 
 	// ==================== FILE OPERATIONS ====================
 
-	private Path createTempFile(String prefix, String contractNo, byte[] content) throws IOException {
+
+	@Override
+	public Path createTempFile(String prefix, String contractNo, byte[] content) throws IOException {
 		String fileName = prefix + contractNo + PDF_EXTENSION;
 		Path filePath = Paths.get(fileName);
 		Files.write(filePath, content);

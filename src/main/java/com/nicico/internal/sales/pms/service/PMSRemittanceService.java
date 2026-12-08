@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface PMSRemittanceService {
-	void create(Long remittanceId, String usernameend) ;
+	void create(Long remittanceId, String usernameend);
 
 	void create(RemittanceMasterModel remittance);
 
@@ -22,5 +22,5 @@ public interface PMSRemittanceService {
 	                                      BigDecimal amount
 	);
 
-	List<RemittanceMasterDto.Info> fixRemittanceWithoutPmsId()  ;
+	List<RemittanceMasterDto.Info> fixRemittanceWithoutPmsId();
 }

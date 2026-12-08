@@ -10,9 +10,7 @@ import org.hibernate.envers.Audited;
 import javax.persistence.*;
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 
 @Audited
 @Schema(description = "مستر نامه عرضه به بورس کالا")

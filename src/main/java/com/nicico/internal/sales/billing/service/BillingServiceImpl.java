@@ -1,11 +1,11 @@
-package com.nicico.internal.sales.bill.service;
+package com.nicico.internal.sales.billing.service;
 
-import com.nicico.internal.sales.bill.dto.BillingStatus;
-import com.nicico.internal.sales.bill.model.BillingMasterModel;
-import com.nicico.internal.sales.bill.model.BillingWeightingDetailModel;
-import com.nicico.internal.sales.bill.model.PmsWeighingDetailExtractModel;
-import com.nicico.internal.sales.bill.repository.BillingMasterRepository;
-import com.nicico.internal.sales.bill.repository.RemittanceWeighingDetailRepository;
+import com.nicico.internal.sales.billing.dto.BillingStatus;
+import com.nicico.internal.sales.billing.model.BillingMasterModel;
+import com.nicico.internal.sales.billing.model.BillingWeightingDetailModel;
+import com.nicico.internal.sales.billing.model.PmsWeighingDetailExtractModel;
+import com.nicico.internal.sales.billing.repository.BillingMasterRepository;
+import com.nicico.internal.sales.billing.repository.RemittanceWeighingDetailRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.remittance.repository.RemittanceMasterRepository;

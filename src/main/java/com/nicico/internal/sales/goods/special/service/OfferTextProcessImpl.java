@@ -66,6 +66,7 @@ public class OfferTextProcessImpl implements OfferTextProcess {
 	public String findDescriptionByPaymentCode(String paymentCode) {
 		return offerTextRepository.getDescriptionByPaymentCode(paymentCode);
 	}
+
 	@Override
 	public String findDescriptionByTradId(long tradeId) {
 		return TextUtility.normalizeArabicToPersian(offerTextRepository.getDescriptionByTradeId(tradeId));

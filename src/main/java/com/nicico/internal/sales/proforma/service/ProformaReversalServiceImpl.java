@@ -159,22 +159,22 @@ public class ProformaReversalServiceImpl implements ProformaReversalService {
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERR_PROFORMA_NOT_IN_VALID_STATUS));
 	}
 
-	private  BigDecimal requirePercent(BigDecimal percent) {
+	private BigDecimal requirePercent(BigDecimal percent) {
 		if (percent == null) {
 			throw new InternalSaleCustomException.ValidationException(ERR_EXTRA_PERCENT_NOT_DEFINED);
 		}
 		return percent;
 	}
 
-	private  BigDecimal applyFactor(BigDecimal amount, BigDecimal factor) {
+	private BigDecimal applyFactor(BigDecimal amount, BigDecimal factor) {
 		return amount.multiply(factor).setScale(MONEY_SCALE, RoundingMode.HALF_UP);
 	}
 
-	private  BigDecimal zeroIfNull(BigDecimal value) {
+	private BigDecimal zeroIfNull(BigDecimal value) {
 		return value != null ? value : BigDecimal.ZERO;
 	}
 
-	private  <T> BigDecimal sum(Collection<T> items, Function<T, BigDecimal> extractor) {
+	private <T> BigDecimal sum(Collection<T> items, Function<T, BigDecimal> extractor) {
 		return items.stream().map(extractor).reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 }

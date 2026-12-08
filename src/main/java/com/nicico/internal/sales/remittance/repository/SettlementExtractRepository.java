@@ -10,7 +10,7 @@ import java.util.Optional;
 @Repository
 public interface SettlementExtractRepository
 		extends JpaRepository<SettlementExtractModel, Long>, JpaSpecificationExecutor<SettlementExtractModel> {
-	
+
 	Optional<SettlementExtractModel> findByContractNoAndContractDetailNo(Long contractNo, Long contractDetailNo);
-	
+
 }

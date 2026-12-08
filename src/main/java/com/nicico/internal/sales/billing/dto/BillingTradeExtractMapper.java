@@ -1,6 +1,6 @@
-package com.nicico.internal.sales.bill.dto;
+package com.nicico.internal.sales.billing.dto;
 
-import com.nicico.internal.sales.bill.model.BillingTradeExtractModel;
+import com.nicico.internal.sales.billing.model.BillingTradeExtractModel;
 import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")

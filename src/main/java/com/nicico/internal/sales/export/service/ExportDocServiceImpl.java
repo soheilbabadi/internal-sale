@@ -4,7 +4,6 @@ import com.nicico.copper.common.util.date.DateUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.extrabill.repository.ExtraBillRepository;
 import com.nicico.internal.sales.gaam.repository.GaamRepository;
-import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.repository.GoodsRepository;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.notification.dto.MultipartInputStreamFileResource;
@@ -88,7 +87,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 
 	@Value("${nicico.static-files.internal-sale-remittance-signed}")
 	private String remittanceFileSigned;
-@Value("${nicico.static-files.internal-sale-remittance-acid-signed}")
+	@Value("${nicico.static-files.internal-sale-remittance-acid-signed}")
 	private String remittanceAcidFileSigned;
 
 	@Value("${nicico.static-files.internal-sale-remittance-lc-signed}")
@@ -527,7 +526,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 		if (masterModel.getIssueSourceType() == IssueSourceType.LETTER_OF_CREDIT_OPENING)
 			templatePath = remittanceFileLcSigned;
 
-		if(masterModel.getGoodName().contains("سولفوریک") && masterModel.getIssueSourceType() == IssueSourceType.CASH)
+		if (masterModel.getGoodName().contains("سولفوریک") && masterModel.getIssueSourceType() == IssueSourceType.CASH)
 			templatePath = remittanceAcidFileSigned;
 
 		try (FileInputStream fileInputStream = new FileInputStream(templatePath)) {

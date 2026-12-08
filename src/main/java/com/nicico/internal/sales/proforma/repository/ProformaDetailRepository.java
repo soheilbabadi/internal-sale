@@ -34,6 +34,7 @@ public interface ProformaDetailRepository extends JpaRepository<ProformaDetailMo
 	Optional<ProformaDetailModel> findByPerformaNo(String performaNo);
 
 	List<ProformaDetailModel> findAllByPerformaNo(String performaNo);
+
 	List<ProformaDetailModel> findAllByProformaMasterIdAndProformaIssueTypeAndProformaReversalStatus(
 			Long proformaMasterId, ProformaIssueType issueType, ProformaReversalStatus reversalStatus);
 

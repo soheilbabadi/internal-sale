@@ -92,6 +92,7 @@ public final class ProformaModelHelper {
 				.distinct()
 				.collect(Collectors.toCollection(ArrayList::new));
 	}
+
 	public static Totals calculateTotals(List<ProformaDetailModel> detailModels) {
 		if (detailModels == null || detailModels.isEmpty()) {
 			return new Totals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
@@ -136,7 +137,8 @@ public final class ProformaModelHelper {
 						.setScale(0, RoundingMode.HALF_UP)
 		);
 	}
- 	/**
+
+	/**
 	 * تعیین مقدار N_QUANTITY آیتم بر اساس N_NET_QUANTITY:
 	 * اگر N_NET_QUANTITY بزرگتر از صفر باشد از آن استفاده می شود،
 	 * در غیر این صورت (نال یا صفر) N_QUANTITY اولیه باقی می ماند.
@@ -685,6 +687,7 @@ public final class ProformaModelHelper {
 				.filter(Objects::nonNull)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
+
 	// مبلغ سهم اعتباری Master = جمع ستون N_CREDIT_PART مربوط به Detail های آن
 	private static BigDecimal sumDetailField(List<ProformaDetailModel> detailModels,
 	                                         Function<ProformaDetailModel, BigDecimal> extractor) {

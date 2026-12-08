@@ -7,7 +7,6 @@ public interface ProformaReversalService {
 	ProformaReversalData updateExtraBillProformaPercent(Long contractNo);
 
 
-
 	ProformaReversalData updateProformaGaamPercent(Long contractNo);
 
 }

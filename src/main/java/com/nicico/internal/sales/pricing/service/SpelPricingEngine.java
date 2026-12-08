@@ -318,9 +318,9 @@ public class SpelPricingEngine {
 			mergedItems.putAll(dynamicValues);
 			// مقداردهی پیش‌فرض صفر برای جلوگیری از ارور EL1008E
 			List.of("grossWetWeight", "barrelWeight", "netDryWeight", "moisturePct", "oilPct",
-					"moPct", "cuPct", "auPct", "agPct", "sePct", "ptPct", "pdPct", "ptPpm", "pdPpm",
-					"fractionDeduction", "auKg", "agKg", "seKg", "offerLotWeightMt", "offeringTonnageMt",
-					"unitPriceRial", "barrelPricePerKg", "finalPricePerKg")
+							"moPct", "cuPct", "auPct", "agPct", "sePct", "ptPct", "pdPct", "ptPpm", "pdPpm",
+							"fractionDeduction", "auKg", "agKg", "seKg", "offerLotWeightMt", "offeringTonnageMt",
+							"unitPriceRial", "barrelPricePerKg", "finalPricePerKg")
 					.forEach(k -> {
 						if (dynamicValues.get(k) != null) {
 							mergedItems.put(k, dynamicValues.get(k));

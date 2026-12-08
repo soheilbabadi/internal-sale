@@ -43,8 +43,6 @@ public class PmsCustomerCreateRabbitServiceImpl implements PmsCustomerCreateRabb
 	}
 
 
-
-
 	@RabbitListener(queues = "${rabbitmq.config.pms.queues.customer.response-queue}")
 	public void pmsCreated(String message) throws JsonProcessingException {
 		var response = objectMapper.readValue(message, PMSCreateCustomerDto.RabbitListenerResponseDTO.class);
@@ -112,7 +110,7 @@ public class PmsCustomerCreateRabbitServiceImpl implements PmsCustomerCreateRabb
 				.buildd();
 	}
 
-	private  boolean isNotBlank(String value) {
+	private boolean isNotBlank(String value) {
 		return value != null && !value.isBlank();
 	}
 }

@@ -61,5 +61,5 @@ public class SaleConditionModel extends BaseClassModel {
 
 	@Column(name = "N_DISPUTED_DAYS_FEE", precision = 10, scale = 2)
 	@Builder.Default
-	private BigDecimal disputedDaysFee=BigDecimal.ZERO;
+	private BigDecimal disputedDaysFee = BigDecimal.ZERO;
 }

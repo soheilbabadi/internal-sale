@@ -54,7 +54,6 @@ public class SaleConditionDto implements Serializable {
 	private BigDecimal disputedDaysFee;
 
 
-
 	@ApiModel("SaleConditionDto.Info")
 	public static class Info extends SaleConditionDto {
 		@Serial

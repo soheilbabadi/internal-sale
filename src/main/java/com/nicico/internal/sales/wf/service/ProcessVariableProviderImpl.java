@@ -259,7 +259,7 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 		input.setIssuerName(masterModel.getIssuerName());
 		input.setSettlementType(masterModel.getSettlementType());
 		input.setIssuerId(SecurityUtil.getUserId());
-		input.setIssuerName(SecurityUtil.getFirstName()+ " " + SecurityUtil.getLastName());
+		input.setIssuerName(SecurityUtil.getFirstName() + " " + SecurityUtil.getLastName());
 		input.setIssuerBank(masterModel.getIssuerBankName());
 		input.setTradingBank(masterModel.getTradingBankTitle());
 		input.setContractDate(DateUtility.getJalaliDate(masterModel.getContractDate()));

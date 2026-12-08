@@ -52,11 +52,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.text.MessageFormat;
 import java.time.Duration;
 import java.time.Instant;
@@ -90,6 +86,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private static final String CONFIG_NOT_FOUND_MESSAGE = "تنظیمات پیکربندی وجود ندارد";
 	private static final String TRADE_NOT_FOUND_MESSAGE = "آگهی عرضه وجود ندارد";
 
+
 	private final RemittanceMasterRepository remittanceMasterRepository;
 	private final PMSCustomerRepository pmsCustomerRepository;
 	private final GoodsService goodsService;
@@ -114,6 +111,8 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 	private final FmsDocumentService fmsDocumentService;
 	private final RemittanceMasterMapper remittanceMasterMapper;
 	private final ExportNotificationConfigService exportNotificationConfigService;
+//	private final ExportDocService exportDocService;
+//	private final NotificationService notificationService;
 
 	@Value("${nicico.pdf-api}")
 	private String pdfConvertorUrl;
@@ -124,7 +123,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 
 	@Override
 	public void create(Long remittanceId, String username) {
-		boolean resend=false;
+		boolean resend = false;
 		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.SALES_SLIP)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
 		if (exportConfig.getSendPms() == false) return;
@@ -273,7 +272,12 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		String nationalCode = customerModel.getNationalCode();
 		PMSCustomerModel pmsCustomerModel = pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(customerModel.getEconomicCode(), nationalCode).orElse(null);
 
-		PMSRemittanceDTO request = PMSRemittanceDTO.builderr().name(extractRemittanceName(remittance, imeTradeModel)).issueDate(DateUtility.getJalaliDate(remittance.getRemittanceDate())).pmsBuyerId(Objects.nonNull(pmsCustomerModel) ? pmsCustomerModel.getId() : null).pmsGoodId(pmsGoodsId).pmsGoodUnit(Objects.nonNull(pmsGoodUnit) ? pmsGoodUnit.getPmsPackingCode() : null).amount(remittance.getRemittanceQuantity()).buildd();
+		PMSRemittanceDTO request = PMSRemittanceDTO.builderr().name(extractRemittanceName(remittance, imeTradeModel))
+				.issueDate(DateUtility.getJalaliDate(remittance.getRemittanceDate()))
+				.pmsBuyerId(Objects.nonNull(pmsCustomerModel) ? pmsCustomerModel.getId() : null)
+				.pmsGoodId(pmsGoodsId)
+				.pmsGoodUnit(Objects.nonNull(pmsGoodUnit) ? pmsGoodUnit.getPmsPackingCode() : null)
+				.amount(remittance.getRemittanceQuantity()).buildd();
 		PMSRemittanceDTO.Nullables pmsRemittanceDTO = pmsRemittanceMapper.toNullablesDTO(request);
 		PMSRemittanceDTO.Update create = pmsRemittanceMapper.toUpdateDTO(pmsRemittanceDTO,
 				pmsProperties.getPreFactor().getUser(), pmsProperties.getPreFactor().getPass(), username);
@@ -409,9 +413,6 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 
 	@RabbitListener(queues = "${rabbitmq.config.pms.queues.havaleh.response-queue}")
 	void savePmsRemittanceRabbitListener(String message) throws IOException {
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.SALES_SLIP)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		if (exportConfig.getSendPms() == false) return;
 
 		log.info("Received PMS remittance create response from queue: {}", message);
 		PMSRemittanceDTO.RabbitListenerResponseDTO req = objectMapper.readValue(message,
@@ -433,10 +434,11 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 			CustomerModel customer = customerRepository.findById(remittanceMasterModel.getCustomerId())
 					.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(
 							MSG_CUSTOMER_NOT_FOUND));
-			byte[] pdfContent = fmsDocumentService.getOrCreateRemittancePdf(remittanceMasterModel.getId()).getContent();
-			Path filePath = createTempFile(String.valueOf(remittanceMasterModel.getContractNo()), pdfContent);
-			EmailRequest emailRequest = prepareRemittanceEmailRequest(remittanceMasterModel, customer);
-			mailService.sendMail(emailRequest, filePath.toString());
+//			byte[] pdfContent = fmsDocumentService.getOrCreateRemittancePdf(remittanceMasterModel.getId()).getContent();
+//			byte[] pdfContent = exportDocService.exportRemittancePdf(remittanceMasterModel.getId());
+//			Path filePath = notificationService.createTempFile(FILE_NAME_PREFIX_REMITTANCE, String.valueOf(remittanceMasterModel.getContractNo()), pdfContent);
+//			EmailRequest emailRequest = prepareRemittanceEmailRequest(remittanceMasterModel, customer);
+//			mailService.sendMail(emailRequest, filePath.toString());
 		} else {
 			log.error("Could not find remittance for PMS remittance ID: {}", message);
 		}
@@ -444,9 +446,6 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 
 	@RabbitListener(queues = "${rabbitmq.config.pms.queues.havaleh.update-response-queue}")
 	void updatePmsRemittanceRabbitListener(String message) throws IOException {
-		var exportConfig = exportNotificationConfigRepository.findByEntityType(EntityTypeEnum.SALES_SLIP)
-				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(CONFIG_NOT_FOUND_MESSAGE));
-		if (exportConfig.getSendPms() == false) return;
 
 		log.info("Received PMS remittance update response from queue: {}", message);
 		PMSRemittanceDTO.RabbitListenerResponseDTO req = objectMapper.readValue(message,
@@ -474,14 +473,6 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		}
 	}
 
-	private Path createTempFile(String contractNo, byte[] content) throws IOException {
-		String fileName = FILE_NAME_PREFIX_REMITTANCE + contractNo + PDF_EXTENSION;
-		Path filePath = Paths.get(fileName);
-		try (OutputStream outputStream = Files.newOutputStream(filePath)) {
-			outputStream.write(content);
-		}
-		return filePath;
-	}
 
 	private EmailRequest prepareRemittanceEmailRequest(RemittanceMasterModel masterModel, CustomerModel customer) {
 		EmailRequest emailRequest = new EmailRequest();

@@ -52,7 +52,6 @@ public class NosaCodeScheduler {
 	private boolean enabled;
 
 
-
 	/**
 	 * اسکجول ۱: تخصیص کد نوسا برای اعتبار اسنادی (LC)
 	 */

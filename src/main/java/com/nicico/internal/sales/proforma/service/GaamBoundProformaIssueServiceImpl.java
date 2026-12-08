@@ -210,7 +210,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 					params.tradeModel().getContractDate(),
 					ProformaReversalStatus.NORMAL,
 					saleConditionModel.getExtraGamCertificatePercent(),
-					BigDecimal.ZERO ,
+					BigDecimal.ZERO,
 					params.goodsBucketModel()
 			);
 			calculateAndSetExtraAmount(detailModel, detailTotals.totalAmount(), saleConditionModel);
@@ -290,8 +290,6 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 		Long gamCount = finalPrice.divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).longValue();
 		detailModel.setGamCertificateCount(gamCount);
 	}
-
-
 
 
 	private void startWorkflowProcess(ProformaMasterModel model) {

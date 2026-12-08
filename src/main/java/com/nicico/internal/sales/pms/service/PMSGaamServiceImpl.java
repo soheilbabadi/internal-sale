@@ -194,8 +194,8 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 
 	@Override
 	public List<GaamDto.Info> fixGaamWithoutPmsId() {
-		ExportNotificationConfigDto.Info info= exportNotificationConfigService.getLetterOfCreditConfig();
-		if (!info.getSendPms())  return null;
+		ExportNotificationConfigDto.Info info = exportNotificationConfigService.getLetterOfCreditConfig();
+		if (!info.getSendPms()) return null;
 		List<GaamModel> ExtraBankBillModels = gaamRepository.findAllWithNullPms();
 		String username = SecurityUtil.getUsername();
 		for (GaamModel lc : ExtraBankBillModels) {
@@ -250,8 +250,8 @@ public class PMSGaamServiceImpl implements PMSGaamService {
 			String nationalCode = goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode();
 			String economicCode = goodItem.getProformaDetailModel().getProformaMasterModel().getEconomicCode();
 			return pmsCustomerRepository.findFirstByEconomicCodeContainingOrRegisterNumberContainingOrderByIdDesc(economicCode, nationalCode)
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(String.format(MSG_CUSTOMER_NOT_FOUND,
-						goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode()))).getId();
+					.orElseThrow(() -> new InternalSaleCustomException.ValidationException(String.format(MSG_CUSTOMER_NOT_FOUND,
+							goodItem.getProformaDetailModel().getProformaMasterModel().getNationalCode()))).getId();
 		}
 		throw new InternalSaleCustomException.ValidationException(MSG_CONTRACT_NO_MISSING);
 	}

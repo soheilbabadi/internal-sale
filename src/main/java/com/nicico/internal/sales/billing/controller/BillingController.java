@@ -1,9 +1,9 @@
-package com.nicico.internal.sales.bill.controller;
+package com.nicico.internal.sales.billing.controller;
 
 import com.nicico.copper.common.domain.criteria.NICICOCriteria;
 import com.nicico.copper.common.domain.criteria.SearchUtil;
 import com.nicico.copper.common.dto.search.SearchDTO;
-import com.nicico.internal.sales.bill.service.BillingDataProviderService;
+import com.nicico.internal.sales.billing.service.BillingDataProviderService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -184,7 +184,6 @@ public class ExtraBillServiceImpl implements ExtraBillService {
 	private void validateProformaBankBillRequest(ProformaBankBillRequest request) {
 
 
-
 		ProformaDetailModel detail = proformaDetailRepository.findById(request.getProformaDetailId())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_PROFORMA_DETAIL_NOT_FOUND));
 

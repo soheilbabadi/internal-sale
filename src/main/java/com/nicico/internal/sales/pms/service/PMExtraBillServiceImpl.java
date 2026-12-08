@@ -76,6 +76,17 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 	private final ProformaBankBillMapper extraBillIssueMapper;
 	private final ExportNotificationConfigService exportNotificationConfigService;
 
+	private static boolean isPositive(BigDecimal value) {
+		return value != null && value.signum() > 0;
+	}
+
+	private static boolean hasText(String value) {
+		return value != null && !value.isBlank();
+	}
+
+	private static InternalSaleCustomException.ValidationException invalid(String message) {
+		return new InternalSaleCustomException.ValidationException(message);
+	}
 
 	@Override
 	public String createPMSExtraBill(Long proformaMasterId, String username, boolean resend) {
@@ -99,6 +110,10 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 				.orElseThrow(() -> invalid(LC_NOT_FOUND_MESSAGE + lcId));
 		sendOrUpdate(lc, SecurityUtil.getUsername(), resend);
 	}
+
+	// ------------------------------------------------------------------
+	// Send / update helpers
+	// ------------------------------------------------------------------
 
 	@Override
 	public String sendExtraBankBillModelToPMS(ExtraBankBillModel lc, String username) {
@@ -166,10 +181,6 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 				.toList();
 	}
 
-	// ------------------------------------------------------------------
-	// Send / update helpers
-	// ------------------------------------------------------------------
-
 	private String sendOrUpdate(ExtraBankBillModel lc, String username, boolean resend) {
 		if (lc.getPmsBillId() == null) {
 			return sendExtraBankBillModelToPMS(lc, username);
@@ -187,6 +198,10 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 				.orElseThrow(() -> invalid(CONFIG_NOT_FOUND_MESSAGE))
 				.getSendPms());
 	}
+
+	// ------------------------------------------------------------------
+	// DTO building
+	// ------------------------------------------------------------------
 
 	/**
 	 * Sends the request to PMS and waits for the reply. Returns null if PMS did not answer with an id.
@@ -227,10 +242,6 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 			log.warn("PMS id {} not saved: LC id {} does not exist or already has a PMS id", pmsId, lcId);
 		}
 	}
-
-	// ------------------------------------------------------------------
-	// DTO building
-	// ------------------------------------------------------------------
 
 	private PMSLcDTO.Create buildCreateDto(ExtraBankBillModel lc, String username) {
 		ProformaGoodItemModel item = getGoodItem(lc);
@@ -279,6 +290,10 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 				.lBuild();
 	}
 
+	// ------------------------------------------------------------------
+	// PMS lookups
+	// ------------------------------------------------------------------
+
 	private String resolveUsername(String username) {
 		return username == null ? pmsProperties.getLc().getDefaultPmsUser() : username;
 	}
@@ -299,14 +314,6 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 		}
 		return item.getQuantity();
 	}
-
-	private static boolean isPositive(BigDecimal value) {
-		return value != null && value.signum() > 0;
-	}
-
-	// ------------------------------------------------------------------
-	// PMS lookups
-	// ------------------------------------------------------------------
 
 	/**
 	 * Exact match only (no LIKE); blank codes are ignored; more than one match is an error.
@@ -341,10 +348,6 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 				.getId();
 	}
 
-	private static boolean hasText(String value) {
-		return value != null && !value.isBlank();
-	}
-
 	private IssuingBankModel getIssuerBank(ExtraBankBillModel lc) {
 		return issuingBankRepository.findById(lc.getIssuerBankId())
 				.orElseThrow(() -> invalid(ISSUING_BANK_NOT_FOUND_MESSAGE + lc.getIssuerBankId()));
@@ -367,9 +370,5 @@ public class PMExtraBillServiceImpl implements PMExtraBillService {
 			throw invalid(GOOD_ITEM_INVALID_MESSAGE + lc.getProformaMasterId());
 		}
 		return item;
-	}
-
-	private static InternalSaleCustomException.ValidationException invalid(String message) {
-		return new InternalSaleCustomException.ValidationException(message);
 	}
 }

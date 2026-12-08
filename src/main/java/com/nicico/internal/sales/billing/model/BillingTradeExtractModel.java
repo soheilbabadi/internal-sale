@@ -1,4 +1,4 @@
-package com.nicico.internal.sales.bill.model;
+package com.nicico.internal.sales.billing.model;
 
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.remittance.enums.IssueSourceType;
