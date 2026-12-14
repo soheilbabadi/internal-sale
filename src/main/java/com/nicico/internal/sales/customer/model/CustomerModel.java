@@ -21,12 +21,10 @@ public class CustomerModel extends BaseClassModel {
 	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_INS_CUSTOMER")
 	@SequenceGenerator(name = "SEQ_INS_CUSTOMER", sequenceName = "SEQ_INS_CUSTOMER", allocationSize = 1)
 	private Long id;
-	@NotBlank
 	@Column(nullable = false, name = "C_NAME", length = 100)
 	private String name;
 	@Column(name = "C_NAME_EN", length = 100)
 	private String nameEn;
-	@NotBlank
 	@Column(name = "C_NATIONAL_CODE", unique = true, length = 15)
 	private String nationalCode;
 	@Column(name = "C_PMS_CUSTOMER_CODE")
@@ -41,13 +39,10 @@ public class CustomerModel extends BaseClassModel {
 	private String registerNumber;
 	@Column(name = "C_POST_CODE", length = 10)
 	private String postCode;
-	@Email(message = "email should be valid")
 	@Column(name = "C_EMAIL", length = 100)
 	private String email;
-	//@Pattern(regexp = "^09\\d{9}$", message = "mobile number must start with 09 and be 11 digits long")
 	@Column(name = "C_MOBILE", length = 11)
 	private String mobile;
-	@Schema(description = "نام مسئول", example = "محمدرضا")
 	@Column(name = "C_COORDINATOR", length = 100)
 	private String coordinator;
 	@Column(name = "C_ADDRESS", length = 4000)

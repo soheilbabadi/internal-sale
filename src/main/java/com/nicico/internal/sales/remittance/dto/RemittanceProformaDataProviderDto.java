@@ -131,7 +131,7 @@ public class RemittanceProformaDataProviderDto implements Serializable {
 	@Schema(description = "تاریخ گشایش اعتبار اسنادی", name = "lcDate", example = "2027-10-01T00:00:00Z")
 	private Date lcDate;
 	@Schema(description = "وضعیت جریمه تاخیر تسویه", name = "isDelayPenalty", example = "1")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 	@Enumerated(EnumType.STRING)
 	private WorkflowApproveStatus workflowApproveStatus;
 

@@ -31,7 +31,7 @@ public class SettlementExtractDto implements Serializable {
 	private boolean isCanceled;
 
 	@Schema(description = "جریمه تاخیر در تحویل", name = "isDelayPenalty", example = "false")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 
 	@Schema(description = "کد پرداخت", name = "paymentCode", example = "PC123456")
 	private String paymentCode;

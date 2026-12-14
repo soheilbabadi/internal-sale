@@ -25,4 +25,6 @@ public interface ProformaValidationService {
 	List<String> validateCashDepositData(CashDepositCreateRequest requestDto);
 
 	List<String> validateMixedProforma(MixedProformaRequest requestDto);
+
+	List<String> validateCustomer(String paymentCode);
 }

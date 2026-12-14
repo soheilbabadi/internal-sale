@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -31,7 +32,7 @@ public class CustomerController {
 
 	@PostMapping
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_CUSTOMER')")
-	public ResponseEntity<CustomerDTO.Info> save(@RequestBody CustomerDTO.Create request) {
+	public ResponseEntity<CustomerDTO.Info> save(@Valid @RequestBody CustomerDTO.Create request) {
 		CustomerDTO.Info save = service.save(request);
 		return ResponseEntity.ok(save);
 	}
@@ -45,7 +46,7 @@ public class CustomerController {
 
 	@PreAuthorize("@secUtil.hasAuthority('C_INS_CUSTOMER')")
 	@PutMapping("/{id}")
-	public ResponseEntity<CustomerDTO.Info> update(@PathVariable Long id, @RequestBody CustomerDTO.Create request) {
+	public ResponseEntity<CustomerDTO.Info> update(@PathVariable Long id, @Valid @RequestBody CustomerDTO.Create request) {
 		CustomerDTO.Info update = service.update(id, request);
 		return ResponseEntity.ok(update);
 	}

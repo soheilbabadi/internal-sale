@@ -11,6 +11,7 @@ import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.loading.repository.LoadingPlaceRepository;
+import com.nicico.internal.sales.pms.service.PMSCustomerService;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
@@ -46,6 +47,46 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private static final String MSG_LOADING_PLACE_INVALID = "محل بارگیری معتبر نیست";
 	private static final String MSG_CUSTOMER_NOT_FOUND = "مشتری مورد نظر وجود ندارد";
 	private static final String MSG_CUSTOMER_ECONOMIC_CODE_NOT_REGISTERED = "کد اقتصادی مشتری ثبت نشده است. لطفا ابتدا کد اقتصادی مشتری را در اطلاعات پایه تکمیل کنید";
+
+
+	private static final String MSG_TRADE_NOT_FOUND = "آگهی عرضه وجود ندارد";
+	private static final String MSG_PROFORMA_NOT_FOUND = "پیش فاکتور وجود ندارد";
+	private static final String MSG_PAYMENT_CODE_NOT_FOUND = "کد پرداخت وجود ندارد";
+	private static final String MSG_VAT_NOT_FOUND = "مالیات بر ارزش افزوده تعریف نشده است";
+	private static final String MSG_INVALID_DATA = "اطلاعات پیش فاکتور نادرست است";
+	private static final String MSG_WEIGHT_NOT_DEFINED = "وزن پیش فاکتور تعریف نشده است";
+	private static final String MSG_ORDER_DATE_REQUIRED = "ورود تاریخ سفارش اجباری است";
+	private static final String MSG_ISSUTYPE_NOT_DEFINED = "نوع پیش فاکتور صادره مشخص نشده است";
+	private static final String MSG_ISSUTYPE_INVALID = "نوع پیش فاکتور صادره نامعتبر است. مقادیر مجاز: LETTER_OF_CREDIT_OPENING, BANK_GUARANTEE, CASH, CASH_DEPOSIT_RECEIPT, FROM_CREDIT_FACILITIES, GAM_BONDS, EXTRA_BILL_OF_EXCHANGE";
+	private static final Set<ProformaIssueType> VALID_ISSUE_TYPES = EnumSet.of(
+			ProformaIssueType.LETTER_OF_CREDIT_OPENING,
+			ProformaIssueType.BANK_GUARANTEE,
+			ProformaIssueType.CASH,
+			ProformaIssueType.CASH_DEPOSIT_RECEIPT,
+			ProformaIssueType.FROM_CREDIT_FACILITIES,
+			ProformaIssueType.GAM_BONDS,
+			ProformaIssueType.EXTRA_BILL_OF_EXCHANGE
+	);
+	private static final String MSG_CONTRACT_EXISTS = "برای این شماره قرارداد قبلا پیش فاکتور صادر شده است";
+	private static final String MSG_PRECIOUS_METAL_NOT_DEFINED = "{0} از نوع فلزات گرانبها تعریف نشده است";
+	private static final String MSG_NET_WEIGHT_INVALID = "وزن خالص نادرست است";
+	private static final String MSG_ORDER_DATE_RANGE = "تاریخ سفارش پیش فاکتور باید بعد از تاریخ قرارداد و حداکثر ۶ روز کاری پس از آن باشد";
+	private static final String MSG_CONTRACT_NO_PROFORMA = "این شماره قرارداد فاقد پیش فاکتور است";
+	private static final String MSG_REVERSAL_NOT_FINISHED = "فرایند ابطال پیش فاکتور قرارداد شماره {0} هنوز پایان نیافته است";
+	private static final String MSG_CASH_SALE_WEIGHT_AND_PARTS = "در صورت تعریف وزن خشک، نمیتوان بیش از یک دیف پیش فاکتور ثبت کرد";
+	private static final String MSG_CASH_SALE_ONLY_CREDIT = "فقط برای خرید نقدی از محل مطالبات امکان صدور پیش فاکتور وجود دارد";
+	private static final String MSG_GOOD_BUCKET_NOT_DEFINED = "برای کالای {0} ضرایب پیش فاکتور تعریف نشده است. لطفا ضرایب پیش فاکتور را در قسمت اطلاعات پایه تکمیل کنید";
+	private static final String MSG_ECONOMIC_CODE_REQUIRED = "اقتصاد کد (economicCode) مشتری الزامی است";
+	private static final String MSG_REGISTER_NUMBER_REQUIRED = "شماره ثبت (registerNumber) مشتری الزامی است و باید برابر با اقتصاد کد باشد";
+	private static final String MSG_PMS_GOOD_NOT_FOUND = "شناسه PMS برای نام کالا {0} یافت نشد";
+	private static final String MSG_LC_EXISTS_NO_CANCEL = "برای این پیش فاکتور اعتبار اسنادی صادر شده است";
+	private static final String MSG_CONTACT_ADDRESS_REQUIRED = "آدرس مشتری الزامی است";
+	private static final String MSG_CONTACT_MOBILE_REQUIRED = "شماره موبایل مشتری الزامی است";
+	private static final String MSG_CONTACT_PHONE_REQUIRED = "شماره تلفن مشتری الزامی است";
+	private static final String MSG_CONTACT_EMAIL_REQUIRED = "ایمیل مشتری الزامی است";
+	private static final String MSG_GENERAL_NO_REVERSAL = "امکان ابطال این پیش فاکتور وجود ندارد";
+
+
 	private static final Set<WorkflowApproveStatus> BLOCKING_STATUSES =
 			EnumSet.of(WorkflowApproveStatus.ACCEPTED, WorkflowApproveStatus.IN_PROGRESS);
 	private final GoodsService goodsService;
@@ -61,6 +102,54 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private final GaamRepository gaamRepository;
 	private final LcRepository lcRepository;
 	private final ExtraBillRepository extraBillRepository;
+	private final PMSCustomerService pmsCustomerService;
+
+	@Override
+	public List<String> validateCustomer(String paymentCode) {
+		var imeTradeOpt = imeTradeRepository.findFirstByPaymentCodeOrderByIdDesc(paymentCode);
+		if (imeTradeOpt.isEmpty()) {
+			return List.of(MSG_TRADE_NOT_FOUND);
+		}
+
+		var customerOpt = customerRepository.findByNationalCode(imeTradeOpt.get().getBuyerNationalCode());
+		if (customerOpt.isEmpty()) {
+			return List.of(MSG_CUSTOMER_NOT_FOUND);
+		}
+
+		List<String> errors = new ArrayList<>();
+		CustomerModel customer = customerOpt.get();
+
+		if (customer.getAddress() == null || customer.getAddress().isBlank()) {
+			errors.add(MSG_CONTACT_ADDRESS_REQUIRED);
+		}
+		if (customer.getMobile() == null || customer.getMobile().isBlank()) {
+			errors.add(MSG_CONTACT_MOBILE_REQUIRED);
+		}
+		if (customer.getEmail() == null || customer.getEmail().isBlank()) {
+			errors.add(MSG_CONTACT_EMAIL_REQUIRED);
+		}
+
+		if (customer.getEconomicCode() == null || customer.getEconomicCode().isBlank()) {
+			errors.add(MSG_ECONOMIC_CODE_REQUIRED);
+			return errors;
+		}
+		if (customer.getRegisterNumber() == null || customer.getRegisterNumber().isBlank()) {
+			errors.add(MSG_REGISTER_NUMBER_REQUIRED);
+		}
+
+		if (customer.getPhone() == null || customer.getPhone().isBlank()) {
+			errors.add(MSG_CONTACT_PHONE_REQUIRED);
+		}
+		try {
+			pmsCustomerService.findByEconomicCodeOrRegisterNumber(customer.getEconomicCode(), customer.getRegisterNumber());
+			return List.of();
+		} catch (InternalSaleCustomException e) {
+			errors.add(e.getMessage());
+		}
+
+		return errors;
+	}
+
 
 	private boolean hasCredit(RemittanceCreateDto dto) {
 		if (dto.getSourceType() != RemittanceSourceType.PROFORMA) return true;
@@ -87,6 +176,7 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 
 	@Override
 	public void validateCreateProformaRemittance(RemittanceCreateDto dto) {
+
 		if (!hasCredit(dto)) throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_CREDIT);
 		validateUserCanStartProcess();
 		List<String> errors = new ArrayList<>();
@@ -128,6 +218,10 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 		validateUserCanStartProcess();
 		List<String> errors = new ArrayList<>();
 		IMETradeModel trade = fetchTrade(dto.getTradeId(), errors);
+
+		if(!validateCustomer(trade.getPaymentCode()).isEmpty()){
+			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_DATA_MESSAGE, errors);
+		}
 
 		if (dto.getValidityDate() == null) {
 			throw new InternalSaleCustomException.ValidationException(INVALID_REMITTANCE_VALIDITY_DATE, errors);

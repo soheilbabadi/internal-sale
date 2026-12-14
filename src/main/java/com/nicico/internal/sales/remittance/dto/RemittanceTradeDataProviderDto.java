@@ -69,7 +69,7 @@ public class RemittanceTradeDataProviderDto implements Serializable {
 	private String deliveryDate;
 
 	@Schema(description = "وضعیت جریمه تاخیر تسویه", name = "isDelayPenalty", example = "1")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 	private BigDecimal commission;
 	@Schema(description = "نماد کالا در بورس کالا", name = "imeCommoditySymbol", example = "SYMBOL123")
 	private String imeCommoditySymbol;

@@ -48,7 +48,7 @@ public class SettlementExtractModel implements Serializable {
 
 	@Schema(description = "جریمه تاخیر در تحویل", name = "isDelayPenalty", example = "false")
 	@Column(name = "IS_DELAY_PENALTY")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 
 	@Schema(description = "کد پرداخت", name = "paymentCode", example = "PC123456")
 	@Column(name = "PAYMENT_CODE", length = 100)

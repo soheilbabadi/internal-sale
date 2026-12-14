@@ -156,7 +156,7 @@ public class RemittanceMasterSulfuricAcidModel implements Serializable {
 	private Long tradeId;
 
 	@Column(name = "IS_DELAY_PENALTY")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 
 	@Column(name = "C_PMS_ID")
 	private String pmsId;

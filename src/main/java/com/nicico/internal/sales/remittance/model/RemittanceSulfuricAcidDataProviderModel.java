@@ -79,7 +79,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		    tipct.DESCRIPTION                                        AS C_CONTRACT_TYPE_DESCRIPTION,
 		    tis.SETTLEMENT_DATE,
 		    tit.DELIVERY_DATE,
-		    tis.IS_DELAY_PENALTY,
+		    tit.IS_DELAY_PENALTY,
 		    CASE
 		        WHEN tio.DESCRIPTION IS NULL THEN 'بدون توضیحات'
 		        ELSE DBMS_LOB.SUBSTR(tio.DESCRIPTION, 4000, 1)
@@ -258,7 +258,7 @@ public class RemittanceSulfuricAcidDataProviderModel implements Serializable {
 
 	@Schema(description = "وضعیت جریمه تاخیر تسویه", name = "isDelayPenalty", example = "1")
 	@Column(name = "IS_DELAY_PENALTY")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "C_WORKFLOW_APPROVE_STATUS", length = 100)

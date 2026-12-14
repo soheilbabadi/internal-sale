@@ -165,7 +165,7 @@ public class RemittanceMasterDto implements Serializable {
 	@Schema(description = "شناسه معامله", name = "tradeId", example = "54321")
 	private Long tradeId;
 	@Schema(description = "جریمه تاخیر در تحویل", name = "isDelayPenalty", example = "false")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 	@Schema(name = "settlementType", description = "شناسه نوع تسویه")
 	private String settlementType;
 

@@ -21,6 +21,7 @@ import org.apache.commons.lang3.RandomUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Date;
 import java.util.List;
@@ -45,11 +46,22 @@ public class CustomerServiceImpl implements CustomerService {
 
 	@Override
 	public void delete(Long id) {
+		var model = customerRepository.findById(id)
+				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
+						MSG_CUSTOMER_NOT_FOUND));
+		customerRepository.delete(model);
 	}
 
 	@Override
 	public CustomerDTO.Info update(Long id, CustomerDTO.Create request) {
-		customerValidationService.validateUpdateCustomer(request);
+		if (!StringUtils.hasText(request.getEconomicCode())) {
+			request.setEconomicCode(request.getNationalCode());
+		}
+		if (!StringUtils.hasText(request.getPhone())) {
+			request.setPhone(request.getMobile());
+		}
+
+		customerValidationService.validateUpdateCustomer(id, request);
 
 		var model = customerRepository.findById(id)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
@@ -63,6 +75,13 @@ public class CustomerServiceImpl implements CustomerService {
 
 	@Override
 	public CustomerDTO.Info save(CustomerDTO.Create request) {
+
+		if (!StringUtils.hasText(request.getEconomicCode())) {
+			request.setEconomicCode(request.getNationalCode());
+		}
+		if (!StringUtils.hasText(request.getPhone())) {
+			request.setPhone(request.getMobile());
+		}
 
 		importTradeData();
 
@@ -102,7 +121,6 @@ public class CustomerServiceImpl implements CustomerService {
 		});
 	}
 
-
 	@Override
 	public List<CustomerDTO.Info> findSimilarNames(String name) {
 		return customerRepository.findAll().stream().filter(customer ->
@@ -126,7 +144,6 @@ public class CustomerServiceImpl implements CustomerService {
 			log.error("دادهٔ نامعتبر: کد ملی یا شناسه ملی مشتری نامعتبر یا خالی است. customerId: {}", id);
 			return null;
 		}
-
 		Optional<DetailDto> existingDetail = isCompany
 				? accountingDetailService.findDetailForCompany(normalizedNationalCode)
 				: accountingDetailService.findDetailForPerson(normalizedNationalCode);
@@ -155,7 +172,6 @@ public class CustomerServiceImpl implements CustomerService {
 					.build();
 			createdDetail = accountingDetailService.createDetailForPerson(req);
 		}
-
 		model.setNosaCode(createdDetail.getCode());
 		customerRepository.save(model);
 		return createdDetail.getCode();

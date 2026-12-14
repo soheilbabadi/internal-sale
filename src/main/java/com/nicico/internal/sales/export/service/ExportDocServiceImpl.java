@@ -110,6 +110,46 @@ public class ExportDocServiceImpl implements ExportDocService {
 	@Value("${nicico.pdf-api}")
 	private String pdfConvertorUrl;
 
+	// ---------------------------------------------------------------------
+	// Null-safety helpers (with logging)
+	// ---------------------------------------------------------------------
+
+	private String nonNull(Long proformaDetailId, String fieldName, String value) {
+		if (value == null) {
+			log.warn("proformaDetailId={} DocumentReplacement field '{}' is null; using '{}'",
+					proformaDetailId, fieldName, DEFAULT_PLACEHOLDER);
+			return DEFAULT_PLACEHOLDER;
+		}
+		return value;
+	}
+
+	private String nonNull(Long proformaDetailId, String fieldName, Object value) {
+		if (value == null) {
+			log.warn("proformaDetailId={} DocumentReplacement field '{}' is null; using '{}'",
+					proformaDetailId, fieldName, DEFAULT_PLACEHOLDER);
+			return DEFAULT_PLACEHOLDER;
+		}
+		return value.toString();
+	}
+
+	private String nonNullRemittance(String fieldName, String value) {
+		if (value == null) {
+			log.warn("Remittance DocumentReplacement field '{}' is null; using '{}'",
+					fieldName, DEFAULT_PLACEHOLDER);
+			return DEFAULT_PLACEHOLDER;
+		}
+		return value;
+	}
+
+	private String nonNullRemittance(String fieldName, Object value) {
+		if (value == null) {
+			log.warn("Remittance DocumentReplacement field '{}' is null; using '{}'",
+					fieldName, DEFAULT_PLACEHOLDER);
+			return DEFAULT_PLACEHOLDER;
+		}
+		return value.toString();
+	}
+
 	@Override
 	public byte[] exportProformaDoc(Long detailId) {
 
@@ -125,6 +165,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			List<DocumentReplacement> replacements = createDocumentReplacements(detailId);
 			return processDocument(fileInputStream, replacements);
 		} catch (IOException e) {
+			log.error("Failed to process proforma document, detailId={}", detailId, e);
 			throw new InternalSaleCustomException.FileContentException(FILE_WRITE_ERROR_MESSAGE);
 		}
 	}
@@ -139,6 +180,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			RequestEntity<MultiValueMap<String, Object>> request = createPdfConversionRequest(requestBody);
 			return restTemplate.exchange(request, byte[].class).getBody();
 		} catch (Exception ex) {
+			log.error("Error converting proforma {} to PDF", proformaDetailId, ex);
 			throw new InternalSaleCustomException.FileContentException(FILE_WRITE_ERROR_MESSAGE);
 		}
 	}
@@ -233,6 +275,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			ProformaDetailModel detailModel,
 			ProformaMasterModel masterModel) {
 
+		Long detailId = detailModel.getId();
 		try {
 
 			BigDecimal quantity = detailModel.getProformaGoodItemModels().get(0).getCreditQuantity(); // not rounded
@@ -260,35 +303,38 @@ public class ExportDocServiceImpl implements ExportDocService {
 			BigDecimal extraMultiplier = BigDecimal.ONE.add(extraPercent.movePointLeft(2));
 			BigDecimal finalAmountWithExtra = finalAmount.multiply(extraMultiplier).setScale(2, RoundingMode.CEILING);
 			replacements.addAll(List.of(
-					new DocumentReplacement("BUYER_NAME", masterModel.getCustomerName()),
-					new DocumentReplacement("BUYER_ADDRESS", buyerAddress),
-					new DocumentReplacement("PHONE", masterModel.getPhone()),
-					new DocumentReplacement("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode()),
-					new DocumentReplacement("BUYER_REGISTER_CODE", masterModel.getNationalCode()),
-					new DocumentReplacement("CONTRACT_NO", contractNo),
-					new DocumentReplacement("PRODUCT_NAME", masterModel.getGoodName()),
+					new DocumentReplacement("BUYER_NAME", nonNull(detailId, "BUYER_NAME", masterModel.getCustomerName())),
+					new DocumentReplacement("BUYER_ADDRESS", nonNull(detailId, "BUYER_ADDRESS", buyerAddress)),
+					new DocumentReplacement("PHONE", nonNull(detailId, "PHONE", masterModel.getPhone())),
+					new DocumentReplacement("BUYER_ECONOMIC_CODE", nonNull(detailId, "BUYER_ECONOMIC_CODE", masterModel.getEconomicCode())),
+					new DocumentReplacement("BUYER_REGISTER_CODE", nonNull(detailId, "BUYER_REGISTER_CODE", masterModel.getNationalCode())),
+					new DocumentReplacement("CONTRACT_NO", nonNull(detailId, "CONTRACT_NO", contractNo)),
+					new DocumentReplacement("PRODUCT_NAME", nonNull(detailId, "PRODUCT_NAME", masterModel.getGoodName())),
 					new DocumentReplacement("VALUE", formatter.format(quantity)),
 					new DocumentReplacement("UNIT_PRICE", formatter.format(ceilToInteger(unitPrice))),
-					new DocumentReplacement("VALIDITY_DAYS", detailModel.getDeadlineDays().toString()),
-					new DocumentReplacement("N_STORAGE_DEAD", detailModel.getStorageDeadline().toString()),
-					new DocumentReplacement("STORAGE_COST", storageCost),
+					new DocumentReplacement("VALIDITY_DAYS", nonNull(detailId, "VALIDITY_DAYS", detailModel.getDeadlineDays())),
+					new DocumentReplacement("N_STORAGE_DEAD", nonNull(detailId, "N_STORAGE_DEAD", detailModel.getStorageDeadline())),
+					new DocumentReplacement("STORAGE_COST", nonNull(detailId, "STORAGE_COST", storageCost)),
 					new DocumentReplacement("TOTAL_CHARACTER_PRICE", numberToString(ceilToInteger(finalAmountWithExtra))),
-					new DocumentReplacement("N_PAYMENT_DEFERRAL", detailModel.getPaymentDeferral().toString()),
-					new DocumentReplacement("N_CREDIT_EXPIRE_PERIOD", detailModel.getCreditExpirePeriod().toString()),
+					new DocumentReplacement("N_PAYMENT_DEFERRAL", nonNull(detailId, "N_PAYMENT_DEFERRAL", detailModel.getPaymentDeferral())),
+					new DocumentReplacement("N_CREDIT_EXPIRE_PERIOD", nonNull(detailId, "N_CREDIT_EXPIRE_PERIOD", detailModel.getCreditExpirePeriod())),
 					new DocumentReplacement("TOTAL_PRICE", formatter.format(ceilToInteger(totalAmount))),
 					new DocumentReplacement("FINAL_PRICE", formatter.format(ceilToInteger(finalAmount))),
 					new DocumentReplacement("TAX", formatter.format(ceilToInteger(tax))),
-					new DocumentReplacement("C_PERFORMA_DATE", proformaDate),
-					new DocumentReplacement("C_PERFORMA_NO", detailModel.getPerformaNo()),
-					new DocumentReplacement("CONTRACT_DATE", DateUtility.getJalaliDate(detailModel.getOrderDate())),
+					new DocumentReplacement("C_PERFORMA_DATE", nonNull(detailId, "C_PERFORMA_DATE", proformaDate)),
+					new DocumentReplacement("C_PERFORMA_NO", nonNull(detailId, "C_PERFORMA_NO", detailModel.getPerformaNo())),
+					new DocumentReplacement("CONTRACT_DATE", nonNull(detailId, "CONTRACT_DATE", DateUtility.getJalaliDate(detailModel.getOrderDate()))),
 					new DocumentReplacement("N_EXTRA_BILL_OF_PERCENT", formatter.format(ceilToInteger(extraPercent))),
 					new DocumentReplacement("N_EXTRA_BILL_OF_AMOUNT", formatter.format(ceilToInteger(finalAmountWithExtra))),
 					new DocumentReplacement("N_GAM_CERTIFICATE_COUNT", formatter.format(finalAmountWithExtra.divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).intValue())),
-					new DocumentReplacement("N_SHIPPING_DEAD", detailModel.getShippingDeadline().toString()),
+					new DocumentReplacement("N_SHIPPING_DEAD", nonNull(detailId, "N_SHIPPING_DEAD", detailModel.getShippingDeadline())),
 					new DocumentReplacement("N_DISPUTED_DAYS_FEE", "3.58")
 			));
 
+		} catch (InternalSaleCustomException.FileContentException ex) {
+			throw ex;
 		} catch (Exception exception) {
+			log.error("Failed to build replacements for proforma detailId={}", detailId, exception);
 			throw new InternalSaleCustomException.FileContentException(
 					exception.getMessage());
 		}
@@ -385,44 +431,44 @@ public class ExportDocServiceImpl implements ExportDocService {
 		BigDecimal remittanceUnitPriceCash = masterModel.getRemittanceUnitPriceCash().setScale(2, RoundingMode.CEILING);
 
 		replacements.addAll(List.of(
-				new DocumentReplacement("C_REMITTANCE_DATE", remittanceIssueDate)
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH_W", numberToString(remittanceQuantityCash))
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_W", this.numberToString(masterModel.getTotalQuantity()))
-				, new DocumentReplacement("C_CASH_UNITPRICE_W", numberToString(ceilToInteger(remittanceUnitPriceCash)))
+				new DocumentReplacement("C_REMITTANCE_DATE", nonNullRemittance("C_REMITTANCE_DATE", remittanceIssueDate))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH_W", nonNullRemittance("N_REMITTANCE_QUANTITY_CASH_W", numberToString(remittanceQuantityCash)))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_W", nonNullRemittance("N_REMITTANCE_QUANTITY_W", this.numberToString(masterModel.getTotalQuantity())))
+				, new DocumentReplacement("C_CASH_UNITPRICE_W", nonNullRemittance("C_CASH_UNITPRICE_W", numberToString(ceilToInteger(remittanceUnitPriceCash))))
 				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CASH", formatter.format(remittanceQuantityCash))
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CREDIT_W", remittanceQuantityCreditWord)
-				, new DocumentReplacement("N_REMITTANCE_UNIT_PRICE_CREDIT_W", remittanceUnitPriceCreditWord)
-				, new DocumentReplacement("N_REMITTANCE_UNIT_PRICE_CREDIT", formattedRemittanceUnitPriceCredit)
-				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CREDIT", formattedRemittanceQuantityCredit)
-				, new DocumentReplacement("C_REMITTANCE_NO", remittanceN)
-				, new DocumentReplacement("C_VALIDITY_DATE", DateUtility.getJalaliDate(masterModel.getValidityDate()))
-				, new DocumentReplacement("C_ISSUE_SOURCE_TYPE", IssueSource)
-				, new DocumentReplacement("BUYER_NAME", masterModel.getCustomerName())
-				, new DocumentReplacement("BUYER_REGISTER_CODE", masterModel.getNationalCode())
-				, new DocumentReplacement("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode())
-				, new DocumentReplacement("C_LOADING_PORT", masterModel.getLoadingPort())
-				, new DocumentReplacement("PRODUCT_NAME", masterModel.getGoodName())
-				, new DocumentReplacement("CONTRACT_DATE", DateUtility.getJalaliDate(masterModel.getContractDate()))
-				, new DocumentReplacement("CONTRACT_NO", masterModel.getContractNo())
-				, new DocumentReplacement("C_SELLER_BROKER_NAME", masterModel.getSellerBrokerName())
-				, new DocumentReplacement("C_PACKING_NAME", masterModel.getPackingName())
-				, new DocumentReplacement("C_LOT_NUMBER", masterModel.getLotNumber())
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CREDIT_W", nonNullRemittance("N_REMITTANCE_QUANTITY_CREDIT_W", remittanceQuantityCreditWord))
+				, new DocumentReplacement("N_REMITTANCE_UNIT_PRICE_CREDIT_W", nonNullRemittance("N_REMITTANCE_UNIT_PRICE_CREDIT_W", remittanceUnitPriceCreditWord))
+				, new DocumentReplacement("N_REMITTANCE_UNIT_PRICE_CREDIT", nonNullRemittance("N_REMITTANCE_UNIT_PRICE_CREDIT", formattedRemittanceUnitPriceCredit))
+				, new DocumentReplacement("N_REMITTANCE_QUANTITY_CREDIT", nonNullRemittance("N_REMITTANCE_QUANTITY_CREDIT", formattedRemittanceQuantityCredit))
+				, new DocumentReplacement("C_REMITTANCE_NO", nonNullRemittance("C_REMITTANCE_NO", remittanceN))
+				, new DocumentReplacement("C_VALIDITY_DATE", nonNullRemittance("C_VALIDITY_DATE", DateUtility.getJalaliDate(masterModel.getValidityDate())))
+				, new DocumentReplacement("C_ISSUE_SOURCE_TYPE", nonNullRemittance("C_ISSUE_SOURCE_TYPE", IssueSource))
+				, new DocumentReplacement("BUYER_NAME", nonNullRemittance("BUYER_NAME", masterModel.getCustomerName()))
+				, new DocumentReplacement("BUYER_REGISTER_CODE", nonNullRemittance("BUYER_REGISTER_CODE", masterModel.getNationalCode()))
+				, new DocumentReplacement("BUYER_ECONOMIC_CODE", nonNullRemittance("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode()))
+				, new DocumentReplacement("C_LOADING_PORT", nonNullRemittance("C_LOADING_PORT", masterModel.getLoadingPort()))
+				, new DocumentReplacement("PRODUCT_NAME", nonNullRemittance("PRODUCT_NAME", masterModel.getGoodName()))
+				, new DocumentReplacement("CONTRACT_DATE", nonNullRemittance("CONTRACT_DATE", DateUtility.getJalaliDate(masterModel.getContractDate())))
+				, new DocumentReplacement("CONTRACT_NO", nonNullRemittance("CONTRACT_NO", masterModel.getContractNo()))
+				, new DocumentReplacement("C_SELLER_BROKER_NAME", nonNullRemittance("C_SELLER_BROKER_NAME", masterModel.getSellerBrokerName()))
+				, new DocumentReplacement("C_PACKING_NAME", nonNullRemittance("C_PACKING_NAME", masterModel.getPackingName()))
+				, new DocumentReplacement("C_LOT_NUMBER", nonNullRemittance("C_LOT_NUMBER", masterModel.getLotNumber()))
 				, new DocumentReplacement("N_CASH_PERCENTAGE", formatter.format(ceilToInteger(cashPercentage)))
 				, new DocumentReplacement("N_CREDIT_PERCENTAGE", formatter.format(ceilToInteger(creditPercentage)))
-				, new DocumentReplacement("C_BUYER_BROKER_NAME", masterModel.getBuyerBrokerName())
+				, new DocumentReplacement("C_BUYER_BROKER_NAME", nonNullRemittance("C_BUYER_BROKER_NAME", masterModel.getBuyerBrokerName()))
 				, new DocumentReplacement("N_REMITTANCE_QUANTITY", formatter.format(masterModel.getTotalQuantity()))
 				, new DocumentReplacement("UNIT_PRICE", formatter.format(ceilToInteger(remittanceUnitPriceCash)))
-				, new DocumentReplacement("C_ISSUER_BANK_NAME", issuerBank)
-				, new DocumentReplacement("C_TRADER_BANK_NAME", tradingBankName)
-				, new DocumentReplacement("C_LC_NO", lcNo)
-				, new DocumentReplacement("C_PROFORMA_NO", proformaNo)
-				, new DocumentReplacement("C_LC_ISSUE_DATE", lcDate)
-				, new DocumentReplacement("C_PROFORMA_DATE", proformaDate)
-				, new DocumentReplacement("C_REMITTANCE_DATE", remittanceIssueDate)
-				, new DocumentReplacement("C_DESCRIPTION", description)
-				, new DocumentReplacement("C_ISSUER_NAME", masterModel.getIssuerName())
-				, new DocumentReplacement("C_DUE_DATE", dueDate)
-				, new DocumentReplacement("C_ISSUE_PLACE", masterModel.getIssuePlace())
+				, new DocumentReplacement("C_ISSUER_BANK_NAME", nonNullRemittance("C_ISSUER_BANK_NAME", issuerBank))
+				, new DocumentReplacement("C_TRADER_BANK_NAME", nonNullRemittance("C_TRADER_BANK_NAME", tradingBankName))
+				, new DocumentReplacement("C_LC_NO", nonNullRemittance("C_LC_NO", lcNo))
+				, new DocumentReplacement("C_PROFORMA_NO", nonNullRemittance("C_PROFORMA_NO", proformaNo))
+				, new DocumentReplacement("C_LC_ISSUE_DATE", nonNullRemittance("C_LC_ISSUE_DATE", lcDate))
+				, new DocumentReplacement("C_PROFORMA_DATE", nonNullRemittance("C_PROFORMA_DATE", proformaDate))
+				, new DocumentReplacement("C_REMITTANCE_DATE", nonNullRemittance("C_REMITTANCE_DATE", remittanceIssueDate))
+				, new DocumentReplacement("C_DESCRIPTION", nonNullRemittance("C_DESCRIPTION", description))
+				, new DocumentReplacement("C_ISSUER_NAME", nonNullRemittance("C_ISSUER_NAME", masterModel.getIssuerName()))
+				, new DocumentReplacement("C_DUE_DATE", nonNullRemittance("C_DUE_DATE", dueDate))
+				, new DocumentReplacement("C_ISSUE_PLACE", nonNullRemittance("C_ISSUE_PLACE", masterModel.getIssuePlace()))
 
 		));
 	}
@@ -498,6 +544,12 @@ public class ExportDocServiceImpl implements ExportDocService {
 	private void replaceTextInRun(XWPFRun run, String searchKey, String replaceValue) {
 		String text = run.getText(0);
 		if (text != null && text.contains(searchKey)) {
+			if (replaceValue == null) {
+				// Safety net: should not happen since replacements are guarded,
+				// but if it does, do not let the whole PDF fail.
+				log.warn("Unexpected null replacement value for key '{}'; falling back to empty string", searchKey);
+				replaceValue = EMPTY_STRING;
+			}
 			run.setText(text.replace(searchKey, replaceValue), 0);
 		}
 	}

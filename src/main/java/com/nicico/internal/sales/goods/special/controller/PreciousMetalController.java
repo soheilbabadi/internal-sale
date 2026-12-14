@@ -6,6 +6,7 @@ import com.nicico.copper.common.dto.search.SearchDTO;
 import com.nicico.internal.sales.goods.dto.GoodsDTO;
 import com.nicico.internal.sales.goods.service.GoodsService;
 import com.nicico.internal.sales.goods.special.dto.PreciousMetalDto;
+import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.bouncycastle.util.Arrays;
@@ -26,6 +27,8 @@ import java.util.List;
 public class PreciousMetalController {
 
 	private final GoodsService goodsService;
+	private final PreciousMetalRepository preciousMetalRepository;
+
 
 	@Operation(summary = "جستجوی فلز گرانبها")
 	@PostMapping("/search")
@@ -47,7 +50,7 @@ public class PreciousMetalController {
 	@PreAuthorize("@secUtil.hasAuthority('D_INS_GOODS')")
 	@DeleteMapping("/remove/{id}")
 	public ResponseEntity<HttpStatus> delete(@PathVariable Long id) {
-		goodsService.delete(id);
+		preciousMetalRepository.deleteById(id);
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 

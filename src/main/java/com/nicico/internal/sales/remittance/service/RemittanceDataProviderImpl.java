@@ -166,7 +166,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 		masterModel.setProformaNo(proformaData.getProformaNo());
 		masterModel.setProformaDate(proformaData.getProformaDate());
 		masterModel.setContractNo(String.valueOf(proformaMaster.getContractNo()));
-		masterModel.setDelayPenalty(proformaData.isDelayPenalty());
+		masterModel.setIsDelayPenalty(proformaData.getIsDelayPenalty());
 		masterModel.setSellerBrokerName(proformaData.getSellerBrokerName());
 		masterModel.setBuyerBrokerName(proformaData.getBuyerBrokerName());
 		masterModel.setTradingBankId(proformaData.getTradingBankId());

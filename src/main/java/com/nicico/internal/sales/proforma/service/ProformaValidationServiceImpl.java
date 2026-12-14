@@ -72,6 +72,7 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private static final String MSG_LC_EXISTS_NO_CANCEL = "برای این پیش فاکتور اعتبار اسنادی صادر شده است";
 	private static final String MSG_CONTACT_ADDRESS_REQUIRED = "آدرس مشتری الزامی است";
 	private static final String MSG_CONTACT_MOBILE_REQUIRED = "شماره موبایل مشتری الزامی است";
+	private static final String MSG_CONTACT_PHONE_REQUIRED = "شماره تلفن مشتری الزامی است";
 	private static final String MSG_CONTACT_EMAIL_REQUIRED = "ایمیل مشتری الزامی است";
 	private static final String MSG_GENERAL_NO_REVERSAL = "امکان ابطال این پیش فاکتور وجود ندارد";
 
@@ -367,7 +368,8 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 		return errors;
 	}
 
-	private List<String> validateCustomer(String paymentCode) {
+	@Override
+	public List<String> validateCustomer(String paymentCode) {
 		var imeTradeOpt = imeTradeRepository.findFirstByPaymentCodeOrderByIdDesc(paymentCode);
 		if (imeTradeOpt.isEmpty()) {
 			return List.of(MSG_TRADE_NOT_FOUND);
@@ -399,6 +401,9 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 			errors.add(MSG_REGISTER_NUMBER_REQUIRED);
 		}
 
+		if (customer.getPhone() == null || customer.getPhone().isBlank()) {
+			errors.add(MSG_CONTACT_PHONE_REQUIRED);
+		}
 		try {
 			pMSCustomerService.findByEconomicCodeOrRegisterNumber(customer.getEconomicCode(), customer.getRegisterNumber());
 			return List.of();

@@ -25,61 +25,61 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @Subselect("""
 		
 		 		        SELECT
-		            trade.ID,
-		            trade.BROKER_BUY_WAGE,
-		            trade.BROKER_SELL_WAGE,
-		            trade.BUYER_BROKER_CODE,
-		            trade.BUYER_NAME,
-		            trade.BUYER_NATIONAL_CODE,
-		            trade.COMMODITY_CODE,
-		            trade.CONTRACT_DATE,
-		            trade.CONTRACT_DETAIL_NO,
-		            trade.CONTRACT_NO || LPAD(trade.CONTRACT_DETAIL_NO, 3, '0')  AS CONTRACT_NO,
-		            trade.CONTRACT_TYPE_CODE,
-		            trade.CURRENCY_CODE,
-		            trade.DELIVERY_DATE,
-		            trade.DELIVERY_PLACE_DESC,
-		            trade.IME_BUY_WAGE,
-		            trade.IME_SELL_WAGE,
-		            trade.IS_CANCELED,
-		            trade.IS_DELAY_PENALTY,
-		            trade.LISTING_FEE,
-		            trade.MANFACTURER_NAME,
-		            trade.MEASURE_UNIT_CODE,
-		            trade.OFFER_CODE,
-		            trade.PAYMENT_CODE,
-		            trade.SELLER_BROKER_CODE,
-		            trade.SEO_BUY_WAGE,
-		            trade.SEO_SELL_WAGE,
-		            trade.SETTLEMENT_DATE,
-		            trade.SETTLEMENT_DATE        AS real_settelment_date,
-		            trade.SETTLEMENT_DEADLINE,
-		            trade.SETTLEMENT_TYPE,
-		            trade.SETTLEMENT_TYPE_DESC,
-		            trade.SUPPLIER_CODE,
-		            trade.TOTAL_PRICE,
-		            trade.UNIT_COUNT,
-		            trade.UNIT_PRICE,
-		            trade.BUYER_CODE,
-		            trade.BUYER_CUSTOMER_TYPE,
-		            trade.BUYER_ID,
-		            trade.RESPONSE_DATE,
-		            trade.MESSAGE_TEXT,
+		            tit.ID,
+		            tit.BROKER_BUY_WAGE,
+		            tit.BROKER_SELL_WAGE,
+		            tit.BUYER_BROKER_CODE,
+		            tit.BUYER_NAME,
+		            tit.BUYER_NATIONAL_CODE,
+		            tit.COMMODITY_CODE,
+		            tit.CONTRACT_DATE,
+		            tit.CONTRACT_DETAIL_NO,
+		            tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')  AS CONTRACT_NO,
+		            tit.CONTRACT_TYPE_CODE,
+		            tit.CURRENCY_CODE,
+		            tit.DELIVERY_DATE,
+		            tit.DELIVERY_PLACE_DESC,
+		            tit.IME_BUY_WAGE,
+		            tit.IME_SELL_WAGE,
+		            tit.IS_CANCELED,
+		            tit.IS_DELAY_PENALTY,
+		            tit.LISTING_FEE,
+		            tit.MANFACTURER_NAME,
+		            tit.MEASURE_UNIT_CODE,
+		            tit.OFFER_CODE,
+		            tit.PAYMENT_CODE,
+		            tit.SELLER_BROKER_CODE,
+		            tit.SEO_BUY_WAGE,
+		            tit.SEO_SELL_WAGE,
+		            tit.SETTLEMENT_DATE,
+		            tit.SETTLEMENT_DATE        AS real_settelment_date,
+		            tit.SETTLEMENT_DEADLINE,
+		            tit.SETTLEMENT_TYPE,
+		            tit.SETTLEMENT_TYPE_DESC,
+		            tit.SUPPLIER_CODE,
+		            tit.TOTAL_PRICE,
+		            tit.UNIT_COUNT,
+		            tit.UNIT_PRICE,
+		            tit.BUYER_CODE,
+		            tit.BUYER_CUSTOMER_TYPE,
+		            tit.BUYER_ID,
+		            tit.RESPONSE_DATE,
+		            tit.MESSAGE_TEXT,
 		            commodity.persian_name       AS commodity_persian_name,
 		            seller_broker.persian_name   AS seller_broker_persian_name,
 		            commodity.SYMBOL             AS commodity_symbol,
 		            buyer_broker.persian_name    AS buyer_broker_persian_name,
 		            offer.DESCRIPTION            AS offer_description
 		
-		        FROM TBL_IME_TRADE trade
+		        FROM TBL_IME_TRADE tit
 		        INNER JOIN TBL_IME_PS_COMMODITIES commodity
-		               ON trade.commodity_code = commodity.id
+		               ON tit.commodity_code = commodity.id
 		        LEFT JOIN TBL_IME_PS_BROKERS seller_broker
-		               ON trade.seller_broker_code = seller_broker.id
+		               ON tit.seller_broker_code = seller_broker.id
 		        LEFT JOIN TBL_IME_PS_BROKERS buyer_broker
-		               ON trade.buyer_broker_code = buyer_broker.id
-		        LEFT JOIN TBL_IME_PS_OFFERS offer ON trade.offer_code = offer.id
-		 		WHERE trade.CURRENCY_CODE=1
+		               ON tit.buyer_broker_code = buyer_broker.id
+		        LEFT JOIN TBL_IME_PS_OFFERS offer ON tit.offer_code = offer.id
+		 		WHERE tit.CURRENCY_CODE=1
 		""")
 public class IMETradeModel implements Serializable {
 	@Serial

@@ -43,7 +43,7 @@ public class IssuingServiceImpl implements IssuingBankService {
 			issuingBankModel.setId(null);
 		}
 		BaseBankModel baseBankModel = baseBankRepository
-				.findById(Long.valueOf(dto.getBankCode()))
+				.findFirstByBankCode(dto.getBankCode())
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(
 						MSG_PROFORMA_LC_ISSUE_NOT_FOUND));
 

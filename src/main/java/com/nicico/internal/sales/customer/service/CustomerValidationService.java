@@ -9,7 +9,7 @@ public interface CustomerValidationService {
 
 	List<String> validateCreateCustomer(CustomerDTO.Create requestDto);
 
-	List<String> validateUpdateCustomer(CustomerDTO.Create requestDto);
+	List<String> validateUpdateCustomer(Long id, CustomerDTO.Create requestDto);
 
 	List<String> validateCreateCustomerContact(CustomerContactDto.Create requestDto);
 

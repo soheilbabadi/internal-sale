@@ -7,6 +7,7 @@ import org.springframework.beans.factory.BeanCreationNotAllowedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
@@ -46,16 +47,16 @@ public class FgostarExceptionHandlerControllerAdvice {
 		String message = ex.getConstraintViolations().stream()
 				.map(ConstraintViolation::getMessage)
 				.collect(Collectors.joining(", "));
-		return build(HttpStatus.UNPROCESSABLE_ENTITY, message, request);
+		return build(HttpStatus.NOT_ACCEPTABLE, message, request);
 	}
 
 	@ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
 	public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
-			org.springframework.web.bind.MethodArgumentNotValidException ex, HttpServletRequest request) {
+			MethodArgumentNotValidException ex, HttpServletRequest request) {
 		String message = ex.getBindingResult().getFieldErrors().stream()
 				.map(fe -> fe.getDefaultMessage() != null ? fe.getDefaultMessage() : fe.getField() + " نامعتبر است")
 				.collect(Collectors.joining(", "));
-		return build(HttpStatus.BAD_REQUEST, message, request);
+		return build(HttpStatus.NOT_ACCEPTABLE, message, request);
 	}
 
 	@ExceptionHandler(TransactionalException.class)

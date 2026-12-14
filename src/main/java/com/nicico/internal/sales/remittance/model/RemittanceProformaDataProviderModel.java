@@ -85,7 +85,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		          til.ID                                                      AS N_LC_ID,
 		          COALESCE(til.C_LC_NO,              '-')                     AS C_LC_NO,
 		          COALESCE(til.D_LC_DATE,            TIMESTAMP '1970-01-01 00:00:00') AS D_LC_DATE,
-		          tis.IS_DELAY_PENALTY
+		          tit.IS_DELAY_PENALTY
 		      FROM TBL_IME_SETTLEMENT tis
 		          INNER JOIN TBL_IME_TRADE tit
 		              ON tis.PAYMENT_CODE = tit.PAYMENT_CODE
@@ -166,7 +166,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		          til.ID                                                      AS N_LC_ID,
 		          COALESCE(til.C_SEPAM_CODE,        '-')                      AS C_LC_NO,
 		          COALESCE(til.D_ISSUE_DATE,        TIMESTAMP '1970-01-01 00:00:00') AS D_LC_DATE,
-		          tis.IS_DELAY_PENALTY
+		          tit.IS_DELAY_PENALTY
 		      FROM TBL_IME_SETTLEMENT tis
 		          INNER JOIN TBL_IME_TRADE tit
 		              ON tis.PAYMENT_CODE = tit.PAYMENT_CODE
@@ -249,7 +249,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		          til.ID                                                      AS N_LC_ID,
 		          COALESCE(til.C_SEPAM_CODE,        '-')                      AS C_LC_NO,
 		          COALESCE(til.D_ISSUE_DATE,        TIMESTAMP '1970-01-01 00:00:00') AS D_LC_DATE,
-		          tis.IS_DELAY_PENALTY
+		          tit.IS_DELAY_PENALTY
 		      FROM TBL_IME_SETTLEMENT tis
 		          INNER JOIN TBL_IME_TRADE tit
 		              ON tis.PAYMENT_CODE = tit.PAYMENT_CODE
@@ -338,7 +338,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		          til.ID                                                      AS N_LC_ID,
 		          '-'                                                         AS C_LC_NO,
 		          COALESCE(til.D_ISSUE_DATE, TIMESTAMP '1970-01-01 00:00:00') AS D_LC_DATE,
-		          tis.IS_DELAY_PENALTY
+		          tit.IS_DELAY_PENALTY
 		      FROM TBL_IME_SETTLEMENT tis
 		          INNER JOIN TBL_IME_TRADE tit
 		              ON tis.PAYMENT_CODE = tit.PAYMENT_CODE
@@ -544,7 +544,7 @@ public class RemittanceProformaDataProviderModel implements Serializable {
 
 	@Schema(description = "وضعیت جریمه تاخیر تسویه", name = "isDelayPenalty", example = "1")
 	@Column(name = "IS_DELAY_PENALTY")
-	private boolean isDelayPenalty;
+	private Boolean isDelayPenalty;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "C_WORKFLOW_APPROVE_STATUS", length = 100)
