@@ -173,6 +173,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 	private ProformaMasterModel saveProformaWithDetails(ProformaModelResponse contractDetail) {
 		ProformaMasterModel master = contractDetail.getMasterModel();
 		List<ProformaDetailModel> details = distinctDetails(contractDetail.getDetailModels());
+		syncMasterGoodNameFromDetails(master, details);
 		ProformaMasterModel savedMaster = proformaMasterRepository.saveAndFlush(master);
 		saveDetailsAndGoodItems(savedMaster, details);
 		savedMaster.setProformaDetailModelLists(details);

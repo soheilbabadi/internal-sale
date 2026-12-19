@@ -49,6 +49,8 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		    tpbb.C_PMS_BILL_ID,
 		    tpbb.D_CANCEL_DATE,
 		    tpbb.C_CANCELLATION_REASON,
+		    tpbb.C_EXTRA_BILL_FILE_ID,
+		    tpbb.C_DISPATCH_FILE_ID,
 		    tit.BUYER_NAME,
 		    tit.BUYER_NATIONAL_CODE,
 		    tit.COMMODITY_CODE,
@@ -159,6 +161,12 @@ public class ExtraBillReadyReckoningModel implements Serializable {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "C_CANCELLATION_REASON")
 	private LcCancellationReason cancellationReason;
+
+	@Column(name = "C_EXTRA_BILL_FILE_ID", length = 100)
+	private String extraBillFileId;
+
+	@Column(name = "C_DISPATCH_FILE_ID", length = 100)
+	private String dispatchAttachmentId;
 
 	@Column(name = "BUYER_NAME")
 	private String buyerName;

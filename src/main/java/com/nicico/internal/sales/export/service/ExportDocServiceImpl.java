@@ -279,6 +279,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 		try {
 
 			BigDecimal quantity = detailModel.getProformaGoodItemModels().get(0).getCreditQuantity(); // not rounded
+			
 			BigDecimal unitPrice = detailModel.getProformaGoodItemModels().get(0).getUnitPriceCredit();
 
 			if (masterModel.getProformaIssueType() == ProformaIssueType.CASH || masterModel.getProformaIssueType() == ProformaIssueType.FROM_CREDIT_FACILITIES) {
@@ -297,6 +298,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 			String contractNo = String.valueOf(masterModel.getContractNo());
 			String proformaDate = DateUtility.getJalaliDate(detailModel.getPerformaDate());
 			String storageCost = floatFormatter.format(detailModel.getStorageCost());
+			String goodName=detailModel.getProformaGoodItemModels().get(0).getGoodName();
 
 			BigDecimal extraPercent = detailModel.getExtraBillOfPercent() != null ? detailModel.getExtraBillOfPercent() : BigDecimal.ZERO;
 			extraPercent = extraPercent.setScale(2, RoundingMode.CEILING);
@@ -309,7 +311,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 					new DocumentReplacement("BUYER_ECONOMIC_CODE", nonNull(detailId, "BUYER_ECONOMIC_CODE", masterModel.getEconomicCode())),
 					new DocumentReplacement("BUYER_REGISTER_CODE", nonNull(detailId, "BUYER_REGISTER_CODE", masterModel.getNationalCode())),
 					new DocumentReplacement("CONTRACT_NO", nonNull(detailId, "CONTRACT_NO", contractNo)),
-					new DocumentReplacement("PRODUCT_NAME", nonNull(detailId, "PRODUCT_NAME", masterModel.getGoodName())),
+					new DocumentReplacement("PRODUCT_NAME", goodName ),
 					new DocumentReplacement("VALUE", formatter.format(quantity)),
 					new DocumentReplacement("UNIT_PRICE", formatter.format(ceilToInteger(unitPrice))),
 					new DocumentReplacement("VALIDITY_DAYS", nonNull(detailId, "VALIDITY_DAYS", detailModel.getDeadlineDays())),
@@ -345,8 +347,8 @@ public class ExportDocServiceImpl implements ExportDocService {
 		String dueDate = DEFAULT_PLACEHOLDER;
 		String IssueSource = masterModel.getIssueSourceType().getValue();
 		String lcNo = masterModel.getLcNo();
-		var good = goodsRepository.findById(masterModel.getGoodId())
-				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_GOOD_NOT_FOUND));
+		ProformaDetailModel detailModel=proformaDetailRepository.findAllByProformaMasterId(masterModel.getProformaMasterId()).get(0);
+		String goodName=detailModel.getProformaGoodItemModels().get(0).getGoodName();
 
 		if (masterModel.getIssueSourceType() == IssueSourceType.LETTER_OF_CREDIT_OPENING) {
 			var lc = lcRepository.findById(masterModel.getLcId()).get();
@@ -392,6 +394,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 		BigDecimal cashPercentage = masterModel.getCashPercentage().setScale(2, RoundingMode.CEILING);
 		BigDecimal creditPercentage = masterModel.getCreditPercentage().setScale(2, RoundingMode.CEILING);
 		String proformaNo = DEFAULT_PLACEHOLDER;
+
 
 		if (masterModel.getIssueSourceType() == IssueSourceType.CASH || masterModel.getIssueSourceType() == IssueSourceType.CASH_DEPOSIT_RECEIPT) {
 			remittanceQuantityCash = masterModel.getTotalQuantity();
@@ -447,7 +450,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 				, new DocumentReplacement("BUYER_REGISTER_CODE", nonNullRemittance("BUYER_REGISTER_CODE", masterModel.getNationalCode()))
 				, new DocumentReplacement("BUYER_ECONOMIC_CODE", nonNullRemittance("BUYER_ECONOMIC_CODE", masterModel.getEconomicCode()))
 				, new DocumentReplacement("C_LOADING_PORT", nonNullRemittance("C_LOADING_PORT", masterModel.getLoadingPort()))
-				, new DocumentReplacement("PRODUCT_NAME", nonNullRemittance("PRODUCT_NAME", masterModel.getGoodName()))
+				, new DocumentReplacement("PRODUCT_NAME",goodName)
 				, new DocumentReplacement("CONTRACT_DATE", nonNullRemittance("CONTRACT_DATE", DateUtility.getJalaliDate(masterModel.getContractDate())))
 				, new DocumentReplacement("CONTRACT_NO", nonNullRemittance("CONTRACT_NO", masterModel.getContractNo()))
 				, new DocumentReplacement("C_SELLER_BROKER_NAME", nonNullRemittance("C_SELLER_BROKER_NAME", masterModel.getSellerBrokerName()))

@@ -100,6 +100,7 @@ public class PreciousMetalGaamBoundServiceImp implements PreciousMetalGaamBoundS
 		masterModel.setContractNo(requestDto.getContractNo());
 		List<ProformaDetailModel> detailList = distinctDetails(contractDetail.getDetailModels());
 		masterModel.setProformaDetailModelLists(detailList);
+		syncMasterGoodNameFromDetails(masterModel, detailList);
 		masterModel = proformaMasterRepository.saveAndFlush(masterModel);
 		saveDetailAndGoodItems(masterModel.getId(), detailList, detailList.stream().flatMap(d -> d.getProformaGoodItemModels().stream()).toList());
 		log.info("Proforma master created successfully with id: {}", masterModel.getId());

@@ -100,6 +100,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 		// حذف تکراری ها و تنظیم لیست جزئیات
 		List<ProformaDetailModel> detailList = distinctDetails(contractDetail.getDetailModels());
 		masterModel.setProformaDetailModelLists(detailList);
+		syncMasterGoodNameFromDetails(masterModel, detailList);
 
 		// ذخیره Master
 		masterModel = proformaMasterRepository.saveAndFlush(masterModel);

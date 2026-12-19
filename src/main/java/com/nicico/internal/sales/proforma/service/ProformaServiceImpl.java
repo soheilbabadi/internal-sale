@@ -114,11 +114,13 @@ public class ProformaServiceImpl implements ProformaService {
 		// تنظیم روابط با Helper
 		setupFullRelationships(ProformaMasterModel, contractDetail.getDetailModels());
 
+		List<ProformaDetailModel> detailModels = distinctDetails(contractDetail.getDetailModels());
+		syncMasterGoodNameFromDetails(ProformaMasterModel, detailModels);
+
 		// ذخیره Master
 		proformaMasterRepository.saveAndFlush(ProformaMasterModel);
 
 		Long masterId = ProformaMasterModel.getId();
-		List<ProformaDetailModel> detailModels = distinctDetails(contractDetail.getDetailModels());
 
 		// ذخیره Detail و GoodItem ها
 		saveDetailAndGoodItems(detailModels, masterId);
@@ -282,6 +284,7 @@ public class ProformaServiceImpl implements ProformaService {
 
 		// دریافت جزئیات برگشت
 		ProformaModelResponse responseModel = proformaContractService.getContractDetailReversal(requestDto);
+		syncMasterGoodNameFromDetails(responseModel.getMasterModel(), responseModel.getDetailModels());
 		ProformaMasterModel model = proformaMasterRepository.saveAndFlush(responseModel.getMasterModel());
 
 		Long id = model.getId();

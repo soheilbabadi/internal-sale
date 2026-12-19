@@ -602,6 +602,26 @@ public final class ProformaModelHelper {
 		);
 	}
 
+	/**
+	 * Synchronizes the master's good name with the good name of the first good item,
+	 * using the same item selection as {@link #buildProformaResponse}. This keeps
+	 * {@code T_INS_PERFORMA_MASTER.C_GOOD_NAME} identical to
+	 * {@code T_INS_PERFORMA_GOOD_ITEM.C_GOOD_NAME}.
+	 */
+	public static void syncMasterGoodNameFromDetails(
+			ProformaMasterModel master,
+			List<ProformaDetailModel> detailModels) {
+		if (master == null || detailModels == null || detailModels.isEmpty()) {
+			return;
+		}
+		ProformaDetailModel firstDetail = detailModels.get(0);
+		if (firstDetail == null || firstDetail.getProformaGoodItemModels() == null
+				|| firstDetail.getProformaGoodItemModels().isEmpty()) {
+			return;
+		}
+		master.setGoodName(firstDetail.getProformaGoodItemModels().get(0).getGoodName());
+	}
+
 	// ==================== FILTER METHODS ====================
 
 	public static List<ProformaDetailModel> filterDetailsByStatus(

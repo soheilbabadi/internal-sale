@@ -89,9 +89,10 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 		masterModel.setContractNo(requestDto.getContractNo());
 
 		setupFullRelationships(masterModel, contractDetail.getDetailModels());
+		List<ProformaDetailModel> detailModels = distinctDetails(contractDetail.getDetailModels());
+		syncMasterGoodNameFromDetails(masterModel, detailModels);
 		proformaMasterRepository.save(masterModel);
 		Long masterId = masterModel.getId();
-		List<ProformaDetailModel> detailModels = distinctDetails(contractDetail.getDetailModels());
 		saveDetailAndGoodItems(detailModels, masterId);
 		masterModel.setProformaDetailModelLists(detailModels);
 		return masterModel;
