@@ -37,6 +37,10 @@ public class PricingFormulaModel extends BaseClassModel {
 	@Column(name = "c_spel_expression", length = 4000)
 	private String spelExpression;
 
+	@Schema(description = "شرط اجرای فرمول (عبارت SpEL بولی - اختیاری)")
+	@Column(name = "c_condition_expression", length = 2000)
+	private String conditionExpression;
+
 	@Schema(description = "وضعیت فعال")
 	@Column(name = "b_active")
 	private Boolean active = true;

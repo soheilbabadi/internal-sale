@@ -58,7 +58,7 @@ pms:
   pre-factor:
     default-pms-user: jafari-h
   remittance:
-    title-base: " تست محیط test-uat ارسالی سامانه فروش: مقدار "
+    title-base: " تست محیط test-uat ارسالی سامانه فروش: "
 rabbitmq:
   config:
     pms:

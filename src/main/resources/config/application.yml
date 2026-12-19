@@ -124,7 +124,7 @@ pms:
     default-pms-user: jafari-h
   remittance:
     url: https://sale.nicico.ir:8082/havaleh
-    title-base: "مقدار "
+    title-base: ""
   bank:
     url: https://sale.nicico.ir:8082/api/v1/bank
   customer:

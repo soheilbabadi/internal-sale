@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- 1. افزودن فیلد conditionExpression به جدول T_INS_PRICE_FORMULA -->
+    <changeSet id="20261214-01-add-condition-expression-to-price-formula" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_PRICE_FORMULA"/>
+            <not>
+                <columnExists tableName="T_INS_PRICE_FORMULA" columnName="C_CONDITION_EXPRESSION"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_PRICE_FORMULA">
+            <column name="C_CONDITION_EXPRESSION" type="VARCHAR2(2000)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 2. افزودن فیلد conditionExpression به جدول ممیزی T_INS_PRICE_FORMULA_AUD -->
+    <changeSet id="20261214-02-add-condition-expression-to-price-formula-aud" author="developer">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="T_INS_PRICE_FORMULA_AUD"/>
+            <not>
+                <columnExists tableName="T_INS_PRICE_FORMULA_AUD" columnName="C_CONDITION_EXPRESSION"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="T_INS_PRICE_FORMULA_AUD">
+            <column name="C_CONDITION_EXPRESSION" type="VARCHAR2(2000)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

@@ -34,6 +34,9 @@ public class PricingFormulaDto implements Serializable {
 	@Schema(description = "فرمول محاسباتی SpEL")
 	private String spelExpression;
 
+	@Schema(description = "شرط اجرای فرمول (عبارت SpEL بولی - اختیاری)")
+	private String conditionExpression;
+
 	@Schema(description = "توضیحات فرمول")
 	private String description;
 

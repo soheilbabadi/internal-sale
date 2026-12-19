@@ -33,5 +33,6 @@
     <include relativeToChangelogFile="true" file="changelog/ins/restore_ime_item_columns.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/add_qc_item_specific_fields.xml"/>
     <include relativeToChangelogFile="true" file="changelog/ins/add_item_level_boolean_fields.xml"/>
+    <include relativeToChangelogFile="true" file="changelog/ins/add_condition_expression_to_price_formula.xml"/>
 
 </databaseChangeLog>

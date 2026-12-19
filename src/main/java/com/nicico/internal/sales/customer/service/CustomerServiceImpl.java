@@ -54,9 +54,15 @@ public class CustomerServiceImpl implements CustomerService {
 
 	@Override
 	public CustomerDTO.Info update(Long id, CustomerDTO.Create request) {
+
+
 		if (!StringUtils.hasText(request.getEconomicCode())) {
 			request.setEconomicCode(request.getNationalCode());
 		}
+		if (!StringUtils.hasText(request.getRegisterNumber())) {
+			request.setRegisterNumber(request.getNationalCode());
+		}
+
 		if (!StringUtils.hasText(request.getPhone())) {
 			request.setPhone(request.getMobile());
 		}
@@ -76,9 +82,14 @@ public class CustomerServiceImpl implements CustomerService {
 	@Override
 	public CustomerDTO.Info save(CustomerDTO.Create request) {
 
+
 		if (!StringUtils.hasText(request.getEconomicCode())) {
 			request.setEconomicCode(request.getNationalCode());
 		}
+		if (!StringUtils.hasText(request.getRegisterNumber())) {
+			request.setRegisterNumber(request.getNationalCode());
+		}
+
 		if (!StringUtils.hasText(request.getPhone())) {
 			request.setPhone(request.getMobile());
 		}
@@ -105,6 +116,8 @@ public class CustomerServiceImpl implements CustomerService {
 				var customer = new CustomerModel();
 				customer.setName(trade.getBuyerName());
 				customer.setNationalCode(trade.getBuyerNationalCode());
+				customer.setEconomicCode(trade.getBuyerNationalCode());
+				customer.setRegisterNumber(trade.getBuyerNationalCode());
 				customerRepository.save(customer);
 				log.info("Imported customer from trade: {}", customer);
 			}

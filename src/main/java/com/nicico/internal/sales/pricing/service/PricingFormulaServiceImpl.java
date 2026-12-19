@@ -55,13 +55,19 @@ public class PricingFormulaServiceImpl implements PricingFormulaService {
 	}
 
 	private void validateDateConflicts(PricingFormulaDto dto) {
-		if (dto.getTargetEntity() == null || dto.getTargetField() == null) {
+		if (isBlank(dto.getTargetEntity()) || isBlank(dto.getTargetField())) {
+			return;
+		}
+		// فرمول‌های شرطی می‌توانند در یک بازه تاریخی هم‌زمان برای یک فیلد تعریف شوند؛
+		// یکتایی تطبیق شرط در زمان اجرا بررسی می‌شود.
+		if (!isBlank(dto.getConditionExpression())) {
 			return;
 		}
 		List<PricingFormulaModel> candidates = repository.findAll().stream()
 				.filter(f -> Boolean.TRUE.equals(f.getActive()))
-				.filter(f -> dto.getTargetEntity().equalsIgnoreCase(f.getTargetEntity()))
-				.filter(f -> dto.getTargetField().equalsIgnoreCase(f.getTargetField()))
+				.filter(f -> isBlank(f.getConditionExpression()))
+				.filter(f -> dto.getTargetEntity().trim().equalsIgnoreCase(f.getTargetEntity()))
+				.filter(f -> dto.getTargetField().trim().equalsIgnoreCase(f.getTargetField()))
 				.filter(f -> dto.getId() == null || !dto.getId().equals(f.getId()))
 				.collect(Collectors.toList());
 
@@ -90,9 +96,67 @@ public class PricingFormulaServiceImpl implements PricingFormulaService {
 	@Transactional(readOnly = true)
 	@Override
 	public List<PricingFormulaDto> findActiveFormulas(String targetEntity, String targetField, java.util.Date targetDate) {
-		java.util.Date checkDate = targetDate != null ? targetDate : new java.util.Date();
+		java.util.Date checkDate = truncateToDay(targetDate != null ? targetDate : new java.util.Date());
 		List<PricingFormulaModel> formulas = repository.findActiveFormulasByEntityFieldAndDate(targetEntity, targetField, checkDate);
 		return formulas.stream().map(this::mapModelToDto).collect(Collectors.toList());
+	}
+
+	@Transactional(readOnly = true)
+	@Override
+	public List<PricingFormulaDto> findReadyFormulas(java.util.Date targetDate) {
+		java.util.Date checkDate = truncateToDay(targetDate != null ? targetDate : new java.util.Date());
+		List<PricingFormulaModel> formulas = repository.findActiveReadyFormulas(checkDate);
+		return formulas.stream().map(this::mapModelToDto).collect(Collectors.toList());
+	}
+
+	private java.util.Date truncateToDay(java.util.Date date) {
+		java.util.Calendar cal = java.util.Calendar.getInstance();
+		cal.setTime(date);
+		cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+		cal.set(java.util.Calendar.MINUTE, 0);
+		cal.set(java.util.Calendar.SECOND, 0);
+		cal.set(java.util.Calendar.MILLISECOND, 0);
+		return cal.getTime();
+	}
+
+	@Override
+	public Map<String, String> resolveFieldFormulas(List<PricingFormulaDto> formulas, PricingContext context) {
+		Map<String, String> resolved = new LinkedHashMap<>();
+		if (formulas == null || formulas.isEmpty()) {
+			return resolved;
+		}
+		Map<String, List<PricingFormulaDto>> byField = formulas.stream()
+				.filter(f -> !isBlank(f.getTargetField()) && !isBlank(f.getSpelExpression()))
+				.collect(Collectors.groupingBy(PricingFormulaDto::getTargetField, LinkedHashMap::new, Collectors.toList()));
+
+		for (Map.Entry<String, List<PricingFormulaDto>> entry : byField.entrySet()) {
+			String field = entry.getKey();
+			List<PricingFormulaDto> matched = new ArrayList<>();
+			for (PricingFormulaDto candidate : entry.getValue()) {
+				if (spelPricingEngine.evaluateCondition(candidate.getConditionExpression(), context)) {
+					matched.add(candidate);
+				}
+			}
+			if (matched.size() > 1) {
+				String codes = matched.stream().map(PricingFormulaDto::getCode).collect(Collectors.joining(", "));
+				throw new InternalSaleCustomException.ValidationException(
+						"تداخل شرط در فرمول‌ها",
+						Collections.singletonList("برای فیلد [" + field + "] بیش از یک فرمول با شرایط فعلی تطبیق پیدا کرد: " + codes)
+				);
+			}
+			if (matched.size() == 1) {
+				resolved.put(field, matched.get(0).getSpelExpression());
+			}
+		}
+		return resolved;
+	}
+
+	private boolean isBlank(String value) {
+		return value == null || value.isBlank();
+	}
+
+	private String normalizeBlankToNull(String value) {
+		return isBlank(value) ? null : value.trim();
 	}
 
 	@Transactional(readOnly = true)
@@ -194,7 +258,10 @@ public class PricingFormulaServiceImpl implements PricingFormulaService {
 						case "discount" -> context.setDiscount(bd);
 						case "smeltingCost" -> context.setSmeltingCost(bd);
 						case "refiningCost" -> context.setRefiningCost(bd);
+						default -> context.getItemData().put(key, bd);
 					}
+				} else if (val != null) {
+					context.getItemData().put(key, val);
 				}
 			});
 		}
@@ -286,9 +353,10 @@ public class PricingFormulaServiceImpl implements PricingFormulaService {
 		model.setCode(dto.getCode());
 		model.setName(dto.getName());
 		model.setSpelExpression(dto.getSpelExpression());
+		model.setConditionExpression(normalizeBlankToNull(dto.getConditionExpression()));
 		model.setDescription(dto.getDescription());
-		model.setTargetEntity(dto.getTargetEntity());
-		model.setTargetField(dto.getTargetField());
+		model.setTargetEntity(normalizeBlankToNull(dto.getTargetEntity()));
+		model.setTargetField(normalizeBlankToNull(dto.getTargetField()));
 		model.setStartDate(dto.getStartDate());
 		model.setEndDate(dto.getEndDate());
 		if (dto.getActive() != null) {
@@ -302,6 +370,7 @@ public class PricingFormulaServiceImpl implements PricingFormulaService {
 				.setCode(model.getCode())
 				.setName(model.getName())
 				.setSpelExpression(model.getSpelExpression())
+				.setConditionExpression(model.getConditionExpression())
 				.setDescription(model.getDescription())
 				.setActive(model.getActive())
 				.setTargetEntity(model.getTargetEntity())

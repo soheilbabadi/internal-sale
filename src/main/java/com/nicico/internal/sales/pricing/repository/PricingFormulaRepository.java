@@ -28,4 +28,12 @@ public interface PricingFormulaRepository extends JpaRepository<PricingFormulaMo
 			@Param("targetEntity") String targetEntity,
 			@Param("targetField") String targetField,
 			@Param("targetDate") Date targetDate);
+
+	@Query("SELECT f FROM PricingFormulaModel f " +
+			"WHERE f.active = true " +
+			"AND (f.targetEntity IS NULL OR TRIM(f.targetEntity) = '') " +
+			"AND (f.targetField IS NULL OR TRIM(f.targetField) = '') " +
+			"AND (f.startDate IS NULL OR f.startDate <= :targetDate) " +
+			"AND (f.endDate IS NULL OR f.endDate >= :targetDate)")
+	List<PricingFormulaModel> findActiveReadyFormulas(@Param("targetDate") Date targetDate);
 }

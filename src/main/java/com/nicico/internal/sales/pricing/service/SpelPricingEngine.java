@@ -35,7 +35,7 @@ public class SpelPricingEngine {
 	private static final ThreadLocal<StandardEvaluationContext> currentContext = new ThreadLocal<>();
 	private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("\\b[a-zA-Z_][a-zA-Z0-9_]*\\b");
 	private static final Set<String> RESERVED_KEYWORDS = Set.of(
-			"and", "or", "not", "eq", "ne", "lt", "gt", "le", "ge", "div", "mod", "true", "false", "null", "instanceof", "new", "round", "formula"
+			"and", "or", "not", "eq", "ne", "lt", "gt", "le", "ge", "div", "mod", "true", "false", "null", "instanceof", "new", "round", "roundup", "formula"
 	);
 	private final ExpressionParser parser = new SpelExpressionParser();
 	private final Map<String, Expression> expressionCache = new ConcurrentHashMap<>();
@@ -53,6 +53,10 @@ public class SpelPricingEngine {
 
 	public static BigDecimal round(BigDecimal value, int scale) {
 		return value.setScale(scale, RoundingMode.HALF_UP);
+	}
+
+	public static BigDecimal roundUp(BigDecimal value, int scale) {
+		return value.setScale(scale, RoundingMode.UP);
 	}
 
 	public static BigDecimal evaluateFormulaByCode(String code) {
@@ -148,6 +152,8 @@ public class SpelPricingEngine {
 
 			evalContext.registerFunction("round",
 					SpelPricingEngine.class.getDeclaredMethod("round", BigDecimal.class, int.class));
+			evalContext.registerFunction("roundUp",
+					SpelPricingEngine.class.getDeclaredMethod("roundUp", BigDecimal.class, int.class));
 			evalContext.registerFunction("formula",
 					SpelPricingEngine.class.getDeclaredMethod("evaluateFormulaByCode", String.class));
 			evalContext.setVariable("pricingEngine", this);
@@ -172,6 +178,34 @@ public class SpelPricingEngine {
 		} catch (Exception e) {
 			log.error("خطا در محاسبه فرمول: {}", expression.getExpressionString(), e);
 			throw new InternalSaleCustomException.ValidationException(MSG_PRICING_ERROR, new ArrayList<>(Collections.singleton(e.getMessage())));
+		}
+	}
+
+	/**
+	 * ارزیابی شرط بولی فرمول در کانتکست فعلی. در صورت خالی بودن شرط، true برمی‌گرداند.
+	 */
+	public boolean evaluateCondition(String conditionExpression, PricingContext context) {
+		if (conditionExpression == null || conditionExpression.isBlank()) {
+			return true;
+		}
+		try {
+			Map<String, Object> varMap = new HashMap<>();
+			if (context != null) {
+				context.toVariableMap().forEach((k, v) -> {
+					if (v != null) {
+						varMap.put(k, v instanceof Number ? ((Number) v).doubleValue() : v);
+					}
+				});
+			}
+			StandardEvaluationContext evalContext = new StandardEvaluationContext(varMap);
+			evalContext.addPropertyAccessor(new MapAccessor());
+			evalContext.setVariables(varMap);
+			Expression expression = parser.parseExpression(conditionExpression);
+			Object result = expression.getValue(evalContext);
+			return Boolean.TRUE.equals(result);
+		} catch (Exception e) {
+			log.warn("خطا در ارزیابی شرط فرمول [{}]: {}", conditionExpression, e.getMessage());
+			return false;
 		}
 	}
 

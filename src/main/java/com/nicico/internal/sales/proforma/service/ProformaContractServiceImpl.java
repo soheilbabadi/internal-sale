@@ -52,6 +52,14 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 	private static final String SETTLEMENT_TYPE_DEFAULT = SettlementType.UNKNOWN.name();
 	private static final BigDecimal EXTRA_BILL_PERCENT_DEFAULT = BigDecimal.ZERO;
 
+	private static final String MSG_REGISTER_NUMBER_REQUIRED = "شماره ثبت (registerNumber) مشتری الزامی است";
+	private static final String MSG_CONTACT_ADDRESS_REQUIRED = "آدرس مشتری الزامی است";
+	private static final String MSG_CONTACT_MOBILE_REQUIRED = "شماره موبایل مشتری الزامی است";
+	private static final String MSG_CONTACT_EMAIL_REQUIRED = "ایمیل مشتری الزامی است";
+	private static final String MSG_ECONOMIC_CODE_REQUIRED = "اقتصاد کد (economicCode) مشتری الزامی است";
+	private static final String MSG_CONTACT_PHONE_REQUIRED = "شماره تلفن مشتری الزامی است";
+	private static final String MSG_INVALID_DATA = "اطلاعات مشتری نادرست است";
+
 	private final IMETradeRepository imeTradeRepository;
 	private final GoodsRepository goodsRepository;
 	private final VatRepository vatRepository;
@@ -622,11 +630,42 @@ public class ProformaContractServiceImpl implements ProformaContractService {
 
 	@Override
 	public CustomerModel getCustomerModel(String nationalCode) {
-		return customerRepository.findByNationalCode(nationalCode)
+		List<String> errors = new ArrayList<>();
+		CustomerModel customer = customerRepository.findByNationalCode(nationalCode)
 				.orElseThrow(() -> {
 					List<String> err = List.of(MSG_CUSTOMER_NOT_FOUND);
 					return new InternalSaleCustomException.ValidationException(MSG_PROFORMA_VALIDATION_ERROR, err);
 				});
+
+
+		if (customer.getAddress() == null || customer.getAddress().isBlank()) {
+			errors.add(MSG_CONTACT_ADDRESS_REQUIRED);
+		}
+		if (customer.getMobile() == null || customer.getMobile().isBlank()) {
+			errors.add(MSG_CONTACT_MOBILE_REQUIRED);
+		}
+		if (customer.getEmail() == null || customer.getEmail().isBlank()) {
+			errors.add(MSG_CONTACT_EMAIL_REQUIRED);
+		}
+
+		if (customer.getEconomicCode() == null || customer.getEconomicCode().isBlank()) {
+			errors.add(MSG_ECONOMIC_CODE_REQUIRED);
+
+		}
+		if (customer.getRegisterNumber() == null || customer.getRegisterNumber().isBlank()) {
+			errors.add(MSG_REGISTER_NUMBER_REQUIRED);
+		}
+
+		if (customer.getPhone() == null || customer.getPhone().isBlank()) {
+			errors.add(MSG_CONTACT_PHONE_REQUIRED);
+		}
+
+		if (!errors.isEmpty()) {
+			throw new InternalSaleCustomException.ValidationException(MSG_INVALID_DATA, errors);
+		}
+
+		return customer;
+
 	}
 
 	@Override

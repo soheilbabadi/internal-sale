@@ -375,6 +375,13 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 		itemMap.put("agPct", itemDto.getAgPct() != null ? itemDto.getAgPct() : BigDecimal.ZERO);
 		itemMap.put("sePct", itemDto.getSePct() != null ? itemDto.getSePct() : BigDecimal.ZERO);
 		itemMap.put("fractionDeduction", itemDto.getFractionDeduction() != null ? itemDto.getFractionDeduction() : BigDecimal.ZERO);
+		GoodsModel goodsForContext = master.getGoods();
+		if (goodsForContext == null && master.getGoodsId() != null && goodsRepository != null) {
+			goodsForContext = goodsRepository.findById(master.getGoodsId()).orElse(null);
+		}
+		if (goodsForContext != null && goodsForContext.getCategory() != null) {
+			itemMap.put("goodsCategory", goodsForContext.getCategory().name());
+		}
 		pricingContext.setItemData(itemMap);
 
 		// 4. اجرای محاسبه فرمول‌های فیلدهای انتیتی QC_ANALYSIS_ITEM بر اساس تاریخ مرجع نامه

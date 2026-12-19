@@ -158,7 +158,8 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		PMSRemittanceDTO.Create create = pmsRemittanceMapper.toCreateDTO(pmsRemittanceDTO, pmsProperties.getPreFactor().getUser(), pmsProperties.getPreFactor().getPass(), username);
 		create.setFinalDate(DateUtility.getJalaliDate(remittance.getValidityDate()));
 		if (Objects.nonNull(remittance.getValidityDate()))
-			create.setValidUntil(DateUtility.getJalaliDate(remittance.getValidityDate()));
+//			create.setValidUntil(DateUtility.getJalaliDate(remittance.getValidityDate()));
+			create.setValidUntil(null);
 		if (Objects.nonNull(remittance.getLotNumber()) && !remittance.getLotNumber().isEmpty()) {
 			create.setLotNumber(remittance.getLotNumber());
 		}
@@ -276,7 +277,9 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		create.setId(remittance.getPmsId());
 		create.setFinalDate(DateUtility.getJalaliDate(remittance.getValidityDate()));
 		if (Objects.nonNull(remittance.getValidityDate()))
-			create.setValidUntil(DateUtility.getJalaliDate(remittance.getValidityDate()));
+//			create.setValidUntil(DateUtility.getJalaliDate(remittance.getValidityDate()));
+			create.setValidUntil(null);
+
 		if (Objects.nonNull(remittance.getLotNumber()) && !remittance.getLotNumber().isEmpty()) {
 			create.setLotNumber(remittance.getLotNumber());
 		}

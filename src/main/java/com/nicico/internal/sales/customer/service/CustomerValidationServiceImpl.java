@@ -19,10 +19,10 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 
 	private static final String MSG_NAME_REQUIRED = "نام مشتری الزامی است";
 	private static final String MSG_NATIONAL_CODE_REQUIRED = "شناسه ملی الزامی است";
-	private static final String MSG_NATIONAL_CODE_INVALID = "شناسه ملی باید 12 رقم باشد";
+	private static final String MSG_NATIONAL_CODE_INVALID = "شناسه ملی باید 11 رقم باشد";
 	private static final String MSG_CUSTOMER_EXISTS = "این مشتری قبلا ثبت شده است";
-	private static final String MSG_ECONOMIC_CODE_REQUIRED = "کد اقتصادی (economicCode) مشتری الزامی است";
-	private static final String MSG_ECONOMIC_CODE_INVALID = "کد اقتصادی باید 12 رقم باشد";
+
+
 	private static final String MSG_REGISTER_NUMBER_REQUIRED = "شماره ثبت (registerNumber) مشتری الزامی است";
 	private static final String MSG_CONTACT_ADDRESS_REQUIRED = "آدرس مشتری الزامی است";
 	private static final String MSG_CONTACT_MOBILE_REQUIRED = "شماره موبایل مشتری الزامی است";
@@ -30,9 +30,8 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 	private static final String MSG_INVALID_DATA = "اطلاعات مشتری نادرست است";
 
 	// Customer validation format messages
-	private static final String MSG_PHONE_INVALID = "شماره تلفن باید فقط شامل رقم و بین ۸ تا ۱۱ رقم باشد";
+
 	private static final String MSG_POSTCODE_INVALID = "کد پستی باید ده رقم باشد";
-	private static final String MSG_MOBILE_INVALID = "شماره موبایل باید با ۰۹ شروع شده و ۱۱ رقم باشد";
 	private static final String MSG_EMAIL_INVALID = "ایمیل معتبر نیست";
 
 	// Customer Contact validation messages
@@ -62,7 +61,7 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 		if (isBlank(requestDto.getNationalCode())) {
 			errors.add(MSG_NATIONAL_CODE_REQUIRED);
 		} else {
-			if (!requestDto.getNationalCode().matches("\\d{12}")) {
+			if (!requestDto.getNationalCode().matches("\\d{11}")) {
 				errors.add(MSG_NATIONAL_CODE_INVALID);
 			}
 			if (customerRepository.existsByNationalCode(requestDto.getNationalCode())) {
@@ -87,7 +86,7 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 		if (isBlank(requestDto.getNationalCode())) {
 			errors.add(MSG_NATIONAL_CODE_REQUIRED);
 		} else {
-			if (!requestDto.getNationalCode().matches("\\d{12}")) {
+			if (!requestDto.getNationalCode().matches("\\d{11}")) {
 				errors.add(MSG_NATIONAL_CODE_INVALID);
 			}
 			// کد ملی متعلق به مشتری دیگری نباشد (خود مشتری مستثنا است)
@@ -154,10 +153,8 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 //			errors.add(MSG_CONTACT_PHONE_REQUIRED);
 		}
 
-		if (requestDto.getEconomicCode() == null || requestDto.getEconomicCode().isBlank()) {
-			errors.add(MSG_ECONOMIC_CODE_REQUIRED);
-		} else if (!requestDto.getEconomicCode().matches("\\d{12}")) {
-			errors.add(MSG_ECONOMIC_CODE_INVALID);
+		if (isBlank(requestDto.getEconomicCode())) {
+			requestDto.setEconomicCode(requestDto.getNationalCode());
 		}
 
 		if (requestDto.getRegisterNumber() == null || requestDto.getRegisterNumber().isBlank()) {
@@ -176,8 +173,6 @@ public class CustomerValidationServiceImpl implements CustomerValidationService 
 
 		if (requestDto.getMobile() == null || requestDto.getMobile().isBlank()) {
 			errors.add(MSG_CONTACT_MOBILE_REQUIRED);
-		} else if (!requestDto.getMobile().matches("^09\\d{9}$")) {
-			errors.add(MSG_MOBILE_INVALID);
 		}
 
 		if (requestDto.getEmail() == null || requestDto.getEmail().isBlank()) {

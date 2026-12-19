@@ -141,15 +141,9 @@ public class ImeOfferingLetterService {
 		PricingContext pricingContext = buildPricingContext(master);
 
 		// واکشی فرمول‌های فعال مربوط به ردیف عرضه بورس کالا و ردیف آنالیز
-		Map<String, String> fieldFormulas = new HashMap<>();
 		List<PricingFormulaDto> activeFormulas = new ArrayList<>();
 		activeFormulas.addAll(pricingFormulaService.findActiveFormulas("IME_OFFERING_ITEM", null, master.getOfferDate()));
 		activeFormulas.addAll(pricingFormulaService.findActiveFormulas("QC_ANALYSIS_ITEM", null, master.getOfferDate()));
-		for (PricingFormulaDto f : activeFormulas) {
-			if (f.getTargetField() != null && f.getSpelExpression() != null) {
-				fieldFormulas.putIfAbsent(f.getTargetField(), f.getSpelExpression());
-			}
-		}
 
 		for (ImeOfferingLetterItemModel item : items) {
 			QCAnalysisItemModel qcItem = item.getQcAnalysisItem();
@@ -171,7 +165,8 @@ public class ImeOfferingLetterService {
 			itemAssays.put("barrelPricePerKg", item.getBarrelPricePerKg() != null ? item.getBarrelPricePerKg() : BigDecimal.ZERO);
 			pricingContext.setItemData(itemAssays);
 
-			// ارزیابی فرمول‌های قیمت روی آیتم عرضه
+			// انتخاب فرمول‌های منطبق با شرط برای هر فیلد و ارزیابی روی آیتم عرضه
+			Map<String, String> fieldFormulas = pricingFormulaService.resolveFieldFormulas(activeFormulas, pricingContext);
 			spelPricingEngine.evaluateAndApplyFormulas(item, fieldFormulas, pricingContext);
 
 			// محاسبه رند شده وزن عرضه بر اساس تن از روی وزن خشک آزمایشگاه

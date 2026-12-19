@@ -54,6 +54,13 @@ public class PricingFormulaController {
 		return ResponseEntity.ok(service.findActiveFormulas(targetEntity, targetField, date));
 	}
 
+	@GetMapping("/ready")
+	@Operation(summary = "دریافت لیست فرمول‌های آماده (بدون موجودیت و فیلد هدف)")
+	public ResponseEntity<List<PricingFormulaDto>> findReady(
+			@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date date) {
+		return ResponseEntity.ok(service.findReadyFormulas(date));
+	}
+
 	@GetMapping("/{id}")
 	@Operation(summary = "دریافت فرمول با شناسه")
 	public ResponseEntity<PricingFormulaDto> findById(@PathVariable Long id) {

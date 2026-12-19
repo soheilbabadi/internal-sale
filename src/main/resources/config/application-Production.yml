@@ -49,7 +49,7 @@ pms:
   pre-factor:
     default-pms-user: jafari-h
   remittance:
-    title-base: "  مقدار "
+    title-base: ""
 rabbitmq:
   config:
     pms:

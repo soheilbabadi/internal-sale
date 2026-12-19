@@ -1,57 +1,57 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<databaseChangeLog
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
-        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+<!--<?xml version="1.0" encoding="UTF-8"?>-->
+<!--<databaseChangeLog-->
+<!--        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"-->
+<!--        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"-->
+<!--        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog-->
+<!--        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">-->
 
 
-    <!-- ۲. افزودن ستون N_GOODS_ID به جدول T_INS_QC_ANALYSIS_MASTER به صورت اجباری (NOT NULL) و کلید خارجی -->
-    <changeSet id="20261102-03-add-mandatory-goods-id-to-qc-master" author="developer">
-        <preConditions onFail="MARK_RAN">
-            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
-            <not>
-                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_GOODS_ID"/>
-            </not>
-        </preConditions>
-        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER">
-            <column name="N_GOODS_ID" type="NUMBER(19,0)">
-                <constraints nullable="false"/>
-            </column>
-        </addColumn>
-    </changeSet>
+<!--    &lt;!&ndash; ۲. افزودن ستون N_GOODS_ID به جدول T_INS_QC_ANALYSIS_MASTER به صورت اجباری (NOT NULL) و کلید خارجی &ndash;&gt;-->
+<!--    <changeSet id="20261102-03-add-mandatory-goods-id-to-qc-master" author="developer">-->
+<!--        <preConditions onFail="MARK_RAN">-->
+<!--            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>-->
+<!--            <not>-->
+<!--                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_GOODS_ID"/>-->
+<!--            </not>-->
+<!--        </preConditions>-->
+<!--        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER">-->
+<!--            <column name="N_GOODS_ID" type="NUMBER(19,0)">-->
+<!--                <constraints nullable="false"/>-->
+<!--            </column>-->
+<!--        </addColumn>-->
+<!--    </changeSet>-->
 
-    <!-- ۳. افزودن ستون N_GOODS_ID به جدول AUDIT جدول مستر -->
-    <changeSet id="20261102-04-add-goods-id-to-qc-master-aud" author="developer">
-        <preConditions onFail="MARK_RAN">
-            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD"/>
-            <not>
-                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD" columnName="N_GOODS_ID"/>
-            </not>
-        </preConditions>
-        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER_AUD">
-            <column name="N_GOODS_ID" type="NUMBER(19,0)"/>
-        </addColumn>
-    </changeSet>
+<!--    &lt;!&ndash; ۳. افزودن ستون N_GOODS_ID به جدول AUDIT جدول مستر &ndash;&gt;-->
+<!--    <changeSet id="20261102-04-add-goods-id-to-qc-master-aud" author="developer">-->
+<!--        <preConditions onFail="MARK_RAN">-->
+<!--            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD"/>-->
+<!--            <not>-->
+<!--                <columnExists tableName="T_INS_QC_ANALYSIS_MASTER_AUD" columnName="N_GOODS_ID"/>-->
+<!--            </not>-->
+<!--        </preConditions>-->
+<!--        <addColumn tableName="T_INS_QC_ANALYSIS_MASTER_AUD">-->
+<!--            <column name="N_GOODS_ID" type="NUMBER(19,0)"/>-->
+<!--        </addColumn>-->
+<!--    </changeSet>-->
 
-    <changeSet id="20261102-04-drop-not-null-goods-id" author="developer">
-        <preConditions onFail="MARK_RAN">
-            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>
-            <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_COMMODITY_ID"/>
-            <!-- returns 1 row ONLY if the column is currently NOT NULL -->
-            <sqlCheck expectedResult="1">
-                SELECT COUNT(*)
-                FROM USER_TAB_COLUMNS
-                WHERE TABLE_NAME  = 'T_INS_QC_ANALYSIS_MASTER'
-                  AND COLUMN_NAME = 'N_COMMODITY_ID'
-                  AND NULLABLE    = 'N'
-            </sqlCheck>
-        </preConditions>
+<!--    <changeSet id="20261102-04-drop-not-null-goods-id" author="developer">-->
+<!--        <preConditions onFail="MARK_RAN">-->
+<!--            <tableExists tableName="T_INS_QC_ANALYSIS_MASTER"/>-->
+<!--            <columnExists tableName="T_INS_QC_ANALYSIS_MASTER" columnName="N_COMMODITY_ID"/>-->
+<!--            &lt;!&ndash; returns 1 row ONLY if the column is currently NOT NULL &ndash;&gt;-->
+<!--            <sqlCheck expectedResult="1">-->
+<!--                SELECT COUNT(*)-->
+<!--                FROM USER_TAB_COLUMNS-->
+<!--                WHERE TABLE_NAME  = 'T_INS_QC_ANALYSIS_MASTER'-->
+<!--                  AND COLUMN_NAME = 'N_COMMODITY_ID'-->
+<!--                  AND NULLABLE    = 'N'-->
+<!--            </sqlCheck>-->
+<!--        </preConditions>-->
 
-        <dropNotNullConstraint
-                tableName="T_INS_QC_ANALYSIS_MASTER"
-                columnName="N_COMMODITY_ID"
-                columnDataType="NUMBER(19,0)"/>
-    </changeSet>
+<!--        <dropNotNullConstraint-->
+<!--                tableName="T_INS_QC_ANALYSIS_MASTER"-->
+<!--                columnName="N_COMMODITY_ID"-->
+<!--                columnDataType="NUMBER(19,0)"/>-->
+<!--    </changeSet>-->
 
-</databaseChangeLog>
+<!--</databaseChangeLog>-->

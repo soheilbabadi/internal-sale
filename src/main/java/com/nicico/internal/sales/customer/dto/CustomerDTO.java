@@ -27,8 +27,7 @@ public class CustomerDTO {
 	private String nameEn;
 
 	@NotBlank(message = "کد ملی/شناسه ملی الزامی است")
-	@Pattern(regexp = "^\\d{12}$", message = "کد ملی/شناسه ملی باید ۱۲ رقم باشد")
-	@Size(max = 15, message = "کد ملی/شناسه ملی نمی تواند بیشتر از ۱۵ کاراکتر باشد")
+	@Pattern(regexp = "^\\d{11}$", message = "کد ملی/شناسه ملی باید 11 رقم باشد")
 	@Schema(description = "کد ملی/شناسه ملی", example = "123456789012", required = true)
 	private String nationalCode;
 
@@ -39,7 +38,6 @@ public class CustomerDTO {
 	private Long imeCustomerId;
 
 	@NotBlank(message = "شماره تلفن الزامی است")
-	@Pattern(regexp = "^\\d{8,11}$", message = "شماره تلفن باید فقط شامل رقم و بین ۸ تا ۱۱ رقم باشد")
 	@Schema(description = "شماره تلفن", example = "02112345678", required = true)
 	private String phone;
 
@@ -71,8 +69,6 @@ public class CustomerDTO {
 	private String email;
 
 	@NotBlank(message = "شماره موبایل الزامی است")
-	@Pattern(regexp = "^09\\d{9}$", message = "شماره موبایل باید با ۰۹ شروع شده و ۱۱ رقم باشد")
-	@Size(max = 11, message = "شماره موبایل باید با ۰۹ شروع شده و ۱۱ رقم باشد")
 	@Schema(description = "موبایل", example = "09123456789", required = true)
 	private String mobile;
 

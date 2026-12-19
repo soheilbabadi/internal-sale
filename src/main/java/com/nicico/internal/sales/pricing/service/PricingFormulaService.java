@@ -21,6 +21,10 @@ public interface PricingFormulaService {
 
 	List<PricingFormulaDto> findActiveFormulas(String targetEntity, String targetField, java.util.Date targetDate);
 
+	List<PricingFormulaDto> findReadyFormulas(java.util.Date targetDate);
+
+	Map<String, String> resolveFieldFormulas(List<PricingFormulaDto> formulas, PricingContext context);
+
 	void delete(Long id);
 
 	BigDecimal evaluateFormula(String formulaCode, PricingContext context);

@@ -9,7 +9,7 @@ spring:
     host: staging.icico.net.ir
     password: nicico
   liquibase:
-    enabled: true
+    enabled: false
   security:
     oauth2:
       client:
@@ -50,7 +50,7 @@ pms:
   pre-factor:
     default-pms-user: jafari-h
   remittance:
-    title-base: " تست محیط stg ارسالی سامانه فروش: مقدار "
+    title-base: " تست محیط stg ارسالی سامانه فروش: "
 rabbitmq:
   config:
     pms:

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@PreAuthorize("@secUtil.hasAuthority('C_INS_LC')")
+@PreAuthorize("@secUtil.hasAuthority('R_INS_LC')")
 @Slf4j
 @RequiredArgsConstructor
 @RestController
