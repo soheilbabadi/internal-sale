@@ -5,7 +5,6 @@ import lombok.Getter;
 @Getter
 public enum ProformaIssueType {
 	LETTER_OF_CREDIT_OPENING("گشایش اعتبار اسنادی"),
-	BANK_GUARANTEE("ضمانتنامه بانکی"),
 	CASH("نقدی"),
 	CASH_DEPOSIT_RECEIPT("فیش واریز نقدی"),
 	FROM_CREDIT_FACILITIES("از محل مطالبات"),

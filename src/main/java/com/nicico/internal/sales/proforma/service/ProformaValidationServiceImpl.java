@@ -47,10 +47,9 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private static final String MSG_WEIGHT_NOT_DEFINED = "وزن پیش فاکتور تعریف نشده است";
 	private static final String MSG_ORDER_DATE_REQUIRED = "ورود تاریخ سفارش اجباری است";
 	private static final String MSG_ISSUTYPE_NOT_DEFINED = "نوع پیش فاکتور صادره مشخص نشده است";
-	private static final String MSG_ISSUTYPE_INVALID = "نوع پیش فاکتور صادره نامعتبر است. مقادیر مجاز: LETTER_OF_CREDIT_OPENING, BANK_GUARANTEE, CASH, CASH_DEPOSIT_RECEIPT, FROM_CREDIT_FACILITIES, GAM_BONDS, EXTRA_BILL_OF_EXCHANGE";
+	private static final String MSG_ISSUTYPE_INVALID = "نوع پیش فاکتور صادره نامعتبر است. مقادیر مجاز: LETTER_OF_CREDIT_OPENING, CASH, CASH_DEPOSIT_RECEIPT, FROM_CREDIT_FACILITIES, GAM_BONDS, EXTRA_BILL_OF_EXCHANGE";
 	private static final Set<ProformaIssueType> VALID_ISSUE_TYPES = EnumSet.of(
 			ProformaIssueType.LETTER_OF_CREDIT_OPENING,
-			ProformaIssueType.BANK_GUARANTEE,
 			ProformaIssueType.CASH,
 			ProformaIssueType.CASH_DEPOSIT_RECEIPT,
 			ProformaIssueType.FROM_CREDIT_FACILITIES,
@@ -75,6 +74,14 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 	private static final String MSG_CONTACT_PHONE_REQUIRED = "شماره تلفن مشتری الزامی است";
 	private static final String MSG_CONTACT_EMAIL_REQUIRED = "ایمیل مشتری الزامی است";
 	private static final String MSG_GENERAL_NO_REVERSAL = "امکان ابطال این پیش فاکتور وجود ندارد";
+	private static final String MSG_PROFORMA_VALIDATION_ERROR = "خطا در داده های پیش فاکتور:";
+	private static final String MSG_INVALID_CUSTOMER_DATA = "اطلاعات مشتری نادرست است";
+	private static final String MSG_CUSTOMER_REGISTER_NUMBER_REQUIRED = "شماره ثبت (registerNumber) مشتری الزامی است";
+	private static final String MSG_NET_WEIGHT_RANGE_INVALID = "مقدار وزن خالص خشک اشتباه است. وزن خالص خشک باید از مقدار نقدی بیشتر باشد";
+	private static final String ERR_CREDIT_QUANTITY_MIN = "مقدار اعتباری باید حداقل 1 باشد";
+	private static final String ERR_CREDIT_AMOUNT_MIN = "مبلغ اعتباری باید حداقل 1 باشد";
+	private static final String ERR_VAT_AMOUNT_MIN = "مبلغ مالیات باید حداقل 1 باشد";
+	private static final String ERR_CASH_EXCEEDS_NET = "مقدار نقدی نمی تواند از وزن خالص بیشتر باشد";
 
 	private final IMETradeRepository imeTradeRepository;
 	private final GoodsRepository goodsRepository;
@@ -414,6 +421,65 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 		return errors;
 	}
 
+
+	@Override
+	public CustomerModel validateAndGetCustomer(String nationalCode) {
+		List<String> errors = new ArrayList<>();
+		CustomerModel customer = customerRepository.findByNationalCode(nationalCode)
+				.orElseThrow(() -> {
+					List<String> err = List.of(MSG_CUSTOMER_NOT_FOUND);
+					return new InternalSaleCustomException.ValidationException(MSG_PROFORMA_VALIDATION_ERROR, err);
+				});
+
+		if (customer.getAddress() == null || customer.getAddress().isBlank()) {
+			errors.add(MSG_CONTACT_ADDRESS_REQUIRED);
+		}
+		if (customer.getMobile() == null || customer.getMobile().isBlank()) {
+			errors.add(MSG_CONTACT_MOBILE_REQUIRED);
+		}
+		if (customer.getEmail() == null || customer.getEmail().isBlank()) {
+			errors.add(MSG_CONTACT_EMAIL_REQUIRED);
+		}
+		if (customer.getEconomicCode() == null || customer.getEconomicCode().isBlank()) {
+			errors.add(MSG_ECONOMIC_CODE_REQUIRED);
+		}
+		if (customer.getRegisterNumber() == null || customer.getRegisterNumber().isBlank()) {
+			errors.add(MSG_CUSTOMER_REGISTER_NUMBER_REQUIRED);
+		}
+		if (customer.getPhone() == null || customer.getPhone().isBlank()) {
+			errors.add(MSG_CONTACT_PHONE_REQUIRED);
+		}
+
+		if (!errors.isEmpty()) {
+			throw new InternalSaleCustomException.ValidationException(MSG_INVALID_CUSTOMER_DATA, errors);
+		}
+
+		return customer;
+	}
+
+	@Override
+	public void validateNetWeight(ProformaModelHelper.PreciousGoodItemCalculation calc) {
+		List<String> errors = new ArrayList<>();
+
+		if (calc.creditQuantity().intValue() < 1) {
+			errors.add(ERR_CREDIT_QUANTITY_MIN);
+		}
+		if (calc.creditAmount().intValue() < 1) {
+			errors.add(ERR_CREDIT_AMOUNT_MIN);
+		}
+		if (calc.vatAmount().intValue() < 1) {
+			errors.add(ERR_VAT_AMOUNT_MIN);
+		}
+		if (calc.cashQuantity().compareTo(calc.netQuantity()) > 0) {
+			errors.add(ERR_CASH_EXCEEDS_NET);
+		}
+
+		if (!errors.isEmpty()) {
+			throw new InternalSaleCustomException.ValidationException(
+					MSG_NET_WEIGHT_RANGE_INVALID + ": " + String.join(", ", errors)
+			);
+		}
+	}
 
 	private List<String> pmsGoodsValidation(String goodsName) {
 		Long pmsId = goodsService.findPmsIdByGoodName(goodsName);

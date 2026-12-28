@@ -6,7 +6,6 @@ import lombok.Getter;
 public enum IssueSourceType {
 
 	LETTER_OF_CREDIT_OPENING("بورس-نقدی/اعتباری(اعتبار اسنادی)"),
-	BANK_GUARANTEE("بورس-نقدی/اعتباری(ضمانتنامه بانکی)"),
 	CASH("بورس-نقدی"),
 	CASH_DEPOSIT_RECEIPT("بورس-نقدی(از محل مطالبات)"),
 	FROM_CREDIT_FACILITIES("بورس-نقدی/اعتباری(از محل مطالبات)"),

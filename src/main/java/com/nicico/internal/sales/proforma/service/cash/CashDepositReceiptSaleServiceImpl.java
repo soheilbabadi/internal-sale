@@ -155,6 +155,38 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 		return model.getContractNo().toString();
 	}
 
+	// ==================== PROFORMA DETAIL PREVIEW ====================
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProformaDetailModel> generateProformaDetails(CashDepositCreateRequest requestDto) {
+		log.debug("Generating cash deposit proforma details for tradeId: {}", requestDto.getTradeId());
+
+		TradeExtractModel tradeExtract = findTradeExtract(requestDto.getTradeId());
+		CashDepositDetailGenerator params = buildDetailGenerator(requestDto, tradeExtract);
+
+		List<ProformaDetailModel> details = isPreciousMetal(requestDto.getTradeId())
+				? generatePreciousPerformaDetailList(params)
+				: generateRegularPerformaDetailList(params);
+
+		attachGoodItemsToDetails(details);
+		return details;
+	}
+
+	/**
+	 * Guarantees that every returned detail has a non-null good-item list and that each
+	 * good item back-references its owning detail.
+	 */
+	private void attachGoodItemsToDetails(List<ProformaDetailModel> details) {
+		details.forEach(detail -> {
+			if (detail.getProformaGoodItemModels() == null) {
+				detail.setProformaGoodItemModels(new ArrayList<>());
+				return;
+			}
+			detail.getProformaGoodItemModels().forEach(item -> item.setProformaDetailModel(detail));
+		});
+	}
+
 	// ==================== PROFORMA MASTER CREATION ====================
 
 	private ProformaMasterModel createRegularProformaMaster(CashDepositCreateRequest requestDto) {
@@ -233,7 +265,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 	private List<ProformaDetailModel> generateRegularPerformaDetailList(CashDepositDetailGenerator params) {
 
 		TradeExtractModel tradeExtract = params.tradeExtract();
-		BigDecimal totalWeight = params.requestDto().getNetWeight();
+		BigDecimal totalWeight = resolveWeight(params, tradeExtract);
 		String lot = extractLotNumber(tradeExtract);
 		// استفاده از Helper برای محاسبات مالی
 		CashGoodItemCalculation calc = calculateCashGoodItem(
@@ -243,7 +275,6 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 		return IntStream.range(0, 1)
 				.mapToObj(i -> {
 					List<ProformaGoodItemModel> goodItem = List.of(buildGoodItemModel(calc));
-					DetailTotals detailTotals = calculateDetailTotals(goodItem);
 					ProformaDetailModel detailModel = buildDetailModel(params);
 					attachGoodItems(detailModel, goodItem);
 					return detailModel;
@@ -269,16 +300,20 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 	}
 
 	private ProformaDetailModel buildDetailModel(CashDepositDetailGenerator params) {
-		BigDecimal totalAmount;
-		BigDecimal vatAmount = params.requestDto().getCashDepositAmountWithTax().subtract(params.requestDto().getCashDepositAmountWithTax());
+		CashDepositCreateRequest requestDto = params.requestDto();
+		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
+		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
+		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
+				? amountWithTax.subtract(amountWithoutTax)
+				: BigDecimal.ZERO;
 		BigDecimal finalPrice;
-		if (params.requestDto().getDepositSlipType() == DepositSlipType.WITH_TAX) {
-			finalPrice = params.requestDto().getCashDepositAmountWithTax();
+		if (requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX) {
+			finalPrice = amountWithTax;
 		} else {
-			finalPrice = params.requestDto().getCashDepositAmountWithoutTax();
-
+			finalPrice = amountWithoutTax;
 		}
-		totalAmount = finalPrice.subtract(vatAmount);
+		// مبلغ کل همیشه بدون مالیات است و مبلغ نهایی شامل مالیات
+		BigDecimal totalAmount = amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount);
 
 		return ProformaDetailModel.builder()
 				.proformaGoodItemModels(new ArrayList<>())
@@ -310,7 +345,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 	}
 
 	private ProformaGoodItemModel generatePreciousGoodItem(CashDepositDetailGenerator params) {
-		double netWeight = params.requestDto().getNetWeight().doubleValue();
+		double netWeight = resolveWeight(params, params.tradeExtract()).doubleValue();
 		PreciousGoodItemCalculation calc = calculatePreciousGoodItem(
 				params.tradeModel(),
 				params.goodsBucketModel(),
@@ -428,7 +463,7 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 				.brokerNationalCode(DEFAULT_PLACEHOLDER)
 				.imeCommoditySymbol(tradeModel.getCommoditySymbol())
 				.offerDescription(tradeModel.getOfferDescription())
-				.depositSlipWithoutTax(params.requestDto().getCashDepositAmountWithoutTax())
+				.depositSlipWithTax(params.requestDto().getCashDepositAmountWithTax())
 				.depositSlipWithoutTax(params.requestDto().getCashDepositAmountWithoutTax())
 				.depositSlipType(params.requestDto().getDepositSlipType())
 				.build();
@@ -536,6 +571,20 @@ public class CashDepositReceiptSaleServiceImpl implements CashDepositReceiptSale
 		BeanUtils.copyProperties(tradeExtractStartProformaModel, result);
 		return result;
 
+	}
+
+	/**
+	 * وزن/مقدار فروش: اگر در درخواست وزن خالص تعیین شده باشد از آن استفاده می‌شود،
+	 * در غیر این صورت مقدار قرارداد (تعداد واحد) مبنا قرار می‌گیرد.
+	 */
+	private BigDecimal resolveWeight(CashDepositDetailGenerator params, TradeExtractModel tradeExtract) {
+		if (params.requestDto().getNetWeight() != null) {
+			return params.requestDto().getNetWeight();
+		}
+		if (tradeExtract.getUnitCount() != null) {
+			return BigDecimal.valueOf(tradeExtract.getUnitCount());
+		}
+		return BigDecimal.ZERO;
 	}
 
 	private BigDecimal percentOf(BigDecimal percent) {

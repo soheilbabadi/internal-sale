@@ -94,7 +94,7 @@ public class RemittanceProcessController {
 	@Operation(summary = "بروزرسانی وضعیت حواله  ها", description = "این متد به صورت دستی وضعیت تمام حواله  های در حال انجام را با وضعیت جاری  فرایند همگام  سازی می  کند. در صورت وجود مغایرت بین وضعیت حواله و وضعیت تسک  ها، این عملیات آن  ها را اصلاح و به  روزرسانی می  نماید. این قابلیت برای رفع مشکلات همگام  سازی و تصحیح وضعیت  های ناهمخوان در فرآیندهای حواله استفاده می  شود.")
 	@GetMapping("/refresh-status")
 	public ResponseEntity<Void> refreshStatus() {
-		remittanceProcessService.refreshRemittanceStatus();
+		remittanceProcessService.refreshStatus();
 		return ResponseEntity.ok().build();
 	}
 }

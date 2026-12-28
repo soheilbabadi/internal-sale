@@ -401,11 +401,7 @@ public class QCAnalysisServiceImpl implements QCAnalysisService {
 
 		try {
 			List<PricingFormulaDto> activeItemFormulas = pricingFormulaService.findActiveFormulas("QC_ANALYSIS_ITEM", null, checkDate);
-			for (PricingFormulaDto f : activeItemFormulas) {
-				if (f.getTargetField() != null && f.getSpelExpression() != null) {
-					fieldToFormulaMap.put(f.getTargetField(), f.getSpelExpression());
-				}
-			}
+			fieldToFormulaMap.putAll(pricingFormulaService.resolveFieldFormulas(activeItemFormulas, pricingContext));
 		} catch (Exception e) {
 			log.warn("امکان واکشی فرمول‌های انتیتی QC_ANALYSIS_ITEM برای تاریخ {} وجود نداشت: {}", checkDate, e.getMessage());
 		}

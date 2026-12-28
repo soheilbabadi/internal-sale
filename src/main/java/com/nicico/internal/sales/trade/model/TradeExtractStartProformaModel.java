@@ -79,10 +79,16 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		WHERE tig.SYMBOL NOT IN ('SUACB', 'CCAAEX', 'SLG') AND tigb.D_EXPIRE_DATE IS NULL AND tit.CONTRACT_DATE> '1405/09/01' AND tit.CURRENCY_CODE=1
 		    AND NOT EXISTS (
 				      SELECT 1
-				      FROM T_INS_PERFORMA_MASTER
-				      WHERE F_TRADE_ID = tit.ID
-				        AND C_WORKFLOW_APPROVE_STATUS IN ('ACCEPTED', 'IN_PROGRESS')
+				      FROM T_INS_PERFORMA_MASTER tipm_check
+				      WHERE tipm_check.F_TRADE_ID = tit.ID
+				        AND tipm_check.C_WORKFLOW_APPROVE_STATUS IN ('ACCEPTED', 'IN_PROGRESS')
 				  )
+		AND NOT EXISTS (
+		      SELECT 1
+		      FROM T_INS_PERFORMA_MASTER tipm_check
+		      WHERE tipm_check.C_PAYMENT_CODE = tit.PAYMENT_CODE
+		        AND tipm_check.C_WORKFLOW_APPROVE_STATUS IN ('ACCEPTED', 'IN_PROGRESS')
+		  )
 		AND NOT EXISTS (
 		    SELECT 1 FROM TBL_IME_SETTLEMENT tis WHERE tis.PAYMENT_CODE = tit.PAYMENT_CODE AND tis.CONTRACT_NO=tit.CONTRACT_NO AND tit.CONTRACT_DETAIL_NO=tis.CONTRACT_DETAIL_NO
 		      AND tis.SETTLEMENT_TYPE IN ('انفساخ', 'نقدی')

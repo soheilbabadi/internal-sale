@@ -57,10 +57,10 @@ public class RemittanceValidationImpl implements RemittanceValidation {
 	private static final String MSG_WEIGHT_NOT_DEFINED = "وزن پیش فاکتور تعریف نشده است";
 	private static final String MSG_ORDER_DATE_REQUIRED = "ورود تاریخ سفارش اجباری است";
 	private static final String MSG_ISSUTYPE_NOT_DEFINED = "نوع پیش فاکتور صادره مشخص نشده است";
-	private static final String MSG_ISSUTYPE_INVALID = "نوع پیش فاکتور صادره نامعتبر است. مقادیر مجاز: LETTER_OF_CREDIT_OPENING, BANK_GUARANTEE, CASH, CASH_DEPOSIT_RECEIPT, FROM_CREDIT_FACILITIES, GAM_BONDS, EXTRA_BILL_OF_EXCHANGE";
+	private static final String MSG_ISSUTYPE_INVALID = "نوع پیش فاکتور صادره نامعتبر است. مقادیر مجاز: LETTER_OF_CREDIT_OPENING, CASH, CASH_DEPOSIT_RECEIPT, FROM_CREDIT_FACILITIES, GAM_BONDS, EXTRA_BILL_OF_EXCHANGE";
 	private static final Set<ProformaIssueType> VALID_ISSUE_TYPES = EnumSet.of(
 			ProformaIssueType.LETTER_OF_CREDIT_OPENING,
-			ProformaIssueType.BANK_GUARANTEE,
+
 			ProformaIssueType.CASH,
 			ProformaIssueType.CASH_DEPOSIT_RECEIPT,
 			ProformaIssueType.FROM_CREDIT_FACILITIES,

@@ -41,7 +41,7 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 	@Override
 	public ProcessInstance startProcess(Long remittanceId) {
 
-		refreshRemittanceStatus();
+		refreshStatus();
 		canStartProcess();
 		var workflow = processVariableProvider.getRemittanceWorkflowByTitle();
 		var masterModel = remittanceMasterRepository.findById(remittanceId)
@@ -129,12 +129,12 @@ public class RemittanceProcessServiceImpl implements RemittanceProcessService {
 		} catch (Exception ex) {
 			throw new InternalSaleCustomException.BpmsClientException(MSG_BPMS_CONNECTION_ERROR, new ArrayList<>(Collections.singletonList(ex.getMessage())));
 		} finally {
-			refreshRemittanceStatus();
+			refreshStatus();
 		}
 	}
 
 	@Override
-	public void refreshRemittanceStatus() {
+	public void refreshStatus() {
 		var masterIds = remittanceMasterRepository
 				.findAllByWorkflowApproveStatusIn(List.of(WorkflowApproveStatus.IN_PROGRESS))
 				.stream()

@@ -34,20 +34,14 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 
 	private static final String ACCESS_DENIED_MESSAGE = "شما اجازه شروع فرایند اوراق گام را ندارید";
 	private static final String PROFORMA_NOT_FOUND_MESSAGE = "پیش فاکتور پیدا نشد";
-	private static final String PROFORMA_DUPLICATE_START = "برای این پیش فاکتور قبلا اوراق گام صادر شده است";
-	private static final String LC_ALREADY_EXISTS = "برای این پیش فاکتور اعتبار اسنادی فعال وجود دارد";
 	private static final String PROCESS_ID_PLACEHOLDER = "-";
-	private static final String APPROVED_KEY = "approved";
 
-	private static final String MSG_PROFORMA_NOT_ACCEPTED = "پیش فاکتور در وضعیت تایید شده نیست";
 	private static final String MSG_PROFORMA_MASTER_NOT_FOUND = "قرارداد فروش وجود ندارد";
-	private static final String MSG_PROFORMA_DETAIL_CANCELED = " پیش فاکتور ابطال شده است";
 
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final BpmsClientService bpmsClientService;
 	private final ProcessVariableProvider processVariableProvider;
 	private final GaamRepository gaamRepository;
-	private final ProcessUserAccessService processUserAccessService;
 	private final GaamStepDetector gaamStepDetector;
 	private final ProcessUserAccessRepository processUserAccessRepository;
 
@@ -150,35 +144,6 @@ public class GaamProcessServiceImpl implements GaamProcessService {
 		ProformaMasterModel master = proformaMasterRepository.findById(masterId)
 				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(MSG_PROFORMA_MASTER_NOT_FOUND));
 
-//		if (master.getWorkflowApproveStatus() != WorkflowApproveStatus.ACCEPTED) {
-//			throw new InternalSaleCustomException.ValidationException(MSG_PROFORMA_NOT_ACCEPTED);
-//		}
-//
-//		ProformaDetailModel detail = proformaDetailRepository.findById(master.getProformaDetailModelLists().get(0).getId())
-//				.orElseThrow(() -> new InternalSaleCustomException.ValidationException(PROFORMA_NOT_FOUND_MESSAGE));
-//
-//		if (detail.getProformaReversalStatus() == ProformaReversalStatus.CANCELED) {
-//			throw new InternalSaleCustomException.ValidationException(MSG_PROFORMA_DETAIL_CANCELED);
-//		}
-//		List<LcModel> lcs = lcRepository.findAllByProformaMasterId(masterId);
-//
-//		long activeLcCount = lcs.stream()
-//				.filter(lc -> lc.getWorkflowApproveStatus() != WorkflowApproveStatus.CANCELED)
-//				.count();
-//
-//		if (activeLcCount > 0) {
-//			throw new InternalSaleCustomException.ValidationException(LC_ALREADY_EXISTS);
-//		}
-//
-//		List<ExtraBankBillModel> bills = extraBillRepository.findAllByProformaMasterId(masterId);
-//
-//		long nonCanceledCount = bills.stream()
-//				.filter(bill -> bill.getWorkflowApproveStatus() != WorkflowApproveStatus.CANCELED)
-//				.count();
-//
-//		if (nonCanceledCount > 0) {
-//			throw new InternalSaleCustomException.ValidationException(PROFORMA_DUPLICATE_START);
-//		}
 
 	}
 

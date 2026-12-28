@@ -10,6 +10,7 @@ import com.nicico.internal.sales.goods.service.GoodBucketService;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
+import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
 import com.nicico.internal.sales.proforma.dto.CashSaleCreateRequest;
 import com.nicico.internal.sales.proforma.dto.CashSaleDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
@@ -54,13 +55,8 @@ public class CashSaleServiceImpl implements CashSaleService {
 	private static final String MSG_TRADE_NOT_FOUND = "آگهی عرضه وجود ندارد";
 	private static final String MSG_PROFORMA_VALIDATION_ERROR = "خطا در داده های پیش فاکتور:";
 	private static final String MSG_USER_NO_ACCESS = "شما دسترسی لازم برای این عملیات را ندارید";
-	private static final String MSG_NET_WEIGHT_INVALID = "مقدار وزن خالص خشک اشتباه است. وزن خالص خشک باید از مقدار نقدی بیشتر باشد";
 	private static final String MSG_BROKER_NOT_FOUND = "اطلاعات کارگزار وجود ندارد";
 	private static final String DEFAULT_PLACEHOLDER = "-";
-	private static final String ERR_CREDIT_QUANTITY_MIN = "مقدار اعتباری باید حداقل 1 باشد";
-	private static final String ERR_CREDIT_AMOUNT_MIN = "مبلغ اعتباری باید حداقل 1 باشد";
-	private static final String ERR_VAT_AMOUNT_MIN = "مبلغ مالیات باید حداقل 1 باشد";
-	private static final String ERR_CASH_EXCEEDS_NET = "مقدار نقدی نمی تواند از وزن خالص بیشتر باشد";
 
 	private final CustomerRepository customerRepository;
 	private final GoodBucketService goodBucketService;
@@ -100,6 +96,128 @@ public class CashSaleServiceImpl implements CashSaleService {
 
 		log.info("Cash sale proforma created successfully with contractNo: {}", model.getContractNo());
 		return model.getContractNo().toString();
+	}
+
+	// ==================== PURE DETAIL GENERATION ====================
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+		log.debug("Generating pure cash deposit detail for tradeId: {}", requestDto.getTradeId());
+
+		TradeExtractModel tradeExtract = findTradeExtract(requestDto.getTradeId());
+		CashSaleDetailGenerator params = buildPureDetailGenerator(requestDto, tradeExtract);
+
+		List<ProformaGoodItemModel> goodItems = isPreciousMetal(requestDto.getTradeId())
+				? List.of(generatePurePreciousGoodItem(params))
+				: List.of(generatePureRegularGoodItem(params));
+
+		DetailTotals detailTotals = calculateDetailTotals(goodItems);
+		String performaNo = proformaSerialService.getProformaSerial(1).get(0);
+		ProformaDetailModel detailModel = buildDetailModel(params, performaNo, detailTotals);
+		detailModel.setDeadlineDays(params.saleConditionModel().getShippingDeadline());
+		applyDepositAmounts(detailModel, requestDto);
+		attachGoodItems(detailModel, goodItems);
+
+		return List.of(detailModel);
+	}
+
+	private ProformaGoodItemModel generatePureRegularGoodItem(CashSaleDetailGenerator params) {
+		TradeExtractModel tradeExtract = params.tradeExtract();
+		String description = offerTextProcess.findDescriptionByPaymentCode(tradeExtract.getPaymentCode());
+		String lot = offerTextProcess.extractLotNumber(description);
+		String cleanName = processGoodName(params.good(), description);
+		double quantity = resolveWeight(params).doubleValue();
+		CashGoodItemCalculation calc = calculateCashGoodItem(
+				params.tradeModel(), params.goodsBucketModel(), params.vat(), quantity,
+				params.cashPercentTotal(), params.good().getId(), cleanName, lot);
+		return buildGoodItemModel(calc);
+	}
+
+	private ProformaGoodItemModel generatePurePreciousGoodItem(CashSaleDetailGenerator params) {
+		TradeExtractModel tradeExtract = params.tradeExtract();
+		double netWeight = resolveWeight(params).doubleValue();
+		PreciousGoodItemCalculation calc = calculatePreciousGoodItem(
+				params.tradeModel(), params.goodsBucketModel(), params.vat(), netWeight,
+				netWeight, params.cashPercentTotal(), params.good().getId(),
+				params.good().getDescription(), null);
+		String finalGoodName = buildPreciousGoodName(params.good(), tradeExtract);
+		return buildPreciousGoodItemModel(calc, finalGoodName, extractLotNumber(tradeExtract));
+	}
+
+	/**
+	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
+	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است.
+	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
+	 */
+	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
+		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+
+		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
+		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
+		if (amountWithoutTax == null && amountWithTax == null) {
+			return;
+		}
+
+		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
+				? amountWithTax.subtract(amountWithoutTax)
+				: BigDecimal.ZERO;
+		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
+				? amountWithTax
+				: amountWithoutTax;
+		if (finalPrice == null) {
+			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
+		}
+
+		detailModel.setVatAmount(vatAmount);
+		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
+		detailModel.setFinalPrice(finalPrice);
+	}
+
+	private CashSaleDetailGenerator buildPureDetailGenerator(CashDepositCreateRequest requestDto, TradeExtractModel tradeExtract) {
+		int jalaliYear = Integer.parseInt(tradeExtract.getContractDate().substring(0, 4));
+		IMETradeModel tradeModel = proformaContractService.getTradeModel(tradeExtract.getPaymentCode());
+		GoodsModel goodsModel = proformaContractService.getGoodsModel(tradeExtract.getPaymentCode());
+		SaleConditionModel saleConditionModel = proformaContractService.getSaleConditionModel(tradeExtract.getPaymentCode());
+		GoodsBucketModel goodsBucketModel = goodBucketService.findByPaymentCodeModel(tradeExtract.getPaymentCode());
+		CustomerModel customerModel = getCustomerModel(tradeExtract.getPaymentCode());
+
+		return new CashSaleDetailGenerator(
+				toPureDetailRequest(requestDto), tradeModel, proformaContractService.getVat(jalaliYear),
+				goodsModel, jalaliYear, customerModel, goodsBucketModel,
+				saleConditionModel, tradeExtract, true);
+	}
+
+	/**
+	 * تبدیل درخواست فیش واریزی به درخواست فروش نقدی معادل؛ فیش واریزی یک ردیف با وزن خالص
+	 * درخواست و به صورت تمام نقدی (بدون سهم اعتباری) است.
+	 */
+	private CashSaleCreateRequest toPureDetailRequest(CashDepositCreateRequest requestDto) {
+		CashSaleCreateRequest request = new CashSaleCreateRequest();
+		request.setContractNo(requestDto.getContractNo());
+		request.setTradeId(requestDto.getTradeId());
+		request.setOrderDate(requestDto.getOrderDate());
+		request.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		request.setCashPercentTotal(true);
+		request.setNetWeight(requestDto.getNetWeight());
+		request.setTotalWeight(requestDto.getNetWeight());
+		return request;
+	}
+
+	/**
+	 * وزن/مقدار فروش: وزن خالص درخواست، در غیر این صورت وزن کل درخواست و در نهایت مقدار قرارداد.
+	 */
+	private BigDecimal resolveWeight(CashSaleDetailGenerator params) {
+		if (params.requestDto().getNetWeight() != null) {
+			return params.requestDto().getNetWeight();
+		}
+		if (params.requestDto().getTotalWeight() != null) {
+			return params.requestDto().getTotalWeight();
+		}
+		if (params.tradeExtract().getUnitCount() != null) {
+			return BigDecimal.valueOf(params.tradeExtract().getUnitCount());
+		}
+		return BigDecimal.ZERO;
 	}
 
 	// ==================== PROFORMA MASTER CREATION ====================
@@ -260,7 +378,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 				params.tradeModel(), params.goodsBucketModel(), params.vat(), netWeight,
 				totalWeight, params.requestDto().isCashPercentTotal(), params.good().getId(),
 				params.good().getDescription(), null);
-		validateNetWeight(calc);
+		proformaValidationService.validateNetWeight(calc);
 		String finalGoodName = buildPreciousGoodName(params.good(), tradeExtract);
 		String lot = extractLotNumber(tradeExtract);
 		return buildPreciousGoodItemModel(calc, finalGoodName, lot);
@@ -437,29 +555,6 @@ public class CashSaleServiceImpl implements CashSaleService {
 		var process = proformaProcessService.startProformaProcess(input);
 		masterModel.setProcessId(process.getId());
 		masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
-	}
-
-	private void validateNetWeight(PreciousGoodItemCalculation calc) {
-		List<String> errors = new ArrayList<>();
-
-		if (calc.creditQuantity().intValue() < 1) {
-			errors.add(ERR_CREDIT_QUANTITY_MIN);
-		}
-		if (calc.creditAmount().intValue() < 1) {
-			errors.add(ERR_CREDIT_AMOUNT_MIN);
-		}
-		if (calc.vatAmount().intValue() < 1) {
-			errors.add(ERR_VAT_AMOUNT_MIN);
-		}
-		if (calc.cashQuantity().compareTo(calc.netQuantity()) > 0) {
-			errors.add(ERR_CASH_EXCEEDS_NET);
-		}
-
-		if (!errors.isEmpty()) {
-			throw new InternalSaleCustomException.ValidationException(
-					MSG_NET_WEIGHT_INVALID + ": " + String.join(", ", errors)
-			);
-		}
 	}
 
 	private String buildPreciousGoodName(GoodsModel good, TradeExtractModel tradeExtract) {

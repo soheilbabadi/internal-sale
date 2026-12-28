@@ -5,6 +5,7 @@ import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
+import com.nicico.internal.sales.proforma.dto.PerfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.ProformaDetailDto;
 import com.nicico.internal.sales.proforma.dto.ProformaGoodItemDto;
 import com.nicico.internal.sales.proforma.dto.ProformaMasterMapper;
@@ -13,10 +14,7 @@ import com.nicico.internal.sales.proforma.enums.*;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaGoodItemModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
-import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
-import com.nicico.internal.sales.proforma.repository.ProformaGoodItemRepository;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
-import com.nicico.internal.sales.trade.model.TradeExtractModel;
 import org.springframework.beans.BeanUtils;
 
 import java.math.BigDecimal;
@@ -223,6 +221,31 @@ public final class ProformaModelHelper {
 		);
 	}
 
+	public static ProformaGoodItemModel buildGoodItemFromCalculation(CashGoodItemCalculation calc) {
+		return ProformaGoodItemModel.builder()
+				.goodId(calc.goodId())
+				.goodName(calc.goodName())
+				.unitId(calc.unitId())
+				.vatPercent(calc.vatPercent())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
+				.creditQuantity(calc.creditQuantity())
+				.unitPriceCredit(calc.unitPriceCredit())
+				.unitPriceCash(calc.unitPriceCash())
+				.unitPrice(calc.unitPrice())
+				.creditAmount(calc.creditAmount())
+				.cashAmount(calc.cashAmount())
+				.vatCashAmount(calc.vatCashAmount())
+				.vatCreditAmount(calc.vatCreditAmount())
+				.vatAmount(calc.vatAmount())
+				.interestPercent(calc.interestPercent())
+				.totalAmount(calc.totalAmount())
+				.finalAmount(calc.finalAmount())
+				.netQuantity(calc.netQuantity())
+				.lotNumber(calc.lotNumber())
+				.creditPercentage(calc.creditPercentage())
+				.build();
+	}
+
 	public static PreciousGoodItemCalculation calculatePreciousGoodItem(
 			IMETradeModel tradeModel,
 			GoodsBucketModel goodsBucketModel,
@@ -348,6 +371,31 @@ public final class ProformaModelHelper {
 		);
 	}
 
+	public static ProformaGoodItemModel buildPreciousMetalGoodItem(PreciousMetalLCCalculation calc) {
+		return ProformaGoodItemModel.builder()
+				.goodId(calc.goodId())
+				.goodName(calc.goodName())
+				.unitId(calc.unitId())
+				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
+				.creditQuantity(calc.creditQuantity())
+				.unitPriceCredit(calc.unitPriceCredit())
+				.unitPriceCash(calc.unitPriceCash())
+				.unitPrice(calc.unitPrice())
+				.creditAmount(calc.creditAmount())
+				.cashAmount(calc.cashAmount())
+				.vatCashAmount(calc.vatCashAmount())
+				.vatCreditAmount(calc.vatCreditAmount())
+				.vatAmount(calc.vatAmount())
+				.vatPercent(calc.vatPercent())
+				.interestPercent(calc.interestPercent())
+				.totalAmount(calc.totalAmount())
+				.finalAmount(calc.finalAmount())
+				.creditPercentage(calc.creditPercentage())
+				.lotNumber(calc.lotNumber())
+				.netQuantity(calc.netQuantity())
+				.build();
+	}
+
 	public static CashCreditPercentages calculateCashCreditPercentages(
 			GoodsBucketModel goodsBucketModel,
 			boolean isFullCash) {
@@ -405,7 +453,8 @@ public final class ProformaModelHelper {
 	// ==================== MASTER MODEL BUILDERS ====================
 
 	public static ProformaMasterModel buildPreciousMetalMasterModel(
-			TradeExtractModel tradeExtract,
+			Long contractNo,
+			String paymentCode,
 			IMETradeModel tradeModel,
 			GoodsModel goodsModel,
 			CustomerModel customerModel,
@@ -418,8 +467,8 @@ public final class ProformaModelHelper {
 			String settlementType) {
 
 		return ProformaMasterModel.builder()
-				.contractNo(Long.valueOf(tradeExtract.getContractNo()))
-				.paymentCode(tradeExtract.getPaymentCode())
+				.contractNo(contractNo)
+				.paymentCode(paymentCode)
 				.processId(DEFAULT_PLACEHOLDER)
 				.reversalProcessId(DEFAULT_PLACEHOLDER)
 				.cashPercentage(goodsBucketModel.getCashPercentage())
@@ -437,6 +486,7 @@ public final class ProformaModelHelper {
 				.totalCashAmount(totals.totalCashAmount())
 				.totalQuantity(totals.totalQuantity())
 				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
 				.totalVatAmount(totals.totalVatAmount())
 				.totalFinalAmount(totals.totalFinalAmount())
 				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)
@@ -453,6 +503,60 @@ public final class ProformaModelHelper {
 				.settlementType(settlementType != null ? settlementType : SettlementType.UNKNOWN.name())
 				.isProcessFinal(false)
 				.isReversalProcessFinal(false)
+				.depositSlipWithTax(BigDecimal.ZERO)
+				.depositSlipWithoutTax(BigDecimal.ZERO)
+				.depositSlipType(null)
+				.build();
+	}
+
+	public static ProformaMasterModel buildIssueMasterModel(
+			IMETradeModel tradeModel,
+			GoodsModel goodsModel,
+			CustomerModel customerModel,
+			GoodsBucketModel goodsBucketModel,
+			PerfomaCreateRequest requestDto,
+			Totals totals) {
+
+		CashCreditPercentages percentages = calculateCashCreditPercentages(goodsBucketModel, false);
+
+		return ProformaMasterModel.builder()
+				.contractNo(Long.valueOf(tradeModel.getContractNo()))
+				.paymentCode(tradeModel.getPaymentCode())
+				.processId(DEFAULT_PLACEHOLDER)
+				.reversalProcessId(DEFAULT_PLACEHOLDER)
+				.cashPercentage(percentages.cashPercentage())
+				.creditPercentage(percentages.creditPercentage())
+				.commissionPercentage(goodsBucketModel.getCommission())
+				.deadlineDays(requestDto.getDeadlineDays())
+				.customerId(customerModel.getId())
+				.customerName(customerModel.getName())
+				.nationalCode(customerModel.getNationalCode())
+				.phone(customerModel.getPhone())
+				.economicCode(customerModel.getEconomicCode())
+				.registerNumber(customerModel.getRegisterNumber())
+				.postCode(customerModel.getPostCode())
+				.address(customerModel.getAddress())
+				.totalCashAmount(totals.totalCashAmount())
+				.totalQuantity(totals.totalQuantity())
+				.totalCreditAmount(totals.totalCreditAmount())
+				.creditPart(totals.totalCreditPart())
+				.totalVatAmount(totals.totalVatAmount())
+				.totalFinalAmount(totals.totalFinalAmount())
+				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
+				.proformaIssueType(requestDto.getProformaIssueType())
+				.goodId(goodsModel.getId())
+				.goodName(goodsModel.getDescription())
+				.isProcessFinal(false)
+				.isReversalProcessFinal(false)
+				.contractDate(tradeModel.getContractDate())
+				.tradeId(requestDto.getTradeId())
+				.brokerId(Long.valueOf(tradeModel.getSellerBrokerCode()))
+				.brokerName(tradeModel.getSellerBrokerPersianName())
+				.brokerNationalCode(DEFAULT_PLACEHOLDER)
+				.imeCommoditySymbol(tradeModel.getCommoditySymbol())
+				.offerDescription(tradeModel.getOfferDescription())
+				.settlementType(SettlementType.UNKNOWN.name())
+				.contractNo(requestDto.getContractNo())
 				.depositSlipWithTax(BigDecimal.ZERO)
 				.depositSlipWithoutTax(BigDecimal.ZERO)
 				.depositSlipType(null)
@@ -719,53 +823,6 @@ public final class ProformaModelHelper {
 				.filter(Objects::nonNull)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
-	// ==================== SAVE METHODS ====================
-
-	/**
-	 * ذخیره Detail و GoodItem ها
-	 */
-	public static void saveDetailAndGoodItems(
-			List<ProformaDetailModel> detailModels,
-			Long masterId,
-			ProformaDetailRepository detailRepository,
-			ProformaGoodItemRepository goodItemRepository) {
-
-		detailModels.forEach(detailModel -> {
-			detailModel.setProformaMasterId(masterId);
-			detailRepository.save(detailModel);
-
-			detailModel.getProformaGoodItemModels().stream()
-					.distinct()
-					.forEach(goodItem -> {
-						goodItem.setProformaDetailId(detailModel.getId());
-						goodItemRepository.save(goodItem);
-					});
-		});
-	}
-
-	/**
-	 * محاسبه مبلغ اضافی برای انواع خاص پیش فاکتور
-	 */
-	public static BigDecimal calculateExtraAmount(
-			ProformaIssueType issueType,
-			BigDecimal totalPrice,
-			SaleConditionModel saleConditionModel) {
-
-		BigDecimal extraPercent = BigDecimal.ZERO;
-
-		if (issueType == ProformaIssueType.GAM_BONDS) {
-			extraPercent = saleConditionModel.getExtraGamCertificatePercent();
-		} else if (issueType == ProformaIssueType.EXTRA_BILL_OF_EXCHANGE) {
-			extraPercent = saleConditionModel.getExtraBillOfExchangePercent();
-		}
-
-		if (extraPercent != null && extraPercent.compareTo(ZERO) > 0) {
-			return totalPrice.multiply(extraPercent).divide(HUNDRED, 0, RoundingMode.UP);
-		}
-
-		return BigDecimal.ZERO;
-	}
-
 	public record Totals(BigDecimal totalCashAmount,
 	                     BigDecimal totalQuantity,
 	                     BigDecimal totalCreditAmount,

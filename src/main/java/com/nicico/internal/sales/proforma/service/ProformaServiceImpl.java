@@ -58,6 +58,7 @@ public class ProformaServiceImpl implements ProformaService {
 	private final OfferTextProcess offerTextProcess;
 	private final ExtraBillProformaIssueService extraBillProformaIssueService;
 	private final GaamBoundProformaIssueService gaamBoundProformaIssueService;
+	private final LetterOfCreditProformaIssueService letterOfCreditProformaIssueService;
 	private final BpmsClientService bpmsClientService;
 	private final ProcessVariableProvider processVariableProvider;
 	private final WorkflowTaskActionService workflowTaskActionService;
@@ -86,6 +87,10 @@ public class ProformaServiceImpl implements ProformaService {
 
 		if (requestDto.getProformaIssueType() == ProformaIssueType.GAM_BONDS) {
 			return gaamBoundProformaIssueService.create(requestDto);
+		}
+
+		if (requestDto.getProformaIssueType() == ProformaIssueType.LETTER_OF_CREDIT_OPENING) {
+			return letterOfCreditProformaIssueService.create(requestDto);
 		}
 		// ایجاد پیش فاکتور
 		ProformaMasterModel model = createProformaMaster(requestDto);

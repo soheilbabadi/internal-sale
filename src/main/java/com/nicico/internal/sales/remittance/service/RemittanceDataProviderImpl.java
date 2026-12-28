@@ -127,9 +127,7 @@ public class RemittanceDataProviderImpl implements RemittanceDataProvider {
 			case LETTER_OF_CREDIT_OPENING:
 				masterModel.setIssueSourceType(IssueSourceType.LETTER_OF_CREDIT_OPENING);
 				break;
-			case BANK_GUARANTEE:
-				masterModel.setIssueSourceType(IssueSourceType.BANK_GUARANTEE);
-				break;
+
 
 			case CASH:
 				masterModel.setIssueSourceType(IssueSourceType.CASH);

@@ -7,6 +7,7 @@ import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.proforma.dto.*;
+import com.nicico.internal.sales.proforma.enums.DepositSlipType;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.SettlementType;
@@ -47,7 +48,6 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 	private static final String ERR_PROFORMA_NOT_FOUND = "پیش فاکتور برای شماره قرارداد %s یافت نشد";
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
-	private static final String DEFAULT_PLACEHOLDER = "-";
 
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final ProformaDetailRepository proformaDetailRepository;
@@ -82,6 +82,128 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		return model.getContractNo().toString();
 	}
 
+	// ==================== PURE DETAIL GENERATION ====================
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+		log.debug("Generating pure extra bill detail for tradeId: {}", requestDto.getTradeId());
+
+		int jalaliYear = resolveJalaliYear(requestDto);
+		ProformaCreationContext context = proformaContractService.getProformaCreationData(
+				requestDto.getTradeId(), null, jalaliYear);
+		SaleConditionModel saleConditionModel = context.getSaleConditionModel();
+
+		PerformaDetailGenerator params = new PerformaDetailGenerator(
+				toPureDetailRequest(requestDto, context.getTradeModel()),
+				context.getTradeModel(),
+				proformaContractService.getVat(jalaliYear),
+				context.getGoodsModel(),
+				jalaliYear,
+				context.getGoodsBucketModel(),
+				saleConditionModel);
+
+		List<ProformaGoodItemModel> goodItems = generateProformaGoodItemList(params, 0);
+		DetailTotals detailTotals = calculateDetailTotals(goodItems);
+
+		ProformaDetailModel detailModel = buildProformaDetailModel(
+				goodItems,
+				jalaliYear,
+				saleConditionModel,
+				saleConditionModel.getShippingDeadline(),
+				proformaSerialService.getProformaSerial(1).get(0),
+				new Date(),
+				detailTotals,
+				SettlementType.CASH.name(),
+				ProformaIssueType.CASH_DEPOSIT_RECEIPT,
+				requestDto.getOrderDate(),
+				params.tradeModel().getContractDate(),
+				ProformaReversalStatus.NORMAL,
+				saleConditionModel.getExtraBillOfExchangePercent(),
+				BigDecimal.ZERO,
+				context.getGoodsBucketModel());
+
+		calculateAndSetExtraAmount(detailModel, detailTotals.totalAmount(),
+				saleConditionModel.getExtraBillOfExchangePercent());
+		applyDepositAmounts(detailModel, requestDto);
+		goodItems.forEach(item -> item.setProformaDetailModel(detailModel));
+
+		return List.of(detailModel);
+	}
+
+	/**
+	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
+	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است.
+	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
+	 */
+	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
+		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		detailModel.setSettlementType(SettlementType.CASH.name());
+
+		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
+		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
+		if (amountWithoutTax == null && amountWithTax == null) {
+			return;
+		}
+
+		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
+				? amountWithTax.subtract(amountWithoutTax)
+				: BigDecimal.ZERO;
+		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
+				? amountWithTax
+				: amountWithoutTax;
+		if (finalPrice == null) {
+			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
+		}
+
+		detailModel.setVatAmount(vatAmount);
+		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
+		detailModel.setFinalPrice(finalPrice);
+	}
+
+	/**
+	 * تبدیل درخواست فیش واریزی به درخواست صدور پیش فاکتور معادل؛ فیش واریزی یک ردیف با
+	 * وزن خالص درخواست است.
+	 */
+	private PerfomaCreateRequest toPureDetailRequest(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+		BigDecimal weight = resolveWeight(requestDto, tradeModel);
+		PerfomaCreateRequest request = new PerfomaCreateRequest();
+		request.setContractNo(requestDto.getContractNo());
+		request.setTradeId(requestDto.getTradeId());
+		request.setTotalWeight(weight);
+		request.setParts(List.of(weight));
+		request.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		request.setOrderDate(requestDto.getOrderDate());
+		return request;
+	}
+
+	/**
+	 * وزن/مقدار فروش: وزن خالص درخواست، در غیر این صورت مقدار قرارداد.
+	 */
+	private BigDecimal resolveWeight(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+		if (requestDto.getNetWeight() != null) {
+			return requestDto.getNetWeight();
+		}
+		if (tradeModel != null && tradeModel.getUnitCount() != null) {
+			return BigDecimal.valueOf(tradeModel.getUnitCount());
+		}
+		return BigDecimal.ZERO;
+	}
+
+	/**
+	 * سال مالی: بر اساس تاریخ سفارش درخواست و در صورت نبود آن بر اساس سال تاریخ قرارداد.
+	 */
+	private int resolveJalaliYear(CashDepositCreateRequest requestDto) {
+		if (requestDto.getOrderDate() != null) {
+			return DateUtility.getJalaliYear(requestDto.getOrderDate());
+		}
+		String contractDate = proformaContractService.getTradeModel(requestDto.getTradeId()).getContractDate();
+		if (contractDate != null && contractDate.length() >= 4) {
+			return Integer.parseInt(contractDate.substring(0, 4));
+		}
+		return DateUtility.getJalaliYear(null);
+	}
+
 	@Override
 	@Transactional
 	public ProformaResponseDto getDetailByContractNo(Long contractNo) {
@@ -106,23 +228,19 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		return masterModel;
 	}
 
-	private SaleConditionModel getSalesCondition(String paymentCode) {
-		return proformaContractService.getSaleConditionModel(paymentCode);
-	}
-
 	private ProformaModelResponse getContractDetail(PerfomaCreateRequest requestDto) {
 		log.debug("Getting contract detail for tradeId: {}", requestDto.getTradeId());
 
-		var tradeExtract = proformaContractService.getTradeModel(requestDto.getTradeId());
 		int jalaliYear = DateUtility.getJalaliYear(requestDto.getOrderDate());
+		ProformaCreationContext context = proformaContractService.getProformaCreationData(
+				requestDto.getTradeId(), null, jalaliYear
+		);
 
-		IMETradeModel tradeModel = proformaContractService.getTradeModel(tradeExtract.getPaymentCode());
-		GoodsModel goodsModel = proformaContractService.getGoodsModel(tradeExtract.getPaymentCode());
-
-		GoodsBucketModel goodsBucketModel = proformaContractService.getGoodBucketModel(tradeExtract.getPaymentCode());
-		SaleConditionModel saleConditionModel = getSalesCondition(tradeExtract.getPaymentCode());
-
-		CustomerModel customerModel = proformaContractService.getCustomerModel(tradeExtract.getBuyerNationalCode());
+		IMETradeModel tradeModel = context.getTradeModel();
+		GoodsModel goodsModel = context.getGoodsModel();
+		GoodsBucketModel goodsBucketModel = context.getGoodsBucketModel();
+		SaleConditionModel saleConditionModel = context.getSaleConditionModel();
+		CustomerModel customerModel = context.getCustomerModel();
 
 		PerformaDetailGenerator params = new PerformaDetailGenerator(
 				requestDto,
@@ -135,14 +253,8 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		);
 		List<ProformaDetailModel> detailDtoList = generatePerformaDetailList(params, saleConditionModel);
 		Totals totals = calculateTotals(detailDtoList);
-		ProformaMasterModel masterModel = buildMasterModel(
-				tradeModel,
-				goodsModel,
-				customerModel,
-				goodsBucketModel,
-				requestDto,
-				totals,
-				params
+		ProformaMasterModel masterModel = buildIssueMasterModel(
+				tradeModel, goodsModel, customerModel, goodsBucketModel, requestDto, totals
 		);
 
 		setMasterForDetails(detailDtoList, masterModel);
@@ -150,62 +262,6 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		return ProformaModelResponse.builder()
 				.masterModel(masterModel)
 				.detailModels(detailDtoList)
-				.build();
-	}
-
-	private ProformaMasterModel buildMasterModel(
-
-			IMETradeModel tradeModel,
-			GoodsModel goodsModel,
-			CustomerModel customerModel,
-			GoodsBucketModel goodsBucketModel,
-			PerfomaCreateRequest requestDto,
-			Totals totals,
-			PerformaDetailGenerator params) {
-
-		CashCreditPercentages percentages = calculateCashCreditPercentages(goodsBucketModel, false);
-
-		return ProformaMasterModel.builder()
-				.contractNo(Long.valueOf(tradeModel.getContractNo()))
-				.paymentCode(tradeModel.getPaymentCode())
-				.processId(DEFAULT_PLACEHOLDER)
-				.reversalProcessId(DEFAULT_PLACEHOLDER)
-				.cashPercentage(percentages.cashPercentage())
-				.creditPercentage(percentages.creditPercentage())
-				.commissionPercentage(goodsBucketModel.getCommission())
-				.deadlineDays(requestDto.getDeadlineDays())
-				.customerId(customerModel.getId())
-				.customerName(customerModel.getName())
-				.nationalCode(customerModel.getNationalCode())
-				.phone(customerModel.getPhone())
-				.economicCode(customerModel.getEconomicCode())
-				.registerNumber(customerModel.getRegisterNumber())
-				.postCode(customerModel.getPostCode())
-				.address(customerModel.getAddress())
-				.totalCashAmount(totals.totalCashAmount())
-				.totalQuantity(totals.totalQuantity())
-				.totalCreditAmount(totals.totalCreditAmount())
-				.creditPart(totals.totalCreditPart())
-				.totalVatAmount(totals.totalVatAmount())
-				.totalFinalAmount(totals.totalFinalAmount())
-				.workflowApproveStatus(WorkflowApproveStatus.DRAFT)
-				.proformaIssueType(requestDto.getProformaIssueType())
-				.goodId(goodsModel.getId())
-				.goodName(goodsModel.getDescription())
-				.isProcessFinal(false)
-				.isReversalProcessFinal(false)
-				.contractDate(params.tradeModel().getContractDate())
-				.tradeId(params.requestDto().getTradeId())
-				.brokerId(Long.valueOf(tradeModel.getSellerBrokerCode()))
-				.brokerName(tradeModel.getSellerBrokerPersianName())
-				.brokerNationalCode(DEFAULT_PLACEHOLDER)
-				.imeCommoditySymbol(tradeModel.getCommoditySymbol())
-				.offerDescription(tradeModel.getOfferDescription())
-				.settlementType(SettlementType.UNKNOWN.name())
-				.contractNo(requestDto.getContractNo())
-				.depositSlipWithTax(BigDecimal.ZERO)
-				.depositSlipWithoutTax(BigDecimal.ZERO)
-				.depositSlipType(null)
 				.build();
 	}
 
@@ -273,30 +329,6 @@ public class ExtraBillProformaIssueServiceImpl implements ExtraBillProformaIssue
 		return List.of(buildGoodItemFromCalculation(calc));
 	}
 
-	private ProformaGoodItemModel buildGoodItemFromCalculation(CashGoodItemCalculation calc) {
-		return ProformaGoodItemModel.builder()
-				.goodId(calc.goodId())
-				.goodName(calc.goodName())
-				.unitId(calc.unitId())
-				.vatPercent(calc.vatPercent())
-				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
-				.creditQuantity(calc.creditQuantity())
-				.unitPriceCredit(calc.unitPriceCredit())
-				.unitPriceCash(calc.unitPriceCash())
-				.unitPrice(calc.unitPrice())
-				.creditAmount(calc.creditAmount())
-				.cashAmount(calc.cashAmount())
-				.vatCashAmount(calc.vatCashAmount())
-				.vatCreditAmount(calc.vatCreditAmount())
-				.vatAmount(calc.vatAmount())
-				.interestPercent(calc.interestPercent())
-				.totalAmount(calc.totalAmount())
-				.finalAmount(calc.finalAmount())
-				.netQuantity(calc.netQuantity())
-				.lotNumber(calc.lotNumber())
-				.creditPercentage(calc.creditPercentage())
-				.build();
-	}
 
 
 	private ExtraBillCalculationContext calculateExtraBillContext(BigDecimal totalPrice, BigDecimal extraPercent) {

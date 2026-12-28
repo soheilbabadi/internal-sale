@@ -38,12 +38,6 @@ public class ProcessServiceImpl implements ProcessService {
 	private final WorkflowRepository workflowRepository;
 	private final WorkflowMapper workflowMapper;
 
-//	private final PMExtraBillService pmExtraBillService;
-//	private final PMSGaamService pmsGaamService;
-//	private final PMSLcService pmsLcService;
-//	private final PMSProformaService pmsProformaService;
-//	private final PMSRemittanceService remittanceService;
-
 	@Override
 	public List<TaskInfo> getInstanceTasks(String processInstanceId) {
 		if (!TextUtility.isValidUUID(processInstanceId)) return null;

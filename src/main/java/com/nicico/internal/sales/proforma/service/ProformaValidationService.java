@@ -1,5 +1,6 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.proforma.dto.*;
 
 import java.util.List;
@@ -27,4 +28,14 @@ public interface ProformaValidationService {
 	List<String> validateMixedProforma(MixedProformaRequest requestDto);
 
 	List<String> validateCustomer(String paymentCode);
+
+	/**
+	 * Validates the customer identified by the given national code and returns the customer model.
+	 */
+	CustomerModel validateAndGetCustomer(String nationalCode);
+
+	/**
+	 * Validates the calculated precious-metal good item weights and amounts.
+	 */
+	void validateNetWeight(ProformaModelHelper.PreciousGoodItemCalculation calc);
 }

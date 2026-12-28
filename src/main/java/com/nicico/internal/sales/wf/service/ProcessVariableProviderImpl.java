@@ -3,6 +3,7 @@ package com.nicico.internal.sales.wf.service;
 import com.nicico.bpmsclient.model.enumuration.ProcessInstanceStatus;
 import com.nicico.bpmsclient.model.flowable.process.ProcessInstanceHistory;
 import com.nicico.bpmsclient.model.flowable.task.TaskDetail;
+import com.nicico.bpmsclient.model.flowable.task.TaskHistory;
 import com.nicico.bpmsclient.model.request.ReviewTaskRequest;
 import com.nicico.bpmsclient.service.BpmsClientService;
 import com.nicico.copper.core.SecurityUtil;
@@ -20,15 +21,19 @@ import com.nicico.internal.sales.wf.model.WorkflowModel;
 import com.nicico.internal.sales.wf.repository.ProcessUserAccessRepository;
 import com.nicico.internal.sales.wf.repository.WorkflowRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProcessVariableProviderImpl implements ProcessVariableProvider {
+	private static final String MSG_BPMS_CONNECTION_ERROR = "خطا در اتصال به کارتابل";
+
 	private final WorkflowRepository workflowRepository;
 	private final ProcessUserAccessRepository processUserAccessRepository;
 	private final BpmsClientService bpmsClientService;
@@ -335,15 +340,42 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 
 	@Override
 	public boolean isProcessAcceptedFinally(String processId) {
-		try {
-			ProcessInstanceHistory processInstance = bpmsClientService.getProcessInstanceHistoryById(processId);
-			if (processInstance == null || processInstance.getEndDate() == null) return false;
-			if (processInstance.getStatus() != ProcessInstanceStatus.FINISHED) return false;
-			boolean hasNull = processInstance.getTaskHistoryDetailList().stream().anyMatch(task -> task.getApproved() == null);
-			boolean hasFalse = processInstance.getTaskHistoryDetailList().stream().anyMatch(task -> !task.getApproved());
-			return !hasNull && !hasFalse;
-		} catch (Exception e) {
+		if (processId == null || processId.isBlank() || !isValidUUID(processId)) {
 			return false;
 		}
+		ProcessInstanceHistory processInstance;
+		try {
+			processInstance = bpmsClientService.getProcessInstanceHistoryById(processId);
+		} catch (Exception e) {
+			log.warn("Could not fetch process instance history for processId={}", processId, e);
+			throw new InternalSaleCustomException.BpmsClientException(
+					MSG_BPMS_CONNECTION_ERROR,
+					List.of(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
+		}
+		return isAcceptedFinally(processInstance);
+	}
+
+	/**
+	 * Returns true only when the process instance is FINISHED, has a non-empty task history,
+	 * and every recorded task has {@code approved == Boolean.TRUE}. A null or false approval
+	 * anywhere makes the result false.
+	 */
+	boolean isAcceptedFinally(ProcessInstanceHistory processInstance) {
+		if (processInstance == null) {
+			return false;
+		}
+		if (processInstance.getStatus() != ProcessInstanceStatus.FINISHED) {
+			return false;
+		}
+		List<TaskHistory> tasks = processInstance.getTaskHistoryDetailList();
+		if (tasks == null || tasks.isEmpty()) {
+			return false;
+		}
+		for (TaskHistory task : tasks) {
+			if (task == null || !Boolean.TRUE.equals(task.getApproved())) {
+				return false;
+			}
+		}
+		return true;
 	}
 }

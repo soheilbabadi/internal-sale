@@ -214,12 +214,7 @@ public class ExportDocServiceImpl implements ExportDocService {
 				throw new InternalSaleCustomException.ValidationException(
 						"برای نوع صدور " + issueType + " خروجی فایل صادر نمی‌شود");
 			}
-			case BANK_GUARANTEE -> {
-				log.warn("تعیین مسیر تمپلیت پیش فاکتور {}: issueType={} هنوز پیاده‌سازی نشده است",
-						detailModel.getId(), issueType);
-				throw new InternalSaleCustomException.ValidationException(
-						"نوع صدور پیش فاکتور (" + issueType + ") هنوز پشتیبانی نمی‌شود");
-			}
+
 		};
 
 		log.info("تعیین مسیر تمپلیت پیش فاکتور {}: issueType={}, templatePath={}",

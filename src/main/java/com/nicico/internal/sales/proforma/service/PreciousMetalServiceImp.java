@@ -5,12 +5,13 @@ import com.nicico.internal.sales.exception.InternalSaleCustomException;
 import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
-import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
+import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.PreciousMetalProfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
+import com.nicico.internal.sales.proforma.enums.DepositSlipType;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.SettlementType;
@@ -46,13 +47,12 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	private static final String MSG_PROCESS_ACCESS_DENIED = "شما اجازه شروع فرایند صدور پیش فاکتور را ندارید";
 	private static final String MSG_TRADE_NOT_FOUND_DETAIL = "آگهی عرضه وجود ندارد";
 	private static final String SETTLEMENT_TYPE_DEFAULT = SettlementType.UNKNOWN.name();
-	private static final String DEFAULT_PLACEHOLDER = "-";
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
 	private final ProformaMasterRepository proformaMasterRepository;
 	private final ProformaContractService proformaContractService;
 	private final ProformaSerialService proformaSerialService;
-	private final OfferTextProcess offerTextProcess;
+	private final PreciousMetalProformaSupport preciousMetalProformaSupport;
 	private final ProformaProcessService proformaProcessService;
 	private final ProformaValidationService proformaValidationService;
 	private final ProformaDetailRepository proformaDetailRepository;
@@ -92,6 +92,108 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		return model.getContractNo().toString();
 	}
 
+	// ==================== PURE DETAIL GENERATION ====================
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+		log.debug("Generating pure precious metal detail for tradeId: {}", requestDto.getTradeId());
+
+		IMETradeModel imeTradeModel = findTradeExtract(requestDto.getTradeId());
+
+		int jalaliYear = resolveJalaliYear(requestDto, imeTradeModel);
+		GoodsModel goodsModel = proformaContractService.findGoodsModelByCommodityCode(
+				Long.valueOf(imeTradeModel.getCommodityCode()));
+		SaleConditionModel saleConditionModel = proformaContractService.getSaleConditionModel(imeTradeModel.getPaymentCode());
+		GoodsBucketModel goodsBucketModel = proformaContractService.getGoodBucketModel(imeTradeModel.getPaymentCode());
+
+		PreciousMetalDetailGenerator params = preciousMetalProformaSupport.createDetailGenerator(
+				toPureDetailRequest(requestDto, imeTradeModel, saleConditionModel),
+				imeTradeModel, goodsModel, jalaliYear, goodsBucketModel, saleConditionModel);
+
+		List<ProformaDetailModel> details = generatePerformaDetailList(params);
+		details.forEach(detail -> applyDepositAmounts(detail, requestDto));
+
+		return details;
+	}
+
+	/**
+	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
+	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است.
+	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
+	 */
+	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
+		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		detailModel.setSettlementType(SettlementType.CASH.name());
+
+		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
+		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
+		if (amountWithoutTax == null && amountWithTax == null) {
+			return;
+		}
+
+		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
+				? amountWithTax.subtract(amountWithoutTax)
+				: BigDecimal.ZERO;
+		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
+				? amountWithTax
+				: amountWithoutTax;
+		if (finalPrice == null) {
+			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
+		}
+
+		detailModel.setVatAmount(vatAmount);
+		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
+		detailModel.setFinalPrice(finalPrice);
+	}
+
+	/**
+	 * تبدیل درخواست فیش واریزی به درخواست صدور پیش فاکتور فلزات گرانبها؛ وزن خالص و وزن کل هر دو
+	 * از وزن خالص درخواست پر می شود چون فیش واریزی یک ردیف است.
+	 */
+	private PreciousMetalProfomaCreateRequest toPureDetailRequest(
+			CashDepositCreateRequest requestDto,
+			IMETradeModel tradeModel,
+			SaleConditionModel saleConditionModel) {
+		BigDecimal weight = resolveWeight(requestDto, tradeModel);
+		PreciousMetalProfomaCreateRequest request = new PreciousMetalProfomaCreateRequest();
+		request.setContractNo(requestDto.getContractNo());
+		request.setTradeId(requestDto.getTradeId());
+		request.setTotalWeight(weight);
+		request.setNetWeight(weight);
+		request.setOrderDate(requestDto.getOrderDate());
+		request.setDeadlineDays(saleConditionModel.getShippingDeadline());
+		request.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		return request;
+	}
+
+	/**
+	 * وزن/مقدار فروش: وزن خالص درخواست، در غیر این صورت مقدار قرارداد.
+	 */
+	private BigDecimal resolveWeight(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+		if (requestDto.getNetWeight() != null) {
+			return requestDto.getNetWeight();
+		}
+		if (tradeModel != null && tradeModel.getUnitCount() != null) {
+			return BigDecimal.valueOf(tradeModel.getUnitCount());
+		}
+		return BigDecimal.ZERO;
+	}
+
+	/**
+	 * سال مالی: بر اساس تاریخ سفارش درخواست و در صورت نبود آن بر اساس سال تاریخ قرارداد.
+	 */
+	private int resolveJalaliYear(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+		if (requestDto.getOrderDate() != null) {
+			return DateUtility.getJalaliYear(requestDto.getOrderDate());
+		}
+		String contractDate = tradeModel != null ? tradeModel.getContractDate() : null;
+		if (contractDate != null && contractDate.matches("\\d{4}/\\d{2}/\\d{2}")) {
+			return DateUtility.extractPersianDateParts(contractDate)[0];
+		}
+		return DateUtility.getJalaliYear(null);
+	}
+
 	@Transactional
 	@Override
 	public ProformaMasterModel createProformaMaster(PreciousMetalProfomaCreateRequest requestDto) {
@@ -109,7 +211,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		// ذخیره Master
 		masterModel = proformaMasterRepository.save(masterModel);
 		// ذخیره جزئیات و GoodItem ها
-		ProformaModelHelper.saveDetailAndGoodItems(detailList, masterModel.getId(), proformaDetailRepository, proformaGoodItemRepository);
+		saveDetailAndGoodItems(detailList, masterModel.getId());
 
 		log.info("Proforma master created successfully with id: {}", masterModel.getId());
 		return masterModel;
@@ -134,7 +236,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		CustomerModel customerModel = proformaContractService.getCustomerModel(imeTradeModel.getBuyerNationalCode());
 
 		// ایجاد پارامترها
-		PreciousMetalDetailGenerator params = createDetailGenerator(
+		PreciousMetalDetailGenerator params = preciousMetalProformaSupport.createDetailGenerator(
 				requestDto, imeTradeModel, goodsModel, jalaliYear,
 				goodsBucketModel, saleConditionModel
 		);
@@ -146,9 +248,13 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		Totals totals = calculateTotals(detailDtoList);
 
 		// ساخت Master
-		ProformaMasterModel masterModel = buildMasterModel(
+		ProformaMasterModel masterModel = buildPreciousMetalMasterModel(
+				Long.valueOf(imeTradeModel.getContractNo()),
+				imeTradeModel.getPaymentCode(),
 				imeTradeModel, goodsModel, customerModel,
-				goodsBucketModel, requestDto, totals, params
+				goodsBucketModel, totals, requestDto.getDeadlineDays(),
+				requestDto.getTradeId(), params.tradeModel().getContractDate(),
+				requestDto.getProformaIssueType(), SETTLEMENT_TYPE_DEFAULT
 		);
 
 		// تنظیم روابط
@@ -186,82 +292,18 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	}
 
 
-	private PreciousMetalDetailGenerator createDetailGenerator(
-			PreciousMetalProfomaCreateRequest requestDto,
-			IMETradeModel tradeModel,
-			GoodsModel goodsModel,
-			int jalaliYear,
-			GoodsBucketModel goodsBucketModel,
-			SaleConditionModel saleConditionModel) {
+	private void saveDetailAndGoodItems(List<ProformaDetailModel> detailModels, Long masterId) {
+		detailModels.forEach(detailModel -> {
+			detailModel.setProformaMasterId(masterId);
+			proformaDetailRepository.save(detailModel);
 
-		return new PreciousMetalDetailGenerator(
-				requestDto,
-				tradeModel,
-				proformaContractService.getVat(jalaliYear),
-				goodsModel,
-				jalaliYear,
-				proformaContractService.getCustomerModel(
-						tradeModel.getBuyerNationalCode()
-				),
-				goodsBucketModel,
-				saleConditionModel
-		);
-	}
-
-	/**
-	 * ساخت MasterModel
-	 */
-	private ProformaMasterModel buildMasterModel(
-
-			IMETradeModel tradeModel,
-			GoodsModel goodsModel,
-			CustomerModel customerModel,
-			GoodsBucketModel goodsBucketModel,
-			PreciousMetalProfomaCreateRequest requestDto,
-			Totals totals,
-			PreciousMetalDetailGenerator params) {
-
-		return ProformaMasterModel.builder()
-				.contractNo(Long.valueOf(tradeModel.getContractNo()))
-				.paymentCode(tradeModel.getPaymentCode())
-				.processId(DEFAULT_PLACEHOLDER)
-				.reversalProcessId(DEFAULT_PLACEHOLDER)
-				.cashPercentage(goodsBucketModel.getCashPercentage())
-				.commissionPercentage(goodsBucketModel.getCommission())
-				.deadlineDays(requestDto.getDeadlineDays())
-				.creditPercentage(HUNDRED.subtract(goodsBucketModel.getCashPercentage()))
-				.customerId(customerModel.getId())
-				.customerName(customerModel.getName())
-				.nationalCode(customerModel.getNationalCode())
-				.phone(customerModel.getPhone())
-				.economicCode(customerModel.getEconomicCode())
-				.registerNumber(customerModel.getRegisterNumber())
-				.postCode(customerModel.getPostCode())
-				.address(customerModel.getAddress())
-				.totalCashAmount(totals.totalCashAmount())
-				.totalQuantity(totals.totalQuantity())
-				.totalCreditAmount(totals.totalCreditAmount())
-				.creditPart(totals.totalCreditPart())
-				.totalVatAmount(totals.totalVatAmount())
-				.totalFinalAmount(totals.totalFinalAmount())
-				.workflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS)
-				.proformaIssueType(requestDto.getProformaIssueType())
-				.goodId(goodsModel.getId())
-				.goodName(goodsModel.getDescription())
-				.contractDate(params.tradeModel().getContractDate())
-				.tradeId(requestDto.getTradeId())
-				.brokerId(Long.valueOf(tradeModel.getSellerBrokerCode()))
-				.brokerName(tradeModel.getSellerBrokerPersianName())
-				.brokerNationalCode(DEFAULT_PLACEHOLDER)
-				.imeCommoditySymbol(tradeModel.getCommoditySymbol())
-				.offerDescription(tradeModel.getOfferDescription())
-				.settlementType(SETTLEMENT_TYPE_DEFAULT)
-				.isProcessFinal(false)
-				.isReversalProcessFinal(false)
-				.depositSlipWithTax(BigDecimal.ZERO)
-				.depositSlipWithoutTax(BigDecimal.ZERO)
-				.depositSlipType(null)
-				.build();
+			detailModel.getProformaGoodItemModels().stream()
+					.distinct()
+					.forEach(goodItem -> {
+						goodItem.setProformaDetailId(detailModel.getId());
+						proformaGoodItemRepository.save(goodItem);
+					});
+		});
 	}
 
 	/**
@@ -273,7 +315,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		// 1. تولید آیتم های کالا
 
 
-		List<ProformaGoodItemModel> goodItems = List.of(generateProformaGoodItem(params));
+		List<ProformaGoodItemModel> goodItems = preciousMetalProformaSupport.generateProformaGoodItemList(params);
 
 		// 2. محاسبه مجموع های Detail
 		DetailTotals detailTotals = calculateDetailTotals(goodItems);
@@ -319,59 +361,6 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	/**
 	 * تولید GoodItem تکی
 	 */
-	private ProformaGoodItemModel generateProformaGoodItem(PreciousMetalDetailGenerator params) {
-		IMETradeModel tradeExtract = findTradeExtract(params.requestDto().getTradeId());
-
-		// استخراج اطلاعات از توضیحات
-		String rawDescription = offerTextProcess.findDescriptionByPaymentCode(tradeExtract.getPaymentCode());
-		String selenium = extractSelenium(rawDescription, offerTextProcess);
-		String lot = extractLotNumber(rawDescription, offerTextProcess);
-		String cleanName = getCleanName(params.good());
-		String finalGoodName = cleanName + " " + selenium;
-
-		// محاسبات مالی
-		PreciousMetalLCCalculation calc = calculatePreciousMetalLCGoodItem(
-				params.tradeModel(),
-				params.goodsBucketModel(),
-				params.vat(),
-				params.requestDto().getTotalWeight().doubleValue(),
-				params.requestDto().getNetWeight().doubleValue(),
-				params.good().getId(),
-				finalGoodName,
-				lot
-		);
-
-		return buildPreciousMetalGoodItem(calc);
-	}
-
-	/**
-	 * ساخت GoodItem از محاسبات
-	 */
-	private ProformaGoodItemModel buildPreciousMetalGoodItem(PreciousMetalLCCalculation calc) {
-		return ProformaGoodItemModel.builder()
-				.goodId(calc.goodId())
-				.goodName(calc.goodName())
-				.unitId(calc.unitId())
-				.quantity(resolveItemQuantity(calc.quantity(), calc.netQuantity()))
-				.creditQuantity(calc.creditQuantity())
-				.unitPriceCredit(calc.unitPriceCredit())
-				.unitPriceCash(calc.unitPriceCash())
-				.unitPrice(calc.unitPrice())
-				.creditAmount(calc.creditAmount())
-				.cashAmount(calc.cashAmount())
-				.vatCashAmount(calc.vatCashAmount())
-				.vatCreditAmount(calc.vatCreditAmount())
-				.vatAmount(calc.vatAmount())
-				.vatPercent(calc.vatPercent())
-				.interestPercent(calc.interestPercent())
-				.totalAmount(calc.totalAmount())
-				.finalAmount(calc.finalAmount())
-				.creditPercentage(calc.creditPercentage())
-				.lotNumber(calc.lotNumber())
-				.netQuantity(calc.netQuantity())
-				.build();
-	}
-
 	// ==================== REPOSITORY FINDER METHODS ====================
 
 	/**
