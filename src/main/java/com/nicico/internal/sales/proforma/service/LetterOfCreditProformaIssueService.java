@@ -1,8 +1,12 @@
 package com.nicico.internal.sales.proforma.service;
 
+import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
 import com.nicico.internal.sales.proforma.dto.PerfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
+import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
+
+import java.util.List;
 
 /**
  * صدور پیش فاکتور با نوع گشایش اعتبار اسنادی (LETTER_OF_CREDIT_OPENING).
@@ -25,4 +29,10 @@ public interface LetterOfCreditProformaIssueService {
 	 * ساخت مستر و ردیف های پیش فاکتور بدون ذخیره سازی و بدون شروع فرآیند.
 	 */
 	ProformaModelResponse getContractDetail(PerfomaCreateRequest requestDto);
+
+	/**
+	 * ساخت ردیف های پیش فاکتور (به همراه لیست کالاهای هر ردیف) بر اساس درخواست فیش واریزی نقدی،
+	 * بدون ذخیره سازی و بدون ایجاد مستر و فرآیند.
+	 */
+	List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto);
 }

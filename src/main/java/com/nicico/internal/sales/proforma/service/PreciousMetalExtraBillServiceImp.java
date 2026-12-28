@@ -319,7 +319,7 @@ public class PreciousMetalExtraBillServiceImp implements PreciousMetalExtraBillS
 				new Date(),
 				detailTotals,
 				SETTLEMENT_TYPE_DEFAULT,
-				ProformaIssueType.LETTER_OF_CREDIT_OPENING,
+				params.requestDto().getProformaIssueType(),
 				params.requestDto().getOrderDate(),
 				params.tradeModel().getContractDate(),
 				ProformaReversalStatus.NORMAL,

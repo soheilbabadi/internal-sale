@@ -1,6 +1,5 @@
 package com.nicico.internal.sales.proforma.service.cash;
 
-import com.nicico.internal.sales.broker.repository.BrokerRepository;
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.customer.repository.CustomerRepository;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
@@ -55,7 +54,6 @@ public class CashSaleServiceImpl implements CashSaleService {
 	private static final String MSG_TRADE_NOT_FOUND = "آگهی عرضه وجود ندارد";
 	private static final String MSG_PROFORMA_VALIDATION_ERROR = "خطا در داده های پیش فاکتور:";
 	private static final String MSG_USER_NO_ACCESS = "شما دسترسی لازم برای این عملیات را ندارید";
-	private static final String MSG_BROKER_NOT_FOUND = "اطلاعات کارگزار وجود ندارد";
 	private static final String DEFAULT_PLACEHOLDER = "-";
 
 	private final CustomerRepository customerRepository;
@@ -69,7 +67,6 @@ public class CashSaleServiceImpl implements CashSaleService {
 	private final ProformaProcessService proformaProcessService;
 	private final ProformaContractService proformaContractService;
 	private final TradeExtractRepository tradeExtractRepository;
-	private final BrokerRepository brokerRepository;
 	private final PreciousMetalRepository preciousMetalRepository;
 	private final ProcessVariableProvider processVariableProvider;
 

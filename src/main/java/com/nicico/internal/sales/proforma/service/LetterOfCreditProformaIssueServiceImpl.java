@@ -6,10 +6,12 @@ import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
+import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
 import com.nicico.internal.sales.proforma.dto.PerfomaCreateRequest;
 import com.nicico.internal.sales.proforma.dto.PerformaDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.ProformaCreationContext;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
+import com.nicico.internal.sales.proforma.enums.DepositSlipType;
 import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
 import com.nicico.internal.sales.proforma.enums.SaleType;
@@ -21,6 +23,7 @@ import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaGoodItemRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
+import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
 import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
 import com.nicico.internal.sales.wf.service.ProcessVariableProvider;
@@ -99,6 +102,119 @@ public class LetterOfCreditProformaIssueServiceImpl implements LetterOfCreditPro
 
 		log.info("Letter of credit opening proforma master created successfully with id: {}", savedMaster.getId());
 		return savedMaster;
+	}
+
+	// ==================== PURE DETAIL GENERATION ====================
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+		log.debug("Generating pure letter of credit detail for tradeId: {}", requestDto.getTradeId());
+
+		int jalaliYear = resolveJalaliYear(requestDto);
+		ProformaCreationContext context = proformaContractService.getProformaCreationData(
+				requestDto.getTradeId(), null, jalaliYear);
+		SaleConditionModel saleConditionModel = context.getSaleConditionModel();
+
+		PerformaDetailGenerator params = new PerformaDetailGenerator(
+				toPureDetailRequest(requestDto, context.getTradeModel(), saleConditionModel),
+				context.getTradeModel(),
+				proformaContractService.getVat(jalaliYear),
+				context.getGoodsModel(),
+				jalaliYear,
+				context.getGoodsBucketModel(),
+				saleConditionModel);
+
+		ProformaGoodItemModel goodItem = generateProformaGoodItem(params, 0);
+		DetailTotals detailTotals = calculateDetailTotals(List.of(goodItem));
+
+		ProformaDetailModel detailModel = buildDetailModel(
+				params,
+				proformaSerialService.getProformaSerial(1).get(0),
+				detailTotals,
+				List.of(goodItem));
+
+		applyDepositAmounts(detailModel, requestDto);
+		goodItem.setProformaDetailModel(detailModel);
+
+		return List.of(detailModel);
+	}
+
+	/**
+	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
+	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است.
+	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
+	 */
+	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
+		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		detailModel.setSettlementType(SettlementType.CASH.name());
+
+		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
+		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
+		if (amountWithoutTax == null && amountWithTax == null) {
+			return;
+		}
+
+		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
+				? amountWithTax.subtract(amountWithoutTax)
+				: BigDecimal.ZERO;
+		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
+				? amountWithTax
+				: amountWithoutTax;
+		if (finalPrice == null) {
+			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
+		}
+
+		detailModel.setVatAmount(vatAmount);
+		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
+		detailModel.setFinalPrice(finalPrice);
+	}
+
+	/**
+	 * تبدیل درخواست فیش واریزی به درخواست صدور پیش فاکتور معادل؛ فیش واریزی یک ردیف با
+	 * وزن خالص درخواست است.
+	 */
+	private PerfomaCreateRequest toPureDetailRequest(
+			CashDepositCreateRequest requestDto,
+			IMETradeModel tradeModel,
+			SaleConditionModel saleConditionModel) {
+		BigDecimal weight = resolveWeight(requestDto, tradeModel);
+		PerfomaCreateRequest request = new PerfomaCreateRequest();
+		request.setContractNo(requestDto.getContractNo());
+		request.setTradeId(requestDto.getTradeId());
+		request.setTotalWeight(weight);
+		request.setParts(List.of(weight));
+		request.setProformaIssueType(ProformaIssueType.LETTER_OF_CREDIT_OPENING);
+		request.setOrderDate(requestDto.getOrderDate());
+		request.setDeadlineDays(saleConditionModel.getShippingDeadline());
+		return request;
+	}
+
+	/**
+	 * وزن/مقدار فروش: وزن خالص درخواست، در غیر این صورت مقدار قرارداد.
+	 */
+	private BigDecimal resolveWeight(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+		if (requestDto.getNetWeight() != null) {
+			return requestDto.getNetWeight();
+		}
+		if (tradeModel != null && tradeModel.getUnitCount() != null) {
+			return BigDecimal.valueOf(tradeModel.getUnitCount());
+		}
+		return BigDecimal.ZERO;
+	}
+
+	/**
+	 * سال مالی: بر اساس تاریخ سفارش درخواست و در صورت نبود آن بر اساس سال تاریخ قرارداد.
+	 */
+	private int resolveJalaliYear(CashDepositCreateRequest requestDto) {
+		if (requestDto.getOrderDate() != null) {
+			return DateUtility.getJalaliYear(requestDto.getOrderDate());
+		}
+		String contractDate = proformaContractService.getTradeModel(requestDto.getTradeId()).getContractDate();
+		if (contractDate != null && contractDate.length() >= 4) {
+			return Integer.parseInt(contractDate.substring(0, 4));
+		}
+		return DateUtility.getJalaliYear(null);
 	}
 
 	// ==================== CONTRACT DETAIL ====================
