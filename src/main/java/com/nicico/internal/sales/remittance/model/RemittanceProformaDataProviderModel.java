@@ -29,9 +29,12 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		FROM (
 		    SELECT trade_rows.*,
 		           ROW_NUMBER() OVER (
-		               PARTITION BY trade_rows.N_TRADE_ID
+		               PARTITION BY trade_rows.ID
 		               ORDER BY trade_rows.C_CONTRACT_DATE DESC NULLS LAST,
-		                        trade_rows.N_PROFORMA_DETAIL_ID DESC
+		                        trade_rows.N_PROFORMA_DETAIL_ID DESC,
+		                        trade_rows.N_TRADE_ID DESC NULLS LAST,
+		                        trade_rows.N_LC_ID DESC NULLS LAST,
+		                        trade_rows.N_PROFORMA_MASTER_ID DESC
 		           ) AS ROW_NUM
 		    FROM (
 		         SELECT DISTINCT
@@ -104,7 +107,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		             AND tipm.N_CONTRACT_NO = tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')
 		             AND tipm.C_PROFORMA_ISSUE_TYPE IN ('LETTER_OF_CREDIT_OPENING','CASH_DEPOSIT_RECEIPT','GAM_BONDS','EXTRA_BILL_OF_EXCHANGE')
 		             AND tipm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
-		          INNER JOIN T_INS_PERFORMA_DETAIL tipd                 ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS !='CANCELED'
+		          INNER JOIN T_INS_PERFORMA_DETAIL tipd                 ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS IN ('NORMAL','EDITED')
 		          INNER JOIN T_INS_PERFORMA_GOOD_ITEM tipgi                 ON tipd.ID = tipgi.F_PERFORMA_DETAIL_ID
 		          INNER JOIN T_INS_LC til                 ON til.N_PROFORMA_DETAIL_ID = tipd.ID                AND til.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
 		          LEFT JOIN T_INS_REMITTANCE_MASTER tirm                 ON tirm.N_PROFORMA_DETAIL_ID = tipd.ID AND tirm.C_WORKFLOW_APPROVE_STATUS != 'ACCEPTED'
@@ -185,7 +188,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		             AND tipm.N_CONTRACT_NO = tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')
 		             AND tipm.C_PROFORMA_ISSUE_TYPE IN ('LETTER_OF_CREDIT_OPENING','CASH_DEPOSIT_RECEIPT','GAM_BONDS','EXTRA_BILL_OF_EXCHANGE')         
 		               AND tipm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
-		          INNER JOIN T_INS_PERFORMA_DETAIL tipd                 ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS !='CANCELED'
+		          INNER JOIN T_INS_PERFORMA_DETAIL tipd                 ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS IN ('NORMAL','EDITED')
 		          INNER JOIN T_INS_PERFORMA_GOOD_ITEM tipgi                 ON tipd.ID = tipgi.F_PERFORMA_DETAIL_ID
 		          INNER JOIN T_INS_GAAM til                 ON til.F_PROFORMA_DETAIL_ID = tipd.ID                AND til.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
 		          INNER JOIN T_INS_ISSUING_BANKS tiib                 ON tiib.ID = til.N_ISSUER_BANK_ID
@@ -268,7 +271,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		             AND tipm.N_CONTRACT_NO = tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')
 		             AND tipm.C_PROFORMA_ISSUE_TYPE IN ('LETTER_OF_CREDIT_OPENING','CASH_DEPOSIT_RECEIPT','GAM_BONDS','EXTRA_BILL_OF_EXCHANGE')
 		             AND tipm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
-		          INNER JOIN T_INS_PERFORMA_DETAIL tipd                 ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS !='CANCELED'
+		          INNER JOIN T_INS_PERFORMA_DETAIL tipd                 ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS IN ('NORMAL','EDITED')
 		
 		          INNER JOIN T_INS_PERFORMA_GOOD_ITEM tipgi
 		              ON tipd.ID = tipgi.F_PERFORMA_DETAIL_ID
@@ -357,7 +360,7 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 		             AND tipm.N_CONTRACT_NO = tit.CONTRACT_NO || LPAD(tit.CONTRACT_DETAIL_NO, 3, '0')
 		             AND tipm.C_PROFORMA_ISSUE_TYPE IN ('LETTER_OF_CREDIT_OPENING','CASH_DEPOSIT_RECEIPT','GAM_BONDS','EXTRA_BILL_OF_EXCHANGE')
 		             AND tipm.C_WORKFLOW_APPROVE_STATUS = 'ACCEPTED'
-		          INNER JOIN T_INS_PERFORMA_DETAIL tipd   ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS !='CANCELED'
+		          INNER JOIN T_INS_PERFORMA_DETAIL tipd   ON tipm.ID = tipd.F_PERFORMA_MASTER_ID AND TIPD.C_PROFORMA_REVERSAL_STATUS IN ('NORMAL','EDITED')
 		          INNER JOIN T_INS_PERFORMA_GOOD_ITEM tipgi
 		              ON tipd.ID = tipgi.F_PERFORMA_DETAIL_ID
 		          INNER JOIN T_INS_CASH_DEPOSIT til
