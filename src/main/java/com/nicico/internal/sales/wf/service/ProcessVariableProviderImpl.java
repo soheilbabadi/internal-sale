@@ -8,7 +8,6 @@ import com.nicico.bpmsclient.model.request.ReviewTaskRequest;
 import com.nicico.bpmsclient.service.BpmsClientService;
 import com.nicico.copper.core.SecurityUtil;
 import com.nicico.internal.sales.exception.InternalSaleCustomException;
-import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.remittance.model.RemittanceMasterModel;
 import com.nicico.internal.sales.util.date.DateUtility;
@@ -235,10 +234,9 @@ public class ProcessVariableProviderImpl implements ProcessVariableProvider {
 
 	@Override
 	public ProformaVariablesInput buildProformaVariablesInput(ProformaMasterModel masterModel) {
-		ProformaDetailModel detail = masterModel.getProformaDetailModelLists().get(0);
 		ProformaVariablesInput input = new ProformaVariablesInput();
 		input.setProformaMasterId(masterModel.getId());
-		input.setContractDate(detail.getContractDate());
+		input.setContractDate(masterModel.getContractDate());
 		input.setGoodId(masterModel.getGoodId());
 		input.setGoodName(masterModel.getGoodName());
 		input.setCustomerName(masterModel.getCustomerName());

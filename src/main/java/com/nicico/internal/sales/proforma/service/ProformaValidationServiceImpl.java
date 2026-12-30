@@ -18,6 +18,7 @@ import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
 import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
+import com.nicico.internal.sales.reversal.dto.ProformaReversalCreateRequest;
 import com.nicico.internal.sales.trade.model.TradeExtractStartProformaModel;
 import com.nicico.internal.sales.trade.repository.TradeExtractStartProformaRepository;
 import com.nicico.internal.sales.util.date.DateUtility;
@@ -188,6 +189,31 @@ public class ProformaValidationServiceImpl implements ProformaValidationService 
 		if (isContractExists(Long.valueOf(tradeExtract.getContractNo()))) {
 			errors.add(MSG_CONTRACT_EXISTS);
 		}
+		throwIfErrors(errors);
+		return errors;
+	}
+
+	/**
+	 * اعتبارسنجی صدور مجدد پیش فاکتور ابطال شده بر اساس درخواست ابطال.
+	 * وجود مستر قرارداد و وضعیت ابطال ردیف های آن پیش از این در سرویس صدور مجدد بررسی شده است؛
+	 * بنابراین بررسی تکراری قرارداد و جستجوی فلزات گرانبها از شناسه کالای تجارت در این متد انجام نمی شود.
+	 */
+	@Override
+	public List<String> validateProformaData(ProformaReversalCreateRequest requestDto) {
+
+		var tradeExtract = requireTradeExtract(requestDto.getTradeId());
+
+		List<String> errors = new ArrayList<>();
+		if (requestDto.getProformaIssueType() == null) {
+			errors.add(MSG_ISSUTYPE_NOT_DEFINED);
+		} else if (!isValidIssueType(requestDto.getProformaIssueType())) {
+			errors.add(MSG_ISSUTYPE_INVALID);
+		}
+		if (requestDto.getOrderDate() == null) {
+			errors.add(MSG_ORDER_DATE_REQUIRED);
+		}
+		errors.addAll(validateCommonProformaData(tradeExtract.getPaymentCode()));
+
 		throwIfErrors(errors);
 		return errors;
 	}

@@ -9,10 +9,10 @@ import com.nicico.internal.sales.goods.service.GoodBucketService;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
-import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
 import com.nicico.internal.sales.proforma.dto.CashSaleCreateRequest;
 import com.nicico.internal.sales.proforma.dto.CashSaleDetailGenerator;
 import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
+import com.nicico.internal.sales.reversal.dto.ProformaReversalCreateRequest;
 import com.nicico.internal.sales.proforma.enums.*;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaGoodItemModel;
@@ -99,13 +99,13 @@ public class CashSaleServiceImpl implements CashSaleService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+	public List<ProformaDetailModel> generatePureDetail(ProformaReversalCreateRequest requestDto) {
 		log.debug("Generating pure cash deposit detail for tradeId: {}", requestDto.getTradeId());
 
 		TradeExtractModel tradeExtract = findTradeExtract(requestDto.getTradeId());
 		CashSaleDetailGenerator params = buildPureDetailGenerator(requestDto, tradeExtract);
 
-		List<ProformaGoodItemModel> goodItems = isPreciousMetal(requestDto.getTradeId())
+		List<ProformaGoodItemModel> goodItems = usePreciousMetalCalculation(requestDto.getNetWeight())
 				? List.of(generatePurePreciousGoodItem(params))
 				: List.of(generatePureRegularGoodItem(params));
 
@@ -113,10 +113,19 @@ public class CashSaleServiceImpl implements CashSaleService {
 		String performaNo = proformaSerialService.getProformaSerial(1).get(0);
 		ProformaDetailModel detailModel = buildDetailModel(params, performaNo, detailTotals);
 		detailModel.setDeadlineDays(params.saleConditionModel().getShippingDeadline());
-		applyDepositAmounts(detailModel, requestDto);
+		detailModel.setProformaIssueType(resolveIssueType(requestDto));
 		attachGoodItems(detailModel, goodItems);
 
 		return List.of(detailModel);
+	}
+
+	/**
+	 * نوع پیش فاکتور: از درخواست؛ در غیر این صورت فیش واریز نقدی.
+	 */
+	private ProformaIssueType resolveIssueType(ProformaReversalCreateRequest requestDto) {
+		return requestDto.getProformaIssueType() != null
+				? requestDto.getProformaIssueType()
+				: ProformaIssueType.CASH_DEPOSIT_RECEIPT;
 	}
 
 	private ProformaGoodItemModel generatePureRegularGoodItem(CashSaleDetailGenerator params) {
@@ -142,36 +151,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 		return buildPreciousGoodItemModel(calc, finalGoodName, extractLotNumber(tradeExtract));
 	}
 
-	/**
-	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
-	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است.
-	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
-	 */
-	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
-		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
-
-		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
-		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
-		if (amountWithoutTax == null && amountWithTax == null) {
-			return;
-		}
-
-		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
-				? amountWithTax.subtract(amountWithoutTax)
-				: BigDecimal.ZERO;
-		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
-				? amountWithTax
-				: amountWithoutTax;
-		if (finalPrice == null) {
-			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
-		}
-
-		detailModel.setVatAmount(vatAmount);
-		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
-		detailModel.setFinalPrice(finalPrice);
-	}
-
-	private CashSaleDetailGenerator buildPureDetailGenerator(CashDepositCreateRequest requestDto, TradeExtractModel tradeExtract) {
+	private CashSaleDetailGenerator buildPureDetailGenerator(ProformaReversalCreateRequest requestDto, TradeExtractModel tradeExtract) {
 		int jalaliYear = Integer.parseInt(tradeExtract.getContractDate().substring(0, 4));
 		IMETradeModel tradeModel = proformaContractService.getTradeModel(tradeExtract.getPaymentCode());
 		GoodsModel goodsModel = proformaContractService.getGoodsModel(tradeExtract.getPaymentCode());
@@ -189,7 +169,7 @@ public class CashSaleServiceImpl implements CashSaleService {
 	 * تبدیل درخواست فیش واریزی به درخواست فروش نقدی معادل؛ فیش واریزی یک ردیف با وزن خالص
 	 * درخواست و به صورت تمام نقدی (بدون سهم اعتباری) است.
 	 */
-	private CashSaleCreateRequest toPureDetailRequest(CashDepositCreateRequest requestDto) {
+	private CashSaleCreateRequest toPureDetailRequest(ProformaReversalCreateRequest requestDto) {
 		CashSaleCreateRequest request = new CashSaleCreateRequest();
 		request.setContractNo(requestDto.getContractNo());
 		request.setTradeId(requestDto.getTradeId());

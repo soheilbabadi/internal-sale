@@ -22,7 +22,6 @@ import com.nicico.internal.sales.lc.model.LcModel;
 import com.nicico.internal.sales.lc.repository.LcRepository;
 import com.nicico.internal.sales.loading.model.LoadingPlaceModel;
 import com.nicico.internal.sales.loading.repository.LoadingPlaceRepository;
-import com.nicico.internal.sales.notification.dto.EmailRequest;
 import com.nicico.internal.sales.pms.dto.PMSRemittanceDTO;
 import com.nicico.internal.sales.pms.dto.PMSRemittanceMapper;
 import com.nicico.internal.sales.pms.enums.InsPmsImeMappingTypeEnum;
@@ -393,6 +392,9 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 			case CASH_DEPOSIT_RECEIPT -> {
 				return 1;
 			}
+			case EXTRA_BILL_OF_EXCHANGE -> {
+				return 561;
+			}
 			default ->
 					throw new InternalSaleCustomException.ResourceNotFoundException(ERR_PMS_GROUP_CODE_NOT_FOUND + proformaIssueType.getValue());
 
@@ -496,22 +498,22 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		}
 	}
 
+//
+//	private EmailRequest prepareRemittanceEmailRequest(RemittanceMasterModel masterModel, CustomerModel customer) {
+//		EmailRequest emailRequest = new EmailRequest();
+//		emailRequest.setSubject(MSG_EMAIL_REMITTANCE_SUBJECT + " : " + masterModel.getContractNo());
+//		emailRequest.setBccRecipients(bccAddress);
+//		emailRequest.setToRecipients(customer.getEmail());
+//		emailRequest.setContent(generateRemittanceEmailContent(masterModel));
+//		return emailRequest;
+//	}
 
-	private EmailRequest prepareRemittanceEmailRequest(RemittanceMasterModel masterModel, CustomerModel customer) {
-		EmailRequest emailRequest = new EmailRequest();
-		emailRequest.setSubject(MSG_EMAIL_REMITTANCE_SUBJECT + " : " + masterModel.getContractNo());
-		emailRequest.setBccRecipients(bccAddress);
-		emailRequest.setToRecipients(customer.getEmail());
-		emailRequest.setContent(generateRemittanceEmailContent(masterModel));
-		return emailRequest;
-	}
-
-	private String generateRemittanceEmailContent(RemittanceMasterModel masterModel) {
-		return MessageFormat.format(MSG_EMAIL_REMITTANCE_CONTENT,
-				masterModel.getCustomerName(),
-				masterModel.getContractNo(),
-				masterModel.getContractDate());
-	}
+//	private String generateRemittanceEmailContent(RemittanceMasterModel masterModel) {
+//		return MessageFormat.format(MSG_EMAIL_REMITTANCE_CONTENT,
+//				masterModel.getCustomerName(),
+//				masterModel.getContractNo(),
+//				masterModel.getContractDate());
+//	}
 
 	private void validateLastSendToPms(RemittanceMasterModel remittance) {
 
@@ -520,7 +522,7 @@ public class PMSRemittanceServiceImpl implements PMSRemittanceService {
 		}
 		Date lastSendToPms = remittance.getLastSendToPms();
 		if (Objects.nonNull(lastSendToPms)
-				&& lastSendToPms.toInstant().isAfter(Instant.now().minus(Duration.ofHours(48)))) {
+				&& lastSendToPms.toInstant().isAfter(Instant.now().minus(Duration.ofHours(4)))) {
 			throw new InternalSaleCustomException.ValidationException(MSG_SEND_PMS_REPEAT_ERROR);
 		}
 	}

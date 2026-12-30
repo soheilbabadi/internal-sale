@@ -6,22 +6,15 @@ import com.nicico.internal.sales.goods.model.GoodsBucketModel;
 import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.service.OfferTextProcess;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
-import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
-import com.nicico.internal.sales.proforma.dto.PerfomaCreateRequest;
-import com.nicico.internal.sales.proforma.dto.ProformaCreationContext;
-import com.nicico.internal.sales.proforma.dto.PerformaDetailGenerator;
-import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
-import com.nicico.internal.sales.proforma.enums.DepositSlipType;
-import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
-import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
-import com.nicico.internal.sales.proforma.enums.SettlementType;
-import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
+import com.nicico.internal.sales.proforma.dto.*;
+import com.nicico.internal.sales.proforma.enums.*;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaGoodItemModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaGoodItemRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
+import com.nicico.internal.sales.reversal.dto.ProformaReversalCreateRequest;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
 import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.wf.detection.GaamStepDetector;
@@ -57,6 +50,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 	private final OfferTextProcess offerTextProcess;
 	private final ProformaContractService proformaContractService;
 	private final ProformaSerialService proformaSerialService;
+	private final PreciousMetalProformaSupport preciousMetalProformaSupport;
 	private final ProcessVariableProvider processVariableProvider;
 	private final GaamStepDetector gaamStepDetector;
 
@@ -85,7 +79,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+	public List<ProformaDetailModel> generatePureDetail(ProformaReversalCreateRequest requestDto) {
 		log.debug("Generating pure Gaam bound detail for tradeId: {}", requestDto.getTradeId());
 
 		int jalaliYear = resolveJalaliYear(requestDto);
@@ -93,8 +87,10 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 				requestDto.getTradeId(), null, jalaliYear);
 		SaleConditionModel saleConditionModel = context.getSaleConditionModel();
 
+		ProformaIssueType issueType = resolveIssueType(requestDto);
+
 		PerformaDetailGenerator params = new PerformaDetailGenerator(
-				toPureDetailRequest(requestDto, context.getTradeModel()),
+				toPureDetailRequest(requestDto, context.getTradeModel(), issueType),
 				context.getTradeModel(),
 				proformaContractService.getVat(jalaliYear),
 				context.getGoodsModel(),
@@ -102,7 +98,9 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 				context.getGoodsBucketModel(),
 				saleConditionModel);
 
-		List<ProformaGoodItemModel> goodItems = generateProformaGoodItemList(params, 0);
+		List<ProformaGoodItemModel> goodItems = usePreciousMetalCalculation(requestDto.getNetWeight())
+				? generatePreciousGoodItems(params)
+				: generateProformaGoodItemList(params, 0);
 		DetailTotals detailTotals = calculateDetailTotals(goodItems);
 
 		ProformaDetailModel detailModel = buildProformaDetailModel(
@@ -114,7 +112,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 				new Date(),
 				detailTotals,
 				SettlementType.CASH.name(),
-				ProformaIssueType.CASH_DEPOSIT_RECEIPT,
+				issueType,
 				requestDto.getOrderDate(),
 				params.tradeModel().getContractDate(),
 				ProformaReversalStatus.NORMAL,
@@ -123,57 +121,63 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 				context.getGoodsBucketModel());
 
 		calculateAndSetExtraAmount(detailModel, detailTotals.totalAmount(), saleConditionModel);
-		applyDepositAmounts(detailModel, requestDto);
+		detailModel.setProformaIssueType(issueType);
 		goodItems.forEach(item -> item.setProformaDetailModel(detailModel));
 
 		return List.of(detailModel);
 	}
 
 	/**
-	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
-	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است و تعداد اوراق گام نیز
-	 * بر اساس همین مبلغ نهایی محاسبه می شود.
-	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
+	 * تولید آیتم کالای فلزات گرانبها با استفاده از محاسبه مشترک
+	 * {@link PreciousMetalProformaSupport} بر اساس وزن خالص درخواست.
 	 */
-	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
-		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
-		detailModel.setSettlementType(SettlementType.CASH.name());
+	private List<ProformaGoodItemModel> generatePreciousGoodItems(PerformaDetailGenerator params) {
+		PreciousMetalDetailGenerator preciousParams = new PreciousMetalDetailGenerator(
+				toPreciousRequest(params.requestDto()),
+				params.tradeModel(),
+				params.vat(),
+				params.good(),
+				params.jalaliYear(),
+				proformaContractService.getCustomerModel(params.tradeModel().getBuyerNationalCode()),
+				params.goodsBucketModel(),
+				params.saleConditionModel());
+		return preciousMetalProformaSupport.generateProformaGoodItemList(preciousParams);
+	}
 
-		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
-		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
-		if (amountWithoutTax == null && amountWithTax == null) {
-			return;
-		}
-
-		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
-				? amountWithTax.subtract(amountWithoutTax)
-				: BigDecimal.ZERO;
-		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
-				? amountWithTax
-				: amountWithoutTax;
-		if (finalPrice == null) {
-			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
-		}
-
-		detailModel.setVatAmount(vatAmount);
-		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
-		detailModel.setFinalPrice(finalPrice);
-		detailModel.setGamCertificateCount(
-				finalPrice.divide(BigDecimal.valueOf(1_000_000), 0, RoundingMode.UP).longValue());
+	private PreciousMetalProfomaCreateRequest toPreciousRequest(PerfomaCreateRequest requestDto) {
+		PreciousMetalProfomaCreateRequest request = new PreciousMetalProfomaCreateRequest();
+		request.setContractNo(requestDto.getContractNo());
+		request.setTradeId(requestDto.getTradeId());
+		request.setTotalWeight(requestDto.getTotalWeight());
+		request.setNetWeight(requestDto.getParts() != null && !requestDto.getParts().isEmpty()
+				? requestDto.getParts().get(0)
+				: requestDto.getTotalWeight());
+		request.setOrderDate(requestDto.getOrderDate());
+		request.setDeadlineDays(requestDto.getDeadlineDays());
+		request.setProformaIssueType(requestDto.getProformaIssueType());
+		return request;
 	}
 
 	/**
-	 * تبدیل درخواست فیش واریزی به درخواست صدور پیش فاکتور معادل؛ فیش واریزی یک ردیف با
-	 * وزن خالص درخواست است.
+	 * نوع پیش فاکتور: از درخواست؛ در غیر این صورت نوع اوراق گام.
 	 */
-	private PerfomaCreateRequest toPureDetailRequest(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+	private ProformaIssueType resolveIssueType(ProformaReversalCreateRequest requestDto) {
+		return requestDto.getProformaIssueType() != null
+				? requestDto.getProformaIssueType()
+				: ProformaIssueType.GAM_BONDS;
+	}
+
+	/**
+	 * تبدیل درخواست به درخواست صدور پیش فاکتور معادل؛ یک ردیف با وزن خالص درخواست.
+	 */
+	private PerfomaCreateRequest toPureDetailRequest(ProformaReversalCreateRequest requestDto, IMETradeModel tradeModel, ProformaIssueType issueType) {
 		BigDecimal weight = resolveWeight(requestDto, tradeModel);
 		PerfomaCreateRequest request = new PerfomaCreateRequest();
 		request.setContractNo(requestDto.getContractNo());
 		request.setTradeId(requestDto.getTradeId());
 		request.setTotalWeight(weight);
 		request.setParts(List.of(weight));
-		request.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		request.setProformaIssueType(issueType);
 		request.setOrderDate(requestDto.getOrderDate());
 		return request;
 	}
@@ -181,7 +185,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 	/**
 	 * وزن/مقدار فروش: وزن خالص درخواست، در غیر این صورت مقدار قرارداد.
 	 */
-	private BigDecimal resolveWeight(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+	private BigDecimal resolveWeight(ProformaReversalCreateRequest requestDto, IMETradeModel tradeModel) {
 		if (requestDto.getNetWeight() != null) {
 			return requestDto.getNetWeight();
 		}
@@ -194,7 +198,7 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 	/**
 	 * سال مالی: بر اساس تاریخ سفارش درخواست و در صورت نبود آن بر اساس سال تاریخ قرارداد.
 	 */
-	private int resolveJalaliYear(CashDepositCreateRequest requestDto) {
+	private int resolveJalaliYear(ProformaReversalCreateRequest requestDto) {
 		if (requestDto.getOrderDate() != null) {
 			return DateUtility.getJalaliYear(requestDto.getOrderDate());
 		}

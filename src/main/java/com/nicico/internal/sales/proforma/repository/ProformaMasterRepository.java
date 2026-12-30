@@ -28,6 +28,11 @@ public interface ProformaMasterRepository extends JpaRepository<ProformaMasterMo
 
 	Optional<ProformaMasterModel> findByReversalProcessId(String processId);
 
+
+
+	@Query(value = "SELECT * from T_INS_PERFORMA_MASTER tipm WHERE N_CONTRACT_NO =:P_CONTRACT_NO AND C_WORKFLOW_APPROVE_STATUS ='REVERSAL' ORDER BY ID DESC FETCH FIRST 1 ROW ONLY",nativeQuery = true)
+	Optional<ProformaMasterModel> findAllReversalByContractNoOrderByIdDesc(@Param("P_CONTRACT_NO")Long contractNo);
+
 	List<ProformaMasterModel> findAllByContractNoOrderByIdDesc(Long contractNo);
 
 	Optional<ProformaMasterModel> findFirstByContractNoOrderByIdDesc(Long contractNo);

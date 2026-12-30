@@ -2,6 +2,7 @@ package com.nicico.internal.sales.proforma.service;
 
 import com.nicico.internal.sales.customer.model.CustomerModel;
 import com.nicico.internal.sales.proforma.dto.*;
+import com.nicico.internal.sales.reversal.dto.ProformaReversalCreateRequest;
 
 import java.util.List;
 
@@ -12,6 +13,8 @@ public interface ProformaValidationService {
 	List<String> validateProformaData(BaseOrderRequest requestDto);
 
 	List<String> validateProformaData(PreciousMetalProfomaCreateRequest requestDto);
+
+	List<String> validateProformaData(ProformaReversalCreateRequest requestDto);
 
 	void validateDate(PerfomaCreateRequest requestDto);
 

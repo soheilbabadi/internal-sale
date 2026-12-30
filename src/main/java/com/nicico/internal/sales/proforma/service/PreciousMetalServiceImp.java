@@ -7,21 +7,15 @@ import com.nicico.internal.sales.goods.model.GoodsModel;
 import com.nicico.internal.sales.goods.special.repository.PreciousMetalRepository;
 import com.nicico.internal.sales.ime.trade.IMETradeModel;
 import com.nicico.internal.sales.ime.trade.IMETradeRepository;
-import com.nicico.internal.sales.proforma.dto.CashDepositCreateRequest;
-import com.nicico.internal.sales.proforma.dto.PreciousMetalDetailGenerator;
-import com.nicico.internal.sales.proforma.dto.PreciousMetalProfomaCreateRequest;
-import com.nicico.internal.sales.proforma.dto.ProformaModelResponse;
-import com.nicico.internal.sales.proforma.enums.DepositSlipType;
-import com.nicico.internal.sales.proforma.enums.ProformaIssueType;
-import com.nicico.internal.sales.proforma.enums.ProformaReversalStatus;
-import com.nicico.internal.sales.proforma.enums.SettlementType;
-import com.nicico.internal.sales.proforma.enums.WorkflowApproveStatus;
+import com.nicico.internal.sales.proforma.dto.*;
+import com.nicico.internal.sales.proforma.enums.*;
 import com.nicico.internal.sales.proforma.model.ProformaDetailModel;
 import com.nicico.internal.sales.proforma.model.ProformaGoodItemModel;
 import com.nicico.internal.sales.proforma.model.ProformaMasterModel;
 import com.nicico.internal.sales.proforma.repository.ProformaDetailRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaGoodItemRepository;
 import com.nicico.internal.sales.proforma.repository.ProformaMasterRepository;
+import com.nicico.internal.sales.reversal.dto.ProformaReversalCreateRequest;
 import com.nicico.internal.sales.salecondition.model.SaleConditionModel;
 import com.nicico.internal.sales.util.date.DateUtility;
 import com.nicico.internal.sales.wf.dto.ProformaVariablesInput;
@@ -96,7 +90,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ProformaDetailModel> generatePureDetail(CashDepositCreateRequest requestDto) {
+	public List<ProformaDetailModel> generatePureDetail(ProformaReversalCreateRequest requestDto) {
 		log.debug("Generating pure precious metal detail for tradeId: {}", requestDto.getTradeId());
 
 		IMETradeModel imeTradeModel = findTradeExtract(requestDto.getTradeId());
@@ -111,48 +105,15 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 				toPureDetailRequest(requestDto, imeTradeModel, saleConditionModel),
 				imeTradeModel, goodsModel, jalaliYear, goodsBucketModel, saleConditionModel);
 
-		List<ProformaDetailModel> details = generatePerformaDetailList(params);
-		details.forEach(detail -> applyDepositAmounts(detail, requestDto));
-
-		return details;
+		return generatePerformaDetailList(params);
 	}
 
 	/**
-	 * مبلغ ردیف پیش فاکتور فیش واریزی: مبلغ کل بدون مالیات، مبلغ نهایی بر اساس نوع فیش
-	 * (با مالیات / بدون مالیات) و مبلغ مالیات اختلاف این دو مبلغ است.
-	 * اگر مبالغ فیش در درخواست نیامده باشد، مقادیر محاسبه شده از اقلام کالا حفظ می شود.
-	 */
-	private void applyDepositAmounts(ProformaDetailModel detailModel, CashDepositCreateRequest requestDto) {
-		detailModel.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
-		detailModel.setSettlementType(SettlementType.CASH.name());
-
-		BigDecimal amountWithoutTax = requestDto.getCashDepositAmountWithoutTax();
-		BigDecimal amountWithTax = requestDto.getCashDepositAmountWithTax();
-		if (amountWithoutTax == null && amountWithTax == null) {
-			return;
-		}
-
-		BigDecimal vatAmount = (amountWithTax != null && amountWithoutTax != null)
-				? amountWithTax.subtract(amountWithoutTax)
-				: BigDecimal.ZERO;
-		BigDecimal finalPrice = requestDto.getDepositSlipType() == DepositSlipType.WITH_TAX
-				? amountWithTax
-				: amountWithoutTax;
-		if (finalPrice == null) {
-			finalPrice = amountWithTax != null ? amountWithTax : amountWithoutTax;
-		}
-
-		detailModel.setVatAmount(vatAmount);
-		detailModel.setTotalAmount(amountWithoutTax != null ? amountWithoutTax : finalPrice.subtract(vatAmount));
-		detailModel.setFinalPrice(finalPrice);
-	}
-
-	/**
-	 * تبدیل درخواست فیش واریزی به درخواست صدور پیش فاکتور فلزات گرانبها؛ وزن خالص و وزن کل هر دو
+	 * تبدیل درخواست به درخواست صدور پیش فاکتور فلزات گرانبها؛ وزن خالص و وزن کل هر دو
 	 * از وزن خالص درخواست پر می شود چون فیش واریزی یک ردیف است.
 	 */
 	private PreciousMetalProfomaCreateRequest toPureDetailRequest(
-			CashDepositCreateRequest requestDto,
+			ProformaReversalCreateRequest requestDto,
 			IMETradeModel tradeModel,
 			SaleConditionModel saleConditionModel) {
 		BigDecimal weight = resolveWeight(requestDto, tradeModel);
@@ -163,14 +124,16 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 		request.setNetWeight(weight);
 		request.setOrderDate(requestDto.getOrderDate());
 		request.setDeadlineDays(saleConditionModel.getShippingDeadline());
-		request.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
+		request.setProformaIssueType(requestDto.getProformaIssueType() != null
+				? requestDto.getProformaIssueType()
+				: ProformaIssueType.CASH_DEPOSIT_RECEIPT);
 		return request;
 	}
 
 	/**
 	 * وزن/مقدار فروش: وزن خالص درخواست، در غیر این صورت مقدار قرارداد.
 	 */
-	private BigDecimal resolveWeight(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+	private BigDecimal resolveWeight(ProformaReversalCreateRequest requestDto, IMETradeModel tradeModel) {
 		if (requestDto.getNetWeight() != null) {
 			return requestDto.getNetWeight();
 		}
@@ -183,7 +146,7 @@ public class PreciousMetalServiceImp implements PreciousMetalService {
 	/**
 	 * سال مالی: بر اساس تاریخ سفارش درخواست و در صورت نبود آن بر اساس سال تاریخ قرارداد.
 	 */
-	private int resolveJalaliYear(CashDepositCreateRequest requestDto, IMETradeModel tradeModel) {
+	private int resolveJalaliYear(ProformaReversalCreateRequest requestDto, IMETradeModel tradeModel) {
 		if (requestDto.getOrderDate() != null) {
 			return DateUtility.getJalaliYear(requestDto.getOrderDate());
 		}

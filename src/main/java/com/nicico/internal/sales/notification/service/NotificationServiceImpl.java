@@ -133,6 +133,17 @@ public class NotificationServiceImpl implements NotificationService {
 	@Override
 	@Transactional
 	public void sendEmailWithEditedRemittanceAttachment(Long remittanceId) {
+
+		var remittanceModel = remittanceMasterRepository.findById(remittanceId);
+
+		if (remittanceModel.isEmpty()) {
+			return;
+		}
+
+		if (remittanceModel.get().getPmsId() == null) {
+			return;
+		}
+
 		executeEmailSend(
 				remittanceId,
 				EntityTypeEnum.SALES_SLIP,
@@ -243,8 +254,14 @@ public class NotificationServiceImpl implements NotificationService {
 	}
 
 	private RemittanceMasterModel getRemittanceMasterModel(Long id) {
-		return remittanceMasterRepository.findById(id)
+		var remittanceModel = remittanceMasterRepository.findById(id)
 				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(MSG_REMITTANCE_NOT_FOUND));
+
+		if (remittanceModel.getPmsId() == null) {
+			throw new InternalSaleCustomException.ResourceNotFoundException(MSG_REMITTANCE_NOT_FOUND);
+		}
+		return remittanceModel;
+
 	}
 
 	private CustomerModel getCustomer(Long customerId) {

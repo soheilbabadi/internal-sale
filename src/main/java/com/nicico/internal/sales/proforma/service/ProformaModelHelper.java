@@ -44,18 +44,14 @@ public final class ProformaModelHelper {
 		if (master == null || details == null || details.isEmpty()) {
 			return;
 		}
-
 		details.forEach(detail -> {
 			detail.setProformaMasterModel(master);
 			detail.setProformaMasterId(master.getId());
 
-			if (detail.getProformaGoodItemModels() != null && !detail.getProformaGoodItemModels().isEmpty()) {
-				detail.getProformaGoodItemModels().forEach(item -> {
-					item.setProformaDetailModel(detail);
-					if (detail.getId() > 0) {
-						item.setProformaDetailId(detail.getId());
-					}
-				});
+			if (detail.getProformaGoodItemModels() != null) {
+				detail.getProformaGoodItemModels().forEach(item ->
+						item.setProformaDetailModel(detail)
+				);
 			}
 		});
 	}
@@ -146,6 +142,15 @@ public final class ProformaModelHelper {
 			return netQuantity;
 		}
 		return quantity;
+	}
+
+	/**
+	 * معیار انتخاب مسیر محاسبه فلزات گرانبها در تولید ردیف خالص:
+	 * در صورت وجود وزن خالص مثبت از محاسبات فلزات گرانبها استفاده می شود،
+	 * در غیر این صورت (نال، صفر یا منفی) محاسبات معمولی اعمال می شود.
+	 */
+	public static boolean usePreciousMetalCalculation(BigDecimal netWeight) {
+		return netWeight != null && netWeight.compareTo(ZERO) > 0;
 	}
 
 	public static CashGoodItemCalculation calculateCashGoodItem(
