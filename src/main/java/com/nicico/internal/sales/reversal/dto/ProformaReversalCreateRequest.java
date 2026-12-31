@@ -21,6 +21,8 @@ public class ProformaReversalCreateRequest implements Serializable {
 
 	private Long contractNo;
 	private Long tradeId;
+	private BigDecimal totalWeight;
+	private List<BigDecimal> parts;
 	private boolean isPreciousMetal;
 	private BigDecimal netWeight;
 	private Date orderDate;

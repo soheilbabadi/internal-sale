@@ -189,6 +189,10 @@ public class GaamBoundProformaIssueServiceImpl implements GaamBoundProformaIssue
 		if (requestDto.getNetWeight() != null) {
 			return requestDto.getNetWeight();
 		}
+		if (requestDto.getParts() != null && !requestDto.getParts().isEmpty()
+				&& requestDto.getTotalWeight() != null) {
+			return requestDto.getTotalWeight();
+		}
 		if (tradeModel != null && tradeModel.getUnitCount() != null) {
 			return BigDecimal.valueOf(tradeModel.getUnitCount());
 		}

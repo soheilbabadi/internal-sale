@@ -177,7 +177,11 @@ public class CashSaleServiceImpl implements CashSaleService {
 		request.setProformaIssueType(ProformaIssueType.CASH_DEPOSIT_RECEIPT);
 		request.setCashPercentTotal(true);
 		request.setNetWeight(requestDto.getNetWeight());
-		request.setTotalWeight(requestDto.getNetWeight());
+		BigDecimal totalWeight = requestDto.getParts() != null && !requestDto.getParts().isEmpty()
+				&& requestDto.getTotalWeight() != null
+				? requestDto.getTotalWeight()
+				: requestDto.getNetWeight();
+		request.setTotalWeight(totalWeight);
 		return request;
 	}
 

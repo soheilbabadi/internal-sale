@@ -33,12 +33,15 @@ import com.nicico.internal.sales.wf.service.ProcessVariableProvider;
 import com.nicico.internal.sales.wf.service.ProformaProcessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -52,9 +55,8 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProformaService {
 
-	private static final String MSG_CONTRACT_NO_REQUIRED = "شماره قرارداد الزامی است";
-	private static final String MSG_PROFORMA_NOT_FOUND = "پیش فاکتوری برای شماره قرارداد {0} یافت نشد";
-	private static final String MSG_MULTIPLE_PROFORMA_FOUND = "برای شماره قرارداد {0} بیش از یک پیش فاکتور وجود دارد";
+	private static final String MSG_MASTER_ID_REQUIRED = "شناسه پیش فاکتور الزامی است";
+	private static final String MSG_PROFORMA_NOT_REVERSAL = "پیش فاکتور قرارداد {0} در وضعیت ابطال نیست؛ صدور مجدد تنها برای پیش فاکتور ابطال شده امکان پذیر است";
 	private static final String MSG_PROFORMA_DETAIL_NOT_FOUND = "پیش فاکتور قرارداد {0} دارای ردیف نیست";
 	private static final String MSG_PROFORMA_NOT_CANCELED = "پیش فاکتور قرارداد {0} ابطال نشده است؛ صدور مجدد تنها برای پیش فاکتور ابطال شده امکان پذیر است";
 	private static final String MSG_NET_WEIGHT_NOT_ALLOWED = "وزن خالص تنها برای کالای فلزات گرانبها مجاز است";
@@ -62,6 +64,15 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 	private static final String MSG_GOOD_ID_MISSING = "شناسه کالای پیش فاکتور قرارداد {0} مشخص نشده است";
 	private static final String MSG_CUSTOMER_NOT_FOUND = "مشتری پیش فاکتور قرارداد {0} یافت نشد";
 	private static final String MSG_TRADE_ID_MISSING = "شناسه آگهی عرضه پیش فاکتور قرارداد {0} مشخص نشده است؛ صدور مجدد امکان پذیر نیست";
+	private static final String MSG_ISSUE_TYPE_MISMATCH = "نوع پیش فاکتور درخواست با نوع پیش فاکتور قرارداد {0} یکسان نیست";
+	private static final String MSG_EXIT_PROFORMA_NOT_FOUND = "شماره پیش فاکتور {0} در ردیف های پیش فاکتور قرارداد {1} یافت نشد";
+	private static final String MSG_TOTAL_WEIGHT_REQUIRED = "در صورت ارسال بخش ها، وزن کل الزامی است";
+	private static final String MSG_PART_INVALID = "وزن بخش نامعتبر است";
+	private static final String MSG_PARTS_SUM_MISMATCH = "جمع وزن بخش ها با وزن کل برابر نیست";
+	private static final String MSG_PRECIOUS_METAL_MULTI_PART = "برای فلزات گرانبها ارسال بیش از یک بخش مجاز نیست";
+	private static final String MSG_PRECIOUS_METAL_SINGLE_DETAIL = "برای فلزات گرانبها باید دقیقاً یک ردیف تولید شود";
+	private static final String MSG_NO_DETAIL_GENERATED = "هیچ ردیفی تولید نشد";
+	private static final String MSG_PART_DETAIL_COUNT = "برای هر بخش باید دقیقاً یک ردیف تولید شود";
 	private static final String ERR_PROFORMA_NOT_FOUND = "پیش فاکتور پیدا نشد";
 
 	private static final String DEFAULT_PLACEHOLDER = "-";
@@ -88,20 +99,23 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 	public String reissueCanceledProforma(ProformaReversalCreateRequest requestDto) {
 		ReversalContext reversalContext = prepareReissue(requestDto);
 		proformaValidationService.validateProformaData(requestDto);
+		List<ProformaDetailModel> restoredDetails =
+				validateAndResolveExitsProformaNos(requestDto, reversalContext.getProformaMaster());
+		List<ProformaDetailModel> newDetails = generateDetailsForReissuance(requestDto);
 
-		return reissueProforma(requestDto, reversalContext);
+		return reissueProforma(requestDto, reversalContext, restoredDetails, newDetails);
 	}
 
 	/**
-	 * آماده سازی صدور مجدد: بازیابی مستر یکتای قرارداد، یکسان سازی شماره قرارداد
-	 * و شناسه آگهی عرضه از مستر، تشخیص فلزات گرانبها و یکسان سازی پرچم درخواست
-	 * با طبقه بندی مستر. طبقه بندی تنها یک بار از شناسه کالای مستر انجام می شود.
+	 * آماده سازی صدور مجدد: بازیابی مستر قرارداد با شناسه مستر، بررسی اهلیت ابطال
+	 * و یکسان سازی شماره قرارداد و شناسه آگهی عرضه از مستر، تشخیص فلزات گرانبها و
+	 * یکسان سازی پرچم درخواست با طبقه بندی مستر.
 	 */
 	private ReversalContext prepareReissue(ProformaReversalCreateRequest requestDto) {
-		ProformaMasterModel masterModel = validateMasterEligibility(requestDto.getContractNo());
+		ProformaMasterModel masterModel = validateMasterEligibility(requestDto.getMasterId());
 		if (masterModel.getGoodId() == null) {
 			throw new InternalSaleCustomException.ValidationException(
-					MessageFormat.format(MSG_GOOD_ID_MISSING, requestDto.getContractNo()));
+					MessageFormat.format(MSG_GOOD_ID_MISSING, masterModel.getContractNo()));
 		}
 
 		// شماره قرارداد و شناسه آگهی عرضه همیشه از مستر موجود یکسان سازی می شوند
@@ -123,40 +137,84 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 	}
 
 	/**
-	 * اعتبارسنجی اهلیت صدور مجدد پیش از تولید ردیف ها:
-	 * دقیقاً یک رکورد مستر برای شماره قرارداد وجود داشته، حداقل یک ردیف داشته
-	 * و وضعیت ابطال تک‌تک ردیف های آن CANCELED باشد.
-	 * وضعیت فرایند مستر در اهلیت صدور مجدد اثری ندارد.
+	 * اعتبارسنجی اهلیت صدور مجدد بر اساس شناسه مستر:
+	 * مستر باید وجود داشته باشد، وضعیت گردش کار آن REVERSAL باشد، حداقل یک ردیف
+	 * داشته باشد و وضعیت ابطال تک‌تک ردیف های آن CANCELED باشد.
 	 */
-	private ProformaMasterModel validateMasterEligibility(Long contractNo) {
-		if (contractNo == null) {
-			throw new InternalSaleCustomException.ValidationException(MSG_CONTRACT_NO_REQUIRED);
+	private ProformaMasterModel validateMasterEligibility(Long masterId) {
+		if (masterId == null) {
+			throw new InternalSaleCustomException.ValidationException(MSG_MASTER_ID_REQUIRED);
 		}
 
-		List<ProformaMasterModel> masterModels = proformaMasterRepository.findAllByContractNoOrderByIdDesc(contractNo);
-		if (masterModels.isEmpty()) {
-			throw new InternalSaleCustomException.ResourceNotFoundException(ERR_PROFORMA_NOT_FOUND);
-		}
-		if (masterModels.size() > 1) {
+		ProformaMasterModel masterModel = proformaMasterRepository.findById(masterId)
+				.orElseThrow(() -> new InternalSaleCustomException.ResourceNotFoundException(ERR_PROFORMA_NOT_FOUND));
+
+		if (masterModel.getWorkflowApproveStatus() != WorkflowApproveStatus.REVERSAL) {
 			throw new InternalSaleCustomException.ValidationException(
-					MessageFormat.format(MSG_MULTIPLE_PROFORMA_FOUND, contractNo));
+					MessageFormat.format(MSG_PROFORMA_NOT_REVERSAL, masterModel.getContractNo()));
 		}
-		ProformaMasterModel masterModel = masterModels.get(0);
 
 		List<ProformaDetailModel> detailModels = proformaDetailRepository.findAllByProformaMasterId(masterModel.getId());
 		if (detailModels.isEmpty()) {
 			throw new InternalSaleCustomException.ValidationException(
-					MessageFormat.format(MSG_PROFORMA_DETAIL_NOT_FOUND, contractNo));
+					MessageFormat.format(MSG_PROFORMA_DETAIL_NOT_FOUND, masterModel.getContractNo()));
 		}
 
 		boolean allDetailsCanceled = detailModels.stream()
 				.allMatch(detailModel -> detailModel.getProformaReversalStatus() == ProformaReversalStatus.CANCELED);
 		if (!allDetailsCanceled) {
 			throw new InternalSaleCustomException.ValidationException(
-					MessageFormat.format(MSG_PROFORMA_NOT_CANCELED, contractNo));
+					MessageFormat.format(MSG_PROFORMA_NOT_CANCELED, masterModel.getContractNo()));
 		}
 
 		return masterModel;
+	}
+
+	/**
+	 * اعتبارسنجی شماره های معرفی شده در exitsProformaNo و یافتن ردیف های متناظر آن ها
+	 * در همان مستر؛ در این مرحله هیچ تغییری در وضعیت یا ذخیره ردیف ها انجام نمی شود و
+	 * بازگردانی وضعیت آن ها پس از موفقیت تمام اعتبارسنجی ها و تولید ردیف های جدید اجرا می شود.
+	 * جستجوی شماره پیش فاکتور تنها در ردیف های همان مستر انجام می شود و
+	 * نوع پیش فاکتور درخواست باید با نوع مستر یکسان باشد.
+	 */
+	private List<ProformaDetailModel> validateAndResolveExitsProformaNos(ProformaReversalCreateRequest requestDto,
+	                                                                    ProformaMasterModel masterModel) {
+		List<String> exitProformaNos = requestDto.getExitsProformaNo();
+		if (exitProformaNos == null || exitProformaNos.isEmpty()) {
+			return new ArrayList<>();
+		}
+
+		if (masterModel.getProformaIssueType() != requestDto.getProformaIssueType()) {
+			throw new InternalSaleCustomException.ValidationException(
+					MessageFormat.format(MSG_ISSUE_TYPE_MISMATCH, masterModel.getContractNo()));
+		}
+
+		List<ProformaDetailModel> masterDetails =
+				proformaDetailRepository.findAllByProformaMasterId(masterModel.getId());
+		List<ProformaDetailModel> matchedDetails = new ArrayList<>();
+		Set<Long> matchedIds = new HashSet<>();
+
+		for (String proformaNo : exitProformaNos) {
+			List<ProformaDetailModel> matches = new ArrayList<>();
+			if (proformaNo != null) {
+				for (ProformaDetailModel detail : masterDetails) {
+					if (proformaNo.equals(detail.getPerformaNo())) {
+						matches.add(detail);
+					}
+				}
+			}
+			if (matches.isEmpty()) {
+				throw new InternalSaleCustomException.ValidationException(
+						MessageFormat.format(MSG_EXIT_PROFORMA_NOT_FOUND, proformaNo, masterModel.getContractNo()));
+			}
+			for (ProformaDetailModel match : matches) {
+				if (matchedIds.add(match.getId())) {
+					matchedDetails.add(match);
+				}
+			}
+		}
+
+		return matchedDetails;
 	}
 
 	/**
@@ -176,11 +234,12 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 	 * مسیر محاسبه فلزات گرانبها صرفاً بر اساس مثبت بودن وزن خالص انتخاب می شود،
 	 * نه بر اساس پرچم درخواست.
 	 */
-	private String reissueProforma(ProformaReversalCreateRequest requestDto, ReversalContext reversalContext) {
-		List<ProformaDetailModel> newDetails = generateDetailsForReissuance(requestDto);
-
+	private String reissueProforma(ProformaReversalCreateRequest requestDto,
+	                               ReversalContext reversalContext,
+	                               List<ProformaDetailModel> restoredDetails,
+	                               List<ProformaDetailModel> newDetails) {
 		updateExistingProformaMaster(
-				reversalContext.getProformaMaster(), newDetails, requestDto);
+				reversalContext.getProformaMaster(), newDetails, requestDto, restoredDetails);
 
 		log.info("Proforma reissued on existing master {} for contractNo {}",
 				reversalContext.getProformaMaster().getId(), requestDto.getContractNo());
@@ -199,7 +258,85 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 		Function<ProformaReversalCreateRequest, List<ProformaDetailModel>> generator =
 				resolveDetailGenerator(requestDto.getProformaIssueType(), usePreciousMetal);
 
-		return generator.apply(requestDto);
+		List<BigDecimal> parts = requestDto.getParts();
+		if (parts == null || parts.isEmpty()) {
+			List<ProformaDetailModel> details = generator.apply(requestDto);
+			validateGeneratedDetails(details, usePreciousMetal);
+			return details;
+		}
+
+		validateParts(requestDto, usePreciousMetal);
+
+		List<ProformaDetailModel> allDetails = new ArrayList<>();
+		for (BigDecimal part : parts) {
+			ProformaReversalCreateRequest partRequest = buildPartRequest(requestDto, part, usePreciousMetal);
+			List<ProformaDetailModel> generatedDetails = generator.apply(partRequest);
+			validateGeneratedDetails(generatedDetails, usePreciousMetal);
+			if (generatedDetails.size() != 1) {
+				throw new InternalSaleCustomException.ValidationException(MSG_PART_DETAIL_COUNT);
+			}
+			allDetails.addAll(generatedDetails);
+		}
+		return allDetails;
+	}
+
+	/**
+	 * اعتبارسنجی بخش ها: در صورت ارسال parts، وزن کل الزامی است، هر بخش معتبر و
+	 * مثبت بوده و جمع دقیق بخش ها برابر وزن کل است. برای فلزات گرانبها بیش از
+	 * یک بخش مجاز نیست.
+	 */
+	private void validateParts(ProformaReversalCreateRequest requestDto, boolean usePreciousMetal) {
+		List<BigDecimal> parts = requestDto.getParts();
+		if (requestDto.getTotalWeight() == null) {
+			throw new InternalSaleCustomException.ValidationException(MSG_TOTAL_WEIGHT_REQUIRED);
+		}
+
+		BigDecimal sum = BigDecimal.ZERO;
+		for (BigDecimal part : parts) {
+			if (part == null || part.compareTo(BigDecimal.ZERO) <= 0) {
+				throw new InternalSaleCustomException.ValidationException(MSG_PART_INVALID);
+			}
+			sum = sum.add(part);
+		}
+
+		if (sum.compareTo(requestDto.getTotalWeight()) != 0) {
+			throw new InternalSaleCustomException.ValidationException(MSG_PARTS_SUM_MISMATCH);
+		}
+
+		if (usePreciousMetal && parts.size() > 1) {
+			throw new InternalSaleCustomException.ValidationException(MSG_PRECIOUS_METAL_MULTI_PART);
+		}
+	}
+
+	/**
+	 * ساخت نسخه مستقل درخواست برای یک بخش. مسیر محاسبه از درخواست اصلی به ارث می رسد
+	 * و وزن های ارسالی به Generator برابر وزن همان بخش تنظیم می شوند.
+	 */
+	private ProformaReversalCreateRequest buildPartRequest(ProformaReversalCreateRequest source,
+	                                                       BigDecimal part,
+	                                                       boolean usePreciousMetal) {
+		ProformaReversalCreateRequest copy = new ProformaReversalCreateRequest();
+		BeanUtils.copyProperties(source, copy);
+		copy.setParts(List.of(part));
+		copy.setTotalWeight(part);
+		if (usePreciousMetal) {
+			copy.setNetWeight(part);
+		} else {
+			copy.setNetWeight(null);
+		}
+		return copy;
+	}
+
+	/**
+	 * برای هر اجرای Generator فلزات گرانبها باید دقیقاً یک ردیف تولید شود.
+	 */
+	private void validateGeneratedDetails(List<ProformaDetailModel> details, boolean usePreciousMetal) {
+		if (details == null || details.isEmpty()) {
+			throw new InternalSaleCustomException.ValidationException(MSG_NO_DETAIL_GENERATED);
+		}
+		if (usePreciousMetal && details.size() != 1) {
+			throw new InternalSaleCustomException.ValidationException(MSG_PRECIOUS_METAL_SINGLE_DETAIL);
+		}
 	}
 
 	/**
@@ -233,16 +370,20 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 
 	/**
 	 * به روزرسانی مستر موجود قرارداد با اطلاعات پیش فاکتور جدید و ثبت ردیف های تولید شده
-	 * روی همان مستر؛ مستر جدیدی ساخته نمی شود و ردیف های ابطال شده قبلی دست نخورده باقی می مانند.
-	 * مجموع های پیش فاکتور جدید تنها از ردیف های جدید تولید شده محاسبه می شوند.
-	 * مستر پس از دریافت شناسه ذخیره می شود، ردیف های جدید ثبت و سپس فرایند کاری
-	 * پیش فاکتور جدید روی همان مستر آغاز می شود.
+	 * روی همان مستر؛ مستر جدیدی ساخته نمی شود. بازگردانی وضعیت ردیف های معرفی شده در
+	 * exitsProformaNo و ثبت ردیف های جدید تنها پس از موفقیت کامل اعتبارسنجی ها و تولید
+	 * ردیف ها انجام می شود.
+	 * مجموع های مستر از همه ردیف های واجد شرایط همان مستر با وضعیت NORMAL یا EDITED
+	 * (اعم از ردیف های جدید، بازگردانی شده و سایر ردیف های واجد شرایط) محاسبه می شوند.
+	 * پس از ثبت ردیف ها و به روزرسانی مستر، فرایند کاری پیش فاکتور جدید روی همان مستر آغاز می شود.
 	 */
 	private void updateExistingProformaMaster(ProformaMasterModel existingProformaMaster,
 	                                          List<ProformaDetailModel> newDetails,
-	                                          ProformaReversalCreateRequest requestDto) {
-		log.debug("Updating existing proforma master {} with {} new details",
-				existingProformaMaster.getId(), newDetails == null ? 0 : newDetails.size());
+	                                          ProformaReversalCreateRequest requestDto,
+	                                          List<ProformaDetailModel> restoredDetails) {
+		log.debug("Updating existing proforma master {} with {} new details and {} restored details",
+				existingProformaMaster.getId(), newDetails == null ? 0 : newDetails.size(),
+				restoredDetails == null ? 0 : restoredDetails.size());
 
 		if (newDetails == null || newDetails.isEmpty()) {
 			throw new InternalSaleCustomException.ValidationException(
@@ -265,17 +406,23 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 			existingDetails.addAll(newDetails);
 		}
 
-		// مجموع پیش فاکتور جدید تنها از ردیف های جدید تولید شده محاسبه می شود
-		Totals totals = ProformaModelHelper.calculateTotals(newDetails);
+		// بازگردانی وضعیت ردیف های معرفی شده در exitsProformaNo فقط پس از موفقیت کامل
+		// اعتبارسنجی ها و تولید ردیف های جدید انجام و ذخیره می شود
+		restoreExitsProformaNoDetails(restoredDetails);
+
+		// ثبت ردیف های جدید و آیتم های کالایی آن ها
+		saveNewDetails(newDetails);
+
+		// مجموع های مستر از همه ردیف های واجد شرایط نهایی همان مستر محاسبه می شود
+		Totals totals = calculateEligibleTotals(existingProformaMaster.getId());
 
 		updateMasterFields(existingProformaMaster, requestDto, goodsBucketModel, customerModel, totals);
 
 		// بازنشانی شناسه فرایند پیش از آغاز فرایند جدید تا شناسه فرایند قبلی روی مستر نماند
 		existingProformaMaster.setProcessId(DEFAULT_PLACEHOLDER);
 
-		// ذخیره مستر پیش از آغاز فرایند کاری تا شناسه و ردیف های متصل در دسترس باشند
+		// ذخیره مستر پیش از آغاز فرایند کاری تا اطلاعات به روز مستر در دسترس باشد
 		proformaMasterRepository.saveAndFlush(existingProformaMaster);
-		saveNewDetails(newDetails);
 
 		// آغاز فرایند کاری پیش فاکتور جدید روی همان مستر؛
 		// در صورت شکست، مستر با شناسه جای گذار باقی می ماند و فرایند قبلی حفظ نمی شود
@@ -284,8 +431,56 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 		// ذخیره نهایی مستر شامل شناسه واقعی فرایند BPMS و وضعیت تأیید فرایند کاری
 		proformaMasterRepository.saveAndFlush(existingProformaMaster);
 
-		log.info("Existing proforma master {} updated with {} new details and process {}",
-				existingProformaMaster.getId(), newDetails.size(), existingProformaMaster.getProcessId());
+		log.info("Existing proforma master {} updated with {} new details, {} restored details and process {}",
+				existingProformaMaster.getId(), newDetails.size(),
+				restoredDetails == null ? 0 : restoredDetails.size(),
+				existingProformaMaster.getProcessId());
+	}
+
+	/**
+	 * بازگردانی وضعیت ردیف های متناظر با exitsProformaNo به NORMAL و ذخیره آن ها.
+	 * این متد تنها پس از موفقیت تمام اعتبارسنجی ها و تولید ردیف های جدید فراخوانی می شود.
+	 */
+	private void restoreExitsProformaNoDetails(List<ProformaDetailModel> restoredDetails) {
+		if (restoredDetails == null || restoredDetails.isEmpty()) {
+			return;
+		}
+		restoredDetails.forEach(detail ->
+				detail.setProformaReversalStatus(ProformaReversalStatus.NORMAL));
+		proformaDetailRepository.saveAll(restoredDetails);
+	}
+
+	/**
+	 * محاسبه مجموع های مستر از همه ردیف های همان مستر که وضعیت نهایی آن ها NORMAL یا EDITED است.
+	 * ردیف های جدید و ردیف های بازگردانی شده نیز پس از ذخیره در این مجموعه لحاظ می شوند و
+	 * هر ردیف تنها یک بار محاسبه می شود.
+	 */
+	private Totals calculateEligibleTotals(Long masterId) {
+		List<ProformaDetailModel> masterDetails =
+				proformaDetailRepository.findAllByProformaMasterId(masterId);
+		return ProformaModelHelper.calculateTotals(selectEligibleDetails(masterDetails));
+	}
+
+	private List<ProformaDetailModel> selectEligibleDetails(List<ProformaDetailModel> masterDetails) {
+		List<ProformaDetailModel> eligibleDetails = new ArrayList<>();
+		Set<Long> eligibleDetailIds = new HashSet<>();
+		if (masterDetails == null) {
+			return eligibleDetails;
+		}
+		for (ProformaDetailModel detail : masterDetails) {
+			if (!isEligibleForMasterTotals(detail.getProformaReversalStatus())) {
+				continue;
+			}
+			if (detail.getId() > 0 && !eligibleDetailIds.add(detail.getId())) {
+				continue;
+			}
+			eligibleDetails.add(detail);
+		}
+		return eligibleDetails;
+	}
+
+	private boolean isEligibleForMasterTotals(ProformaReversalStatus status) {
+		return status == ProformaReversalStatus.NORMAL || status == ProformaReversalStatus.EDITED;
 	}
 
 	private CustomerModel findCustomerModel(Long customerId) {
@@ -339,7 +534,7 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 		// موفقیت آمیز بودن آغاز فرایند توسط startWorkflowProcess جایگزین می شود
 		master.setProcessId(DEFAULT_PLACEHOLDER);
 		master.setReversalProcessId(DEFAULT_PLACEHOLDER);
-		master.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
+		// وضعیت C_WORKFLOW_APPROVE_STATUS در صدور مجدد تغییر نمی کند و REVERSAL باقی می ماند
 		master.setIsProcessFinal(false);
 		master.setIsReversalProcessFinal(false);
 
@@ -379,7 +574,6 @@ public class ReissueCanceledProformaServiceImpl implements ReissueCanceledProfor
 		var process = proformaProcessService.startProformaProcess(input);
 
 		masterModel.setProcessId(process.getId());
-		masterModel.setWorkflowApproveStatus(WorkflowApproveStatus.IN_PROGRESS);
 	}
 
 }
